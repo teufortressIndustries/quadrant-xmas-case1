@@ -5,6 +5,36 @@ import { CONFIG } from '../config.js';
 const SPOT_KEY = 'lightingSpot';
 const MOONBEAM_KEY = 'moonbeam';
 
+const SPOT = { size: 256, alpha: 0.9 };
+const MOONBEAM = {
+  color: 0xb9d8ff,
+  drift: -216, height: 310, // конец луча смещён вниз и влево от окна
+  startWidth: 56, endWidth: 170, // луч расширяется к полу
+  edgeFade: 0.46, // доля полуширины, на которой боковые края затухают
+  fadeIn: 0.12, fadeOut: 0.42, // длина затухания у окна и на полу в долях высоты
+  eraseAlpha: 0.46, glowAlpha: 0.34,
+};
+
+export const LIGHT_SOURCES = {
+  treeColor: 0xffd27f,
+  treePulse: { amount: 0.025, periodMs: 3400 },
+  treeReflections: [
+    // Смещения и радиусы в пикселях, периоды мерцания в миллисекундах.
+    { x: -73, y: 33, radius: 57, color: 0xff5555, periodMs: 2500, phase: 0 },
+    { x: 67, y: 13, radius: 54, color: 0x5cc4ff, periodMs: 3100, phase: 2 },
+    { x: 32, y: 66, radius: 51, color: 0x55e68a, periodMs: 3900, phase: 4 },
+  ],
+  fireplaceGlow: {
+    color: 0xff8c3a,
+    yOffset: 92, // центр светового пятна ниже камина
+    squashY: 0.44,
+    flicker: { amount: 0.11, periodMs: 460 },
+    flutter: { amount: 0.06, periodMs: 870, phase: 2 }, // второе колебание огня
+  },
+  candleColor: 0xffa040,
+  kingColor: 0xff3b3b,
+};
+
 export class Lighting {
   constructor(scene) {
     this.scene = scene;
@@ -25,11 +55,11 @@ export class Lighting {
 
   // Без color источник только осветляет сцену, без цветного отблеска.
   update(lights) {
-    const { nightColor, darkness, moonbeam } = CONFIG.light;
+    const { nightColor, darkness } = CONFIG.light;
     this.darkness.clear().fill(nightColor, darkness);
     this.glow.clear();
 
-    this.moonbeam.setAlpha(moonbeam.eraseAlpha);
+    this.moonbeam.setAlpha(MOONBEAM.eraseAlpha);
     const masks = [this.moonbeam];
     const glows = [this.moonbeam];
     lights.forEach((light, index) => {
@@ -39,7 +69,7 @@ export class Lighting {
     });
     // Рисуем по одному пакету на слой, чтобы не переключать его для каждого пятна.
     this.darkness.erase(masks);
-    this.moonbeam.setAlpha(moonbeam.glowAlpha);
+    this.moonbeam.setAlpha(MOONBEAM.glowAlpha);
     this.glow.draw(glows);
   }
 
@@ -52,7 +82,7 @@ export class Lighting {
     } else if (stamp.texture.key !== key) {
       stamp.setTexture(key);
     }
-    const scale = light.radius * 2 / CONFIG.light.spotSize;
+    const scale = light.radius * 2 / SPOT.size;
     return stamp.setPosition(light.x, light.y)
       .setScale(scale, scale * (light.squashY ?? 1))
       .setAlpha(light.alpha ?? 1);
@@ -65,21 +95,19 @@ function spotKey(color) {
 
 function makeSpotTextures(scene) {
   if (scene.textures.exists(SPOT_KEY)) return;
-  const light = CONFIG.light;
-  const size = light.spotSize;
+  const { size, alpha } = SPOT;
   const half = size / 2;
   const mask = makeTexture(scene, SPOT_KEY, size, size, 0xffffff, (x, y) => {
     const distance = Math.hypot(x - half, y - half) / half;
-    return light.spotAlpha * smoothstep(1 - distance);
+    return alpha * smoothstep(1 - distance);
   });
   // У гирлянды свой спрайт, но без PNG ей подойдёт такое же мягкое пятно.
   if (!scene.textures.exists('light')) {
     scene.textures.createCanvas('light', size, size).draw(0, 0, mask.getSourceImage());
   }
-  const colors = [
-    light.treeColor, light.fireplaceGlow.color, light.candleColor, light.kingColor,
-    ...light.treeReflections.map((reflection) => reflection.color),
-  ];
+  const { treeColor, fireplaceGlow, candleColor, kingColor, treeReflections } = LIGHT_SOURCES;
+  const colors = [treeColor, fireplaceGlow.color, candleColor, kingColor,
+    ...treeReflections.map((reflection) => reflection.color)];
   for (const color of new Set(colors)) {
     const texture = scene.textures.createCanvas(spotKey(color), size, size);
     const ctx = texture.getContext();
@@ -94,7 +122,7 @@ function makeSpotTextures(scene) {
 
 // Центр трапеции уходит в сторону, а ширина растёт по мере удаления от окна.
 function makeMoonbeamTexture(scene) {
-  const beam = CONFIG.light.moonbeam;
+  const beam = MOONBEAM;
   const widest = Math.max(beam.startWidth, beam.endWidth);
   const width = widest + Math.abs(beam.drift);
   const startX = widest / 2 + Math.max(0, -beam.drift);

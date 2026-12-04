@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { SnowWall } from './SnowWall.js';
 
 const SHOT_DEPTH = 5; // снежок летит над спрайтами, под снежной пылью и темнотой
+const IDLE = { speed: 3.5, tilt: 5.5, squash: 0.05 };
 
 export class Snowman extends SnowWall {
   constructor(scene, x, y, size) {
@@ -36,12 +37,11 @@ export class Snowman extends SnowWall {
 
   // Покачивание влево-вправо и двойное «подпрыгивание» за цикл, как в PvZ, плюс рывок при броске.
   animateIdle(dt) {
-    const { idleSpeed, idleTilt, idleSquash } = CONFIG.snowman;
-    this.idleTime += dt * idleSpeed;
+    this.idleTime += dt * IDLE.speed;
     this.throwKick = Math.max(0, this.throwKick - dt * 5);
     const sway = Math.sin(this.idleTime);
-    const bounce = Math.sin(this.idleTime * 2) * idleSquash - this.throwKick * 0.12;
-    this.angle = sway * idleTilt;
+    const bounce = Math.sin(this.idleTime * 2) * IDLE.squash - this.throwKick * 0.12;
+    this.angle = sway * IDLE.tilt;
     this.setScale(this.baseScale * (1 - bounce), this.baseScale * (1 + bounce));
   }
 

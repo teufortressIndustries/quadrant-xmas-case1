@@ -1,6 +1,5 @@
 // Владелец: Участник 4. Настройки игры и баланс.
-// Все числа игры собраны здесь. Чтобы сделать игру легче или сложнее,
-// меняй значения в этом файле — сам код трогать не нужно.
+// Чтобы сделать игру легче или сложнее, меняй здесь параметры баланса.
 
 export const CONFIG = {
   width: 960,
@@ -64,21 +63,9 @@ export const CONFIG = {
   trail: { everyMs: 40, lifeMs: 400, scale: 0.25, alpha: 0.8 },
   particles: { dustMaxAlive: 256, trailMaxAlive: 128 },
 
-  build: {
-    wallMinSize: 1, snowmanMinSize: 2.2, wallHpPerSize: 3,
-    structureBaseScale: 0.5, // начальный масштаб постройки
-    structureScalePerSize: 0.35, // рост по высоте и ширине на единицу размера кома
-    wallExtraWidthPerSize: 0.35, // дополнительный рост стены по ширине
-    wallMinAlpha: 0.78, // прозрачность почти разрушенной стены
-    wallMinTint: 0x88, // минимальная яркость каждого канала серого оттенка
-    wallHitIntervalMs: 220, // пауза между эффектами при непрерывном уроне
-    wallHitParticles: 5, // снежинки на одно попадание
-    wallShakeMs: 120, // длительность подрагивания стены
-    wallShakeAngle: 7, // начальный размах в градусах
-    wallShakeCycles: 2, // число колебаний за одно попадание
-  },
+  build: { wallMinSize: 1, snowmanMinSize: 2.2, wallHpPerSize: 3 },
   snowman: {
-    range: 220, cooldownMs: 1200, shotPower: 1, idleSpeed: 3.5, idleTilt: 5.5, idleSquash: 0.05,
+    range: 220, cooldownMs: 1200, shotPower: 1,
     rangePerSize: 48, // пиксели дальности за единицу размера сверх порога постройки
     cooldownPerSize: 0.34, // прибавка к частоте бросков за ту же единицу размера
   },
@@ -157,36 +144,6 @@ export const CONFIG = {
     playerRadius: 150,
     candleRadius: 95,
     kingRadius: 120,
-    spotSize: 256, // сторона текстуры мягкого пятна
-    spotAlpha: 0.9, // непрозрачность пятна в центре
-    treeColor: 0xffd27f,
-    treePulse: { amount: 0.025, periodMs: 3400 }, // небольшое изменение радиуса
-    treeReflections: [
-      // Смещения и радиусы в пикселях, периоды мерцания в миллисекундах.
-      { x: -73, y: 33, radius: 57, color: 0xff5555, periodMs: 2500, phase: 0 },
-      { x: 67, y: 13, radius: 54, color: 0x5cc4ff, periodMs: 3100, phase: 2 },
-      { x: 32, y: 66, radius: 51, color: 0x55e68a, periodMs: 3900, phase: 4 },
-    ],
-    treeReflectionAlpha: 0.48, // средняя яркость цветных отблесков
-    treeReflectionPulse: 0.32, // относительный размах изменения яркости
-    fireplaceGlow: {
-      color: 0xff8c3a,
-      yOffset: 92, // центр светового пятна ниже камина
-      squashY: 0.44, // высота пятна относительно его ширины
-      flicker: { amount: 0.11, periodMs: 460 },
-      flutter: { amount: 0.06, periodMs: 870, phase: 2 }, // второе колебание огня
-    },
-    moonbeam: {
-      color: 0xb9d8ff,
-      drift: -216, height: 310, // конец луча смещён вниз и влево от окна
-      startWidth: 56, endWidth: 170, // луч расширяется к полу
-      edgeFade: 0.46, // доля полуширины, на которой боковые края затухают
-      fadeIn: 0.12, fadeOut: 0.42, // длина затухания у окна и на полу в долях высоты
-      eraseAlpha: 0.46, glowAlpha: 0.34, // сила осветления и голубого отблеска
-    },
-    candleColor: 0xffa040,
-    candleFlicker: { amount: 0.1, periodMs: 180 * Math.PI }, // прежний ритм свечек
-    kingColor: 0xff3b3b,
   },
 
   // Камин в углу гостиной: светит и топит снег рядом с собой — там всегда лёд.
