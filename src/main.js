@@ -1,0 +1,18 @@
+// Владелец: Участник 1. Точка входа: настройки игры и список сцен.
+import { CONFIG } from './config.js';
+import { BootScene } from './scenes/BootScene.js';
+import { MenuScene } from './scenes/MenuScene.js';
+import { GameScene } from './scenes/GameScene.js';
+import { ResultScene } from './scenes/ResultScene.js';
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: CONFIG.width,
+  height: CONFIG.height,
+  backgroundColor: '#3a3f4b',
+  physics: { default: 'arcade' },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  // Первая сцена в списке запускается автоматически.
+  scene: [BootScene, MenuScene, GameScene, ResultScene],
+});
