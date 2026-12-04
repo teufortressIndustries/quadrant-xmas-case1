@@ -22,6 +22,7 @@ export class MouseKing extends Mouse {
 
     this.crowns--;
     this.scene.cameras.main.shake(200, 0.015);
+    this.scene.events.emit('crownLost', this.x, this.y);
     if (this.crowns > 0) return false;
 
     this.destroy();

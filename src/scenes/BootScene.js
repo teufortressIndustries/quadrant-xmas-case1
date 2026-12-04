@@ -28,7 +28,9 @@ export class BootScene extends Phaser.Scene {
     makeTexture(this, 'snowball', 32, 32, (g) => {
       g.fillStyle(0xf8f9f9).fillCircle(16, 16, 16);
       g.lineStyle(2, 0xb3b6b7).strokeCircle(16, 16, 15);
+      g.fillStyle(0xd5dbdb).fillCircle(10, 11, 3).fillCircle(21, 18, 2).fillCircle(13, 23, 2); // пятна видно при вращении
     });
+    makeTexture(this, 'flake', 8, 8, (g) => g.fillStyle(0xffffff).fillCircle(4, 4, 4));
     makeTexture(this, 'wall', 32, 32, (g) => g.fillStyle(0xd6eaf8).fillRoundedRect(0, 0, 32, 32, 6));
     makeTexture(this, 'snowman', 32, 44, (g) => {
       g.fillStyle(0xf8f9f9).fillCircle(16, 30, 14).fillCircle(16, 10, 10);

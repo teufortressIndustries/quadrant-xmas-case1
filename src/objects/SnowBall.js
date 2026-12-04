@@ -29,8 +29,15 @@ export class SnowBall extends Phaser.GameObjects.Image {
   // Ком у Щелкунчика: держится перед ним и растёт, пока герой идёт.
   followPlayer(player, dt, snowField) {
     const point = player.frontPoint(player.displayHeight / 2 + this.radius);
-    this.setPosition(point.x, point.y);
+    this.moveTo(point.x, point.y);
     if (player.isMoving()) this.gather(dt, snowField);
+  }
+
+  // Двигает ком и поворачивает картинку: за один оборот ком проходит длину своей окружности.
+  moveTo(x, y) {
+    const distance = Phaser.Math.Distance.Between(this.x, this.y, x, y);
+    this.rotation += distance / this.radius;
+    this.setPosition(x, y);
   }
 
   // Собирает снег под собой. На голом полу подтаивает, на льду не меняется.
@@ -54,8 +61,7 @@ export class SnowBall extends Phaser.GameObjects.Image {
 
   // Ком после удара катится сам и постепенно тормозит.
   roll(dt, snowField) {
-    this.x += this.velocity.x * dt;
-    this.y += this.velocity.y * dt;
+    this.moveTo(this.x + this.velocity.x * dt, this.y + this.velocity.y * dt);
 
     const onIce = snowField.isIce(this.x, this.y);
     const friction = onIce ? CONFIG.kick.iceFriction : CONFIG.kick.snowFriction;

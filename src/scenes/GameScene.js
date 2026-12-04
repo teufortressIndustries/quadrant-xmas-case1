@@ -3,14 +3,16 @@ import { CONFIG } from '../config.js';
 import { SnowField } from '../systems/SnowField.js';
 import { WaveManager } from '../systems/WaveManager.js';
 import { Sound } from '../systems/Sound.js';
+import { Effects } from '../systems/Effects.js';
 import { Player } from '../objects/Player.js';
 import { SnowBall } from '../objects/SnowBall.js';
 import { SnowWall } from '../objects/SnowWall.js';
 import { Snowman } from '../objects/Snowman.js';
 import { Hud } from '../ui/Hud.js';
 import { Tutorial } from '../ui/Tutorial.js';
+import { t } from '../i18n.js';
 
-const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike'];
+const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost'];
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -20,7 +22,12 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.score = 0;
     this.finished = false;
+    this.paused = false;
+    this.frozenMs = 0; // «стоп-кадр» после сильного удара
     this.dt = 0;
+    // Если уровень перезапустили (R) прямо на паузе — снимаем паузу с часов сцены и звука.
+    this.time.paused = false;
+    this.sound.resumeAll();
 
     this.snow = new SnowField(this);
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
@@ -35,6 +42,7 @@ export class GameScene extends Phaser.Scene {
 
     this.waves = new WaveManager(this, this.mice);
     this.sounds = new Sound(this);
+    this.effects = new Effects(this);
     this.hud = new Hud(this);
     this.tutorial = new Tutorial(this, () => this.waves.start());
 
@@ -42,6 +50,10 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.tree, this.mice, (tree, mouse) => this.onMouseReachTree(mouse));
     this.physics.add.collider(this.mice, this.structures, (mouse, wall) => {
       wall.damage(mouse.stats.gnawPerSecond * this.dt);
+    });
+    this.events.on('crownLost', (x, y) => {
+      this.effects.puff(x, y, 24);
+      this.freeze(CONFIG.effects.crownFreezeMs);
     });
     this.sounds.music('music');
 
@@ -51,15 +63,36 @@ export class GameScene extends Phaser.Scene {
   }
 
   setupControls() {
-    this.buildKey = this.input.keyboard.addKey('E');
+    this.keys = this.input.keyboard.addKeys('E,ESC,R');
     this.input.on('pointerdown', (pointer) => {
+      if (this.paused) return;
       if (pointer.leftButtonDown()) this.kickBall(pointer.worldX, pointer.worldY);
     });
+
+    this.pauseLabel = this.add
+      .text(CONFIG.width / 2, CONFIG.height / 2, t('paused'), {
+        fontSize: '32px', color: '#ffffff', backgroundColor: '#000000cc', padding: { x: 24, y: 16 }, align: 'center',
+      })
+      .setOrigin(0.5)
+      .setDepth(20)
+      .setVisible(false);
   }
 
   update(time, delta) {
-    this.dt = delta / 1000;
+    if (Phaser.Input.Keyboard.JustDown(this.keys.R)) {
+      this.scene.restart();
+      return;
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this.togglePause();
+    if (this.paused) return;
 
+    if (this.frozenMs > 0) {
+      this.frozenMs -= delta;
+      if (this.frozenMs <= 0) this.physics.resume();
+      return;
+    }
+
+    this.dt = delta / 1000;
     this.snow.update(this.dt);
     this.player.update(this.dt, this.snow);
     this.updateBalls();
@@ -67,7 +100,7 @@ export class GameScene extends Phaser.Scene {
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
     this.checkBallHits();
 
-    if (Phaser.Input.Keyboard.JustDown(this.buildKey)) this.buildFromBall();
+    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) this.buildFromBall();
 
     this.waves.update();
     this.tutorial.update(this);
@@ -83,8 +116,10 @@ export class GameScene extends Phaser.Scene {
       this.respawnBall();
     }
 
-    this.balls.forEach((ball) => ball.roll(this.dt, this.snow));
+    // Сначала убираем комы, разбитые в прошлом кадре (о мышь или о стену), и только потом катим живые.
+    // Наоборот нельзя: у удалённого кома уже нет сцены, и roll() упадёт с ошибкой — игра зависнет.
     this.balls = this.balls.filter((ball) => ball.active);
+    this.balls.forEach((ball) => ball.roll(this.dt, this.snow));
   }
 
   // Новый маленький ком появляется перед Щелкунчиком не сразу, а через паузу.
@@ -114,6 +149,7 @@ export class GameScene extends Phaser.Scene {
 
     const Building = ball.size >= CONFIG.build.snowmanMinSize ? Snowman : SnowWall;
     this.structures.add(new Building(this, ball.x, ball.y, ball.size));
+    this.effects.puff(ball.x, ball.y, 16);
     ball.destroy();
     this.carried = null;
     this.sounds.play('build');
@@ -136,14 +172,18 @@ export class GameScene extends Phaser.Scene {
     const defeated = mouse.hit(ball.size);
     this.sounds.play('hit');
     if (!defeated) {
+      this.effects.puff(ball.x, ball.y, 14);
       ball.destroy();
       return;
     }
 
-    this.addScore(mouse.stats.score);
+    this.effects.puff(mouse.x, mouse.y, 10);
+    this.addScore(mouse.stats.score, mouse.x, mouse.y);
     ball.kills++;
     if (ball.rolling && ball.kills === CONFIG.kick.strikeCount) {
       this.addScore(CONFIG.kick.strikeBonus);
+      this.cameras.main.shake(200, 0.012);
+      this.freeze(CONFIG.effects.strikeFreezeMs);
       this.events.emit('strike');
     }
   }
@@ -167,8 +207,31 @@ export class GameScene extends Phaser.Scene {
     if (this.treeHp <= 0) this.finish(false);
   }
 
-  addScore(points) {
+  // Если передано место (x, y) — над ним всплывёт «+очки».
+  addScore(points, x, y) {
     this.score += points;
+    if (x !== undefined) this.effects.floatText(x, y, `+${points}`);
+  }
+
+  // Короткий стоп-кадр: физика замирает на `ms` миллисекунд — удар ощущается сильнее.
+  freeze(ms) {
+    this.frozenMs = ms;
+    this.physics.pause();
+  }
+
+  togglePause() {
+    this.paused = !this.paused;
+    this.pauseLabel.setVisible(this.paused);
+    this.time.paused = this.paused; // таймеры волн тоже стоят
+    if (this.paused) {
+      this.physics.pause();
+      this.tweens.pauseAll();
+      this.sound.pauseAll();
+    } else {
+      this.tweens.resumeAll();
+      this.sound.resumeAll();
+      if (this.frozenMs <= 0) this.physics.resume();
+    }
   }
 
   finish(win) {

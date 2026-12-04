@@ -32,7 +32,7 @@ export class Snowman extends SnowWall {
       onComplete: () => {
         shot.destroy();
         if (target.active && target.hit(CONFIG.snowman.shotPower)) {
-          scene.addScore(target.stats.score);
+          scene.addScore(target.stats.score, target.x, target.y);
         }
       },
     });
