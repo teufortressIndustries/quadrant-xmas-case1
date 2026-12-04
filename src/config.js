@@ -19,7 +19,7 @@ export const CONFIG = {
   },
 
   // grip — как быстро персонаж набирает нужную скорость. На льду он маленький: скольжение.
-  player: { speed: 190, grip: 12, iceGrip: 1.2, walkFps: 8 },
+  player: { speed: 190, grip: 12, iceGrip: 1.2, walkSpeed: 12, walkBob: 0.08, walkTilt: 7 },
 
   snow: {
     regenPerSecond: 0.05, // как быстро снег снова нападывает на голый пол
@@ -55,26 +55,28 @@ export const CONFIG = {
   particles: { dustMaxAlive: 256, trailMaxAlive: 128 },
 
   build: { wallMinSize: 1, snowmanMinSize: 2.2, wallHpPerSize: 3 },
-  snowman: { range: 220, cooldownMs: 1200, shotPower: 1 },
+  snowman: { range: 220, cooldownMs: 1200, shotPower: 1, idleSpeed: 3.5, idleTilt: 5.5, idleSquash: 0.05 },
 
   tree: { x: 480, y: 320, hp: 10 },
 
   // toughness — какой силы нужен удар (размер кома), чтобы победить мышь.
   // wobble — насколько мышь виляет по пути (0 — идёт прямо).
-  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10, wobble: 0.2, walkFps: 10 },
+  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10, wobble: 0.2 },
   candleMouse: {
     speed: 45, grip: 6, iceGrip: 0.8, toughness: 1.2, damage: 2, gnawPerSecond: 1, score: 25, wobble: 0.2,
     meltRadius: 40,     // радиус, в котором свечка топит снег
     meltPerSecond: 1.5, // как быстро свечка топит стены и снеговиков
   },
-  // Поведение всех мышей: обход стен и отлёт после удара комом.
+  // Поведение всех мышей: обход стен, отлёт и разбегание от кома.
   mouseMoves: {
-    avoidStrength: 1.35,  // насколько сильно мышь уводит вбок, упёршись в стену
-    avoidSeconds: 0.25,   // сколько держит обходное направление
+    lookAhead: 56,            // на сколько пикселей вперёд мышь проверяет стены
+    stuckSeconds: 0.7,        // через сколько секунд на месте мышь идёт напролом
+    breakThroughSeconds: 1.4, // сколько секунд ломает стену вместо обхода
     knockbackDistance: 110,
     knockbackMs: 280,
     fleeBallSize: 0.9,    // с какого размера кома в руках героя мыши разбегаются
     fleeRadius: 185,      // на каком расстоянии от кома мышь пугается
+    fleeIgnoreNearTree: 150, // ближе этого радиуса к ёлке мыши не пугаются (нельзя кемпить ёлку)
     fleeStrength: 2.2,    // насколько резко мышь уходит в сторону от кома
     fleeSpeedMult: 1.35,  // лёгкое ускорение от испуга (всё равно медленнее героя и броска)
   },
@@ -103,6 +105,7 @@ export const CONFIG = {
     summonIntervalMs: 6000, summonCount: 2, summonOffset: 44,
     bounceDistance: 130, bounceSpeed: 200, // отскок от ёлки после удара
     angryCrowns: 3, angrySpeed: 40, angrySummonIntervalMs: 3500,
+    smashPerSecond: 6, // доп. урон стенам, когда король идёт напролом сквозь баррикаду
   },
 
   effects: {

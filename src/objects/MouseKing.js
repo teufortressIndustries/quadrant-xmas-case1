@@ -50,6 +50,7 @@ export class MouseKing extends Mouse {
       onComplete: () => {
         if (!this.active) return;
         this.spawning = false;
+        this.lastPos.set(this.x, this.y);
         this.scene.cameras.main.shake(kingLandShakeMs, kingLandShakeIntensity);
         this.scene.effects.puff(this.x, this.y, kingLandPuff);
       },
@@ -64,8 +65,25 @@ export class MouseKing extends Mouse {
     }
 
     super.update(target, snowField, dt);
+    this.smashBlockingWalls(dt);
     this.drawCrowns();
     this.updateSummon(dt);
+  }
+
+  // Если стенок слишком много и обойти нельзя — король таранит и ломает преграды перед собой.
+  smashBlockingWalls(dt) {
+    if (this.breakThroughTimer <= 0) return;
+    const reach = this.radius + 26;
+    for (const wall of this.activeWalls()) {
+      if (!wall.active) continue;
+      if (Phaser.Math.Distance.BetweenPoints(this, wall) < reach + wall.displayWidth / 2) {
+        wall.damage(this.stats.smashPerSecond * dt);
+        if (!wall.active) {
+          this.scene.effects.puff(wall.x, wall.y, 16);
+          this.scene.cameras.main.shake(120, 0.008);
+        }
+      }
+    }
   }
 
   // Таймер по dt вместо addEvent, чтобы при гибели короля не оставалось лишних событий.
