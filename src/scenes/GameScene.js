@@ -5,6 +5,8 @@ import { WaveManager } from '../systems/WaveManager.js';
 import { Sound } from '../systems/Sound.js';
 import { Effects } from '../systems/Effects.js';
 import { Lighting } from '../systems/Lighting.js';
+import { Room } from '../systems/Room.js';
+import { Ambience } from '../systems/Ambience.js';
 import { Player } from '../objects/Player.js';
 import { SnowBall } from '../objects/SnowBall.js';
 import { SnowWall } from '../objects/SnowWall.js';
@@ -18,6 +20,16 @@ import { t } from '../i18n.js';
 
 const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost'];
 const LIGHT_COLORS = { tree: 0xffd27f, fireplace: 0xff8c3a, candle: 0xffa040, king: 0xff3b3b };
+const SCENE_DECOR = {
+  shadowWidth: 34,
+  shadowHeight: 12,
+  shadowColor: 0x000000,
+  shadowDepth: -0.25,
+  shadowYOffset: 10,
+  vignetteCenter: 0.5,
+  vignetteRadius: 0.82,
+  vignetteStrength: 0.25,
+};
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -36,11 +48,18 @@ export class GameScene extends Phaser.Scene {
     this.time.paused = false;
     this.sound.resumeAll();
 
+    this.room = new Room(this);
     this.snow = new SnowField(this);
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
+    this.tree.setScale(CONFIG.room.treeScale);
+    this.tree.refreshBody();
     this.fireplace = this.add.image(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace');
     this.treeHp = CONFIG.tree.hp;
     this.player = new Player(this, CONFIG.tree.x, CONFIG.tree.y + 110);
+    this.playerShadow = this.add.ellipse(
+      this.player.x, this.player.y, SCENE_DECOR.shadowWidth, SCENE_DECOR.shadowHeight,
+      SCENE_DECOR.shadowColor, CONFIG.room.shadowAlpha,
+    ).setDepth(SCENE_DECOR.shadowDepth);
 
     this.carried = null;     // ком, который катит Щелкунчик
     this.balls = [];         // комы, которые катятся сами после удара
@@ -52,6 +71,8 @@ export class GameScene extends Phaser.Scene {
     this.sounds = new Sound(this);
     this.effects = new Effects(this);
     this.lighting = new Lighting(this);
+    this.ambience = new Ambience(this); // огоньки на ёлке, звезда, блёстки
+    this.addVignette();
     this.hud = new Hud(this);
     this.tutorial = new Tutorial(this, () => this.waves.start());
 
@@ -117,8 +138,14 @@ export class GameScene extends Phaser.Scene {
     this.snow.melt(this.fireplace.x, this.fireplace.y, CONFIG.fireplace.meltRadius);
     this.snow.update(this.dt);
     this.player.update(this.dt, this.snow, this.touch.direction);
+    this.updatePlayerShadow();
     this.updateBalls();
-    this.mice.getChildren().slice().forEach((mouse) => mouse.update(this.tree, this.snow, this.dt));
+    this.mice.getChildren().slice().forEach((mouse) => {
+      mouse.update(this.tree, this.snow, this.dt);
+      if (!mouse.active) return; // мышь могла исчезнуть прямо в update
+      if (!mouse.shadow) this.addMouseShadow(mouse);
+      this.updateMouseShadow(mouse);
+    });
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
     this.checkBallHits();
 
@@ -129,6 +156,30 @@ export class GameScene extends Phaser.Scene {
     this.hud.update(this);
     this.lighting.update(this.collectLights(time));
     if (this.waves.isFinished()) this.finish(true);
+  }
+
+  addMouseShadow(mouse) {
+    const shadow = this.add.ellipse(
+      mouse.x, mouse.y, SCENE_DECOR.shadowWidth, SCENE_DECOR.shadowHeight,
+      SCENE_DECOR.shadowColor, CONFIG.room.shadowAlpha,
+    ).setDepth(SCENE_DECOR.shadowDepth);
+    mouse.shadow = shadow;
+    mouse.once('destroy', () => shadow.destroy());
+  }
+
+  updatePlayerShadow() {
+    this.playerShadow.setPosition(this.player.x, this.player.y + SCENE_DECOR.shadowYOffset);
+  }
+
+  updateMouseShadow(mouse) {
+    if (!mouse.shadow?.active) return;
+    mouse.shadow.setPosition(mouse.x, mouse.y + SCENE_DECOR.shadowYOffset);
+  }
+
+  addVignette() {
+    const postFx = this.cameras.main.postFX;
+    if (this.renderer.type !== Phaser.WEBGL || !postFx?.addVignette) return;
+    postFx.addVignette(SCENE_DECOR.vignetteCenter, SCENE_DECOR.vignetteCenter, SCENE_DECOR.vignetteRadius, SCENE_DECOR.vignetteStrength);
   }
 
   // Источники света этого кадра. Огонь и свечки слегка мерцают.
@@ -265,6 +316,7 @@ export class GameScene extends Phaser.Scene {
   onMouseReachTree(mouse) {
     this.treeHp -= mouse.stats.damage;
     mouse.onReachTree(this.tree);
+    this.ambience.onTreeHit();
     this.cameras.main.shake(150, 0.01);
     this.sounds.play('treeHit');
 

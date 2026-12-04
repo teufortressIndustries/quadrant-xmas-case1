@@ -9,6 +9,15 @@ export const CONFIG = {
   // Размер одной клетки снежного поля в пикселях.
   cellSize: 32,
 
+  // Масштабы героя, снега и теней.
+  room: {
+    treeScale: 1.6,
+    playerScale: 1.3,
+    snowAlphaMax: 0.78,
+    iceAlpha: 0.64,
+    shadowAlpha: 0.32,
+  },
+
   // grip — как быстро персонаж набирает нужную скорость. На льду он маленький: скольжение.
   player: { speed: 190, grip: 12, iceGrip: 1.2 },
 
