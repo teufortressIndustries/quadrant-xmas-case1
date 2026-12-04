@@ -13,7 +13,9 @@ export class BootScene extends Phaser.Scene {
   preload() {
     loadFonts(this); // шрифты меню — один раз на всю игру
     this.load.image('player', 'assets/sprites/nutcracker.png');
+    this.load.spritesheet('playerWalk', 'assets/sprites/nutcracker-walk.png', { frameWidth: 32, frameHeight: 40 });
     this.load.image('mouse', 'assets/sprites/mouse.png');
+    this.load.spritesheet('mouseWalk', 'assets/sprites/mouse-walk.png', { frameWidth: 24, frameHeight: 24 });
     this.load.image('candleMouse', 'assets/sprites/candle-mouse.png');
     this.load.image('fastMouse', 'assets/sprites/fast-mouse.png');
     this.load.image('king', 'assets/sprites/mouse-king.png');
@@ -22,6 +24,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('wall', 'assets/sprites/snow-wall.png');
     this.load.image('snowman', 'assets/sprites/snowman.png');
     this.load.image('tree', 'assets/sprites/christmas-tree.png');
+    this.load.image('gifts', 'assets/sprites/gifts.png');
+    this.load.image('mouseHole', 'assets/sprites/mouse-hole.png');
     this.load.image('fireplace', 'assets/sprites/fireplace.png');
     this.load.image('light', 'assets/sprites/light.png');
     this.load.image('prince', 'assets/sprites/prince.png');

@@ -17,8 +17,8 @@ export function drawSprites(scene) {
   ['prince', 'comic1', 'comic2', 'comic3'].forEach((key) => makeCrisp(scene, key));
 }
 
-// Готовые PNG мышей крупнее запасных рисунков кодом: на большой гостиной мелких мышей не разглядеть.
-const PNG_SIZES = { mouse: [36, 36], candleMouse: [36, 36], king: [80, 80] };
+// Фиксируем игровой размер PNG отдельно от размеров кодовых заглушек.
+const PNG_SIZES = { mouse: [36, 36], candleMouse: [36, 36], king: [80, 80], tree: [104, 128] };
 
 // Пиксель-арт: при масштабировании берём ближайший пиксель, а не размываем соседние («мыло»).
 function makeCrisp(scene, key) {
