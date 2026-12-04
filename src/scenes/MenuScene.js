@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { t, getLanguage, setLanguage } from '../i18n.js';
 import { addBackground, addFallingSnow, addMagicSparks } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
-import { loadFonts, TITLE_FONT, TEXT_FONT } from '../ui/Fonts.js';
+import { loadFonts, TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { Sound } from '../systems/Sound.js';
 
 const LANGS = [
@@ -27,8 +27,6 @@ export class MenuScene extends Phaser.Scene {
     this.sound.mute = localStorage.getItem('muted') === '1';
     this.leaving = false;
     this.cameras.main.fadeIn(500, 0, 0, 0);
-    // Края темнее — взгляд идёт в центр; эффект доступен только в WebGL.
-    if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.92, 0.35);
 
     addBackground(this, 'menuBg', { animate: true, overlay: 'right' });
     addMagicSparks(this);
@@ -48,6 +46,7 @@ export class MenuScene extends Phaser.Scene {
       fontFamily: TEXT_FONT,
       fontSize: '20px',
       color: '#f4c95d',
+      resolution: TEXT_RES,
       shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 6, fill: true },
     }).setLetterSpacing(9).setOrigin(0.5);
 
@@ -59,6 +58,7 @@ export class MenuScene extends Phaser.Scene {
     const title = this.add.text(rx, 232, bigText, {
       fontFamily: TITLE_FONT,
       fontSize: bigText.length > 16 ? '48px' : '58px',
+      resolution: TEXT_RES,
       stroke: '#260b10',
       strokeThickness: 4,
       align: 'center',
@@ -79,7 +79,7 @@ export class MenuScene extends Phaser.Scene {
       const x = rx - 80 + i * 80;
       const isCurrent = item.code === active;
       const label = this.add.text(x, y, item.label, {
-        fontFamily: TEXT_FONT, fontSize: '21px', color: isCurrent ? '#f4c95d' : '#b8c4de',
+        fontFamily: TEXT_FONT, fontSize: '21px', color: isCurrent ? '#f4c95d' : '#b8c4de', resolution: TEXT_RES,
       }).setOrigin(0.5);
 
       if (isCurrent) {
@@ -90,7 +90,7 @@ export class MenuScene extends Phaser.Scene {
         label.on('pointerout', () => label.setColor('#b8c4de'));
         label.on('pointerdown', () => { setLanguage(item.code); this.scene.restart(); });
       }
-      if (i < 2) this.add.text(x + 40, y, '·', { fontFamily: TEXT_FONT, fontSize: '21px', color: '#5c6890' }).setOrigin(0.5);
+      if (i < 2) this.add.text(x + 40, y, '·', { fontFamily: TEXT_FONT, fontSize: '21px', color: '#5c6890', resolution: TEXT_RES }).setOrigin(0.5);
     });
   }
 
@@ -98,7 +98,7 @@ export class MenuScene extends Phaser.Scene {
     const best = Number(localStorage.getItem('best') || 0);
     if (best > 0) {
       const text = this.add.text(rx, 498, `${t('best')}: ${best}`, {
-        fontFamily: TEXT_FONT, fontSize: '18px', color: '#f4e6c8',
+        fontFamily: TEXT_FONT, fontSize: '18px', color: '#f4e6c8', resolution: TEXT_RES,
       }).setOrigin(0.5).setDepth(2);
       const pw = text.width + 32;
       const pill = this.add.graphics().setDepth(1);
@@ -109,17 +109,18 @@ export class MenuScene extends Phaser.Scene {
     const hint = this.add.text(rx, 588, t('pressEnter'), {
       fontFamily: TEXT_FONT,
       fontSize: '16px',
-      color: '#d9ccb4',
+      color: '#e8dec8',
+      resolution: TEXT_RES,
       shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 4, fill: true },
     }).setOrigin(0.5);
-    this.tweens.add({ targets: hint, alpha: { from: 0.95, to: 0.45 }, duration: 1100, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: hint, alpha: { from: 0.95, to: 0.55 }, duration: 1100, yoyo: true, repeat: -1 });
     this.input.keyboard.once('keydown-ENTER', () => this.startGame());
   }
 
   createMuteButton() {
     const [x, y] = [CONFIG.width - 42, 38];
     const bg = this.add.circle(x, y, 22, 0x0a1024, 0.6).setStrokeStyle(1.5, 0xf4c95d, 0.5).setInteractive({ useHandCursor: true });
-    const icon = this.add.text(x, y, '♪', { fontFamily: TEXT_FONT, fontSize: '22px', color: '#f4c95d' }).setOrigin(0.5);
+    const icon = this.add.text(x, y, '♪', { fontFamily: TEXT_FONT, fontSize: '22px', color: '#f4c95d', resolution: TEXT_RES }).setOrigin(0.5);
     const slash = this.add.graphics().lineStyle(2.5, 0xe74c3c, 1).lineBetween(x - 10, y + 10, x + 10, y - 10);
 
     const refresh = () => {

@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { addBackground } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
-import { TEXT_FONT } from '../ui/Fonts.js';
+import { TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 
 // Если Участник 4 ещё не нарисовал кадр — показываем заглушку из готовых спрайтов.
 const FRAMES = [
@@ -29,13 +29,14 @@ export class IntroScene extends Phaser.Scene {
       fontFamily: TEXT_FONT,
       fontSize: '26px',
       color: '#ffffff',
+      resolution: TEXT_RES,
       stroke: '#000000',
       strokeThickness: 4,
       align: 'center',
       wordWrap: { width: CONFIG.width - 120 },
     }).setOrigin(0.5);
 
-    this.add.text(cx, 590, t('tapToContinue'), { fontFamily: TEXT_FONT, fontSize: '18px', color: '#d9ccb4' }).setOrigin(0.5);
+    this.add.text(cx, 590, t('tapToContinue'), { fontFamily: TEXT_FONT, fontSize: '18px', color: '#d9ccb4', resolution: TEXT_RES }).setOrigin(0.5);
 
     // Зона создаётся до кнопки, чтобы кнопка «Пропустить» была сверху и не листала кадр.
     this.add.zone(0, 0, CONFIG.width, CONFIG.height).setOrigin(0).setInteractive()

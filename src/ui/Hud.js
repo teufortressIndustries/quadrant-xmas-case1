@@ -1,10 +1,11 @@
 // Владелец: Участник 3. Надписи поверх игры: ёлка, очки, волна, размер кома.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
+import { TEXT_RES } from './Fonts.js';
 
 export class Hud {
   constructor(scene) {
-    const style = { fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 4 };
+    const style = { fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 4, resolution: TEXT_RES };
     this.info = scene.add.text(16, 12, '', style).setDepth(10);
     this.banner = scene.add.text(CONFIG.width / 2, 80, '', { ...style, fontSize: '36px' }).setOrigin(0.5).setDepth(10);
     this.sizeBar = scene.add.graphics().setDepth(10);

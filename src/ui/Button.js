@@ -1,11 +1,11 @@
 // Владелец: Участник 3. Кнопка меню: бархатная плашка с золотой рамкой, верхним бликом и мягким свечением.
-import { BUTTON_FONT } from './Fonts.js';
+import { BUTTON_FONT, TEXT_RES } from './Fonts.js';
 
 const WIDTH_MIN = 250;
 const HEIGHT = 56;
 
 export function makeButton(scene, x, y, label, onClick) {
-  const text = scene.add.text(0, 0, label, { fontFamily: BUTTON_FONT, fontSize: '27px', color: '#fdf3d0' }).setOrigin(0.5);
+  const text = scene.add.text(0, 0, label, { fontFamily: BUTTON_FONT, fontSize: '27px', color: '#fdf3d0', resolution: TEXT_RES }).setOrigin(0.5);
   const width = Math.max(WIDTH_MIN, text.width + 72);
   const plate = scene.add.graphics();
   drawPlate(plate, width, 0x7c1626, 0);

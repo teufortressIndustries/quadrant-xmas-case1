@@ -2,6 +2,7 @@
 // Видно только на сенсорных экранах. Игра читает direction и получает нажатия кнопок через колбэки.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
+import { TEXT_RES } from './Fonts.js';
 
 const STICK_RADIUS = 70;
 const STICK_X = 120;
@@ -60,6 +61,6 @@ export class TouchControls {
 
 function addRoundButton(scene, x, y, label, onPress, radius = 48) {
   const circle = scene.add.circle(x, y, radius, 0xb03a2e, 0.6).setDepth(DEPTH).setInteractive();
-  scene.add.text(x, y, label, { fontSize: '18px', color: '#ffffff' }).setOrigin(0.5).setDepth(DEPTH);
+  scene.add.text(x, y, label, { fontSize: '18px', color: '#ffffff', resolution: TEXT_RES }).setOrigin(0.5).setDepth(DEPTH);
   circle.on('pointerdown', () => onPress());
 }
