@@ -35,6 +35,14 @@ export const CONFIG = {
     strikeBonus: 50,
   },
 
+  combo: {
+    windowMs: 1500,   // сбил следующую мышь быстрее — комбо растёт
+    maxMultiplier: 4, // очки за мышь умножаются не больше чем на 4
+  },
+
+  // Снежный след за катящимся комом: точка раз в everyMs, тает за lifeMs.
+  trail: { everyMs: 40, lifeMs: 400, scale: 0.25, alpha: 0.8 },
+
   build: { wallMinSize: 1, snowmanMinSize: 2.2, wallHpPerSize: 3 },
   snowman: { range: 220, cooldownMs: 1200, shotPower: 1 },
 
@@ -68,6 +76,9 @@ export const CONFIG = {
   effects: {
     strikeFreezeMs: 120, // короткая «стоп-кадр» пауза при «Страйке»
     crownFreezeMs: 70,   // и при ударе по короне короля
+    hitFreezeMs: 40, // короткая пауза при обычном попадании кома
+    hitShakeMs: 80, // длительность лёгкой тряски при попадании
+    hitShakeIntensity: 0.004, // сила лёгкой тряски при попадании
   },
 
   // Ночное освещение: насколько темно и какого размера пятна света (радиус в пикселях).

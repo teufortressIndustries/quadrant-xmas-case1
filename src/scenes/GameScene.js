@@ -26,6 +26,8 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     this.score = 0;
+    this.combo = 0;
+    this.lastKillAt = -Infinity;
     this.finished = false;
     this.paused = false;
     this.frozenMs = 0; // «стоп-кадр» после сильного удара
@@ -225,14 +227,29 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.effects.puff(mouse.x, mouse.y, 10);
-    this.addScore(mouse.stats.score, mouse.x, mouse.y);
+    this.registerKill(mouse.stats.score, mouse.x, mouse.y);
     ball.kills++;
-    if (ball.rolling && ball.kills === CONFIG.kick.strikeCount) {
+    const strike = ball.rolling && ball.kills === CONFIG.kick.strikeCount;
+    if (strike) {
       this.addScore(CONFIG.kick.strikeBonus);
       this.cameras.main.shake(200, 0.012);
       this.freeze(CONFIG.effects.strikeFreezeMs);
       this.events.emit('strike');
+    } else {
+      this.cameras.main.shake(CONFIG.effects.hitShakeMs, CONFIG.effects.hitShakeIntensity);
+      this.freeze(CONFIG.effects.hitFreezeMs);
     }
+  }
+
+  // Комбо: мыши, сбитые одна за другой быстрее windowMs, дают всё больше очков (x2, x3, x4).
+  registerKill(points, x, y) {
+    const now = this.time.now;
+    this.combo = now - this.lastKillAt <= CONFIG.combo.windowMs ? this.combo + 1 : 1;
+    this.lastKillAt = now;
+
+    const multiplier = Math.min(this.combo, CONFIG.combo.maxMultiplier);
+    this.addScore(points * multiplier, x, y);
+    if (this.combo >= 2) this.effects.floatText(x, y - 22, `x${multiplier}`, '#ff9f43');
   }
 
   // Вызывают мыши со свечками: снег вокруг превращается в лёд, постройки тают.
