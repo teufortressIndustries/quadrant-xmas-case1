@@ -14,4 +14,9 @@ export class FatMouse extends Mouse {
       this.setTint(this.baseTint);
     }
   }
+
+  // Толстяк тяжёлый и бесстрашный — не разбегается от кома, чтобы по нему было удобно попадать.
+  get canFlee() {
+    return false;
+  }
 }
