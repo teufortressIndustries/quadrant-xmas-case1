@@ -15,6 +15,7 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.velocity = new Phaser.Math.Vector2(0, 0);
     this.rolling = false; // false — ком у Щелкунчика, true — катится сам после удара
     this.kills = 0;       // сколько мышей сбил одним ударом (для «Страйка»)
+    this.trailElapsedMs = 0; // сколько прошло с последней точки следа
     this.applySize();
   }
 
@@ -62,6 +63,11 @@ export class SnowBall extends Phaser.GameObjects.Image {
   // Ком после удара катится сам и постепенно тормозит.
   roll(dt, snowField) {
     this.moveTo(this.x + this.velocity.x * dt, this.y + this.velocity.y * dt);
+    this.trailElapsedMs += dt * 1000;
+    if (this.trailElapsedMs >= CONFIG.trail.everyMs) {
+      this.trailElapsedMs = 0;
+      this.scene.effects.trail(this.x, this.y);
+    }
 
     const onIce = snowField.isIce(this.x, this.y);
     const friction = onIce ? CONFIG.kick.iceFriction : CONFIG.kick.snowFriction;

@@ -24,10 +24,23 @@ export class Effects {
       lifespan: 450,
       emitting: false,
     }).setDepth(6);
+
+    this.trailDust = scene.add.particles(0, 0, 'flake', {
+      speed: 0,
+      scale: CONFIG.trail.scale,
+      alpha: { start: CONFIG.trail.alpha, end: 0 },
+      lifespan: CONFIG.trail.lifeMs,
+      emitting: false,
+    }).setDepth(-0.5); // выше снега (−1), ниже кома
   }
 
   puff(x, y, amount = 10) {
     this.dust.explode(amount, x, y);
+  }
+
+  // Одна снежная точка следа за катящимся комом.
+  trail(x, y) {
+    this.trailDust.emitParticleAt(x, y, 1);
   }
 
   // Текст «+10» над мышью: всплывает и тает.
