@@ -6,21 +6,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'player');
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setScale(CONFIG.room.playerScale);
+    this.baseScale = CONFIG.room.playerScale;
+    this.setScale(this.baseScale);
     this.body.updateFromGameObject();
     this.setCollideWorldBounds(true);
 
     this.facing = new Phaser.Math.Vector2(0, -1); // куда смотрит — туда катится ком
     this.keys = scene.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
-    this.hasWalkAnim = scene.textures.exists('playerWalk');
-    if (this.hasWalkAnim && !scene.anims.exists('playerWalk')) {
-      scene.anims.create({
-        key: 'playerWalk',
-        frames: scene.anims.generateFrameNumbers('playerWalk'),
-        frameRate: CONFIG.player.walkFps,
-        repeat: -1,
-      });
-    }
+    this.walkTime = 0;
   }
 
   // stick — направление экранного джойстика (на телефоне); клавиатура важнее.
@@ -42,19 +35,30 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       Phaser.Math.Linear(velocity.x, direction.x * CONFIG.player.speed, blend),
       Phaser.Math.Linear(velocity.y, direction.y * CONFIG.player.speed, blend),
     );
-    this.updateWalkAnim(hasInput);
+    this.updateWalkAnim(dt, hasInput);
   }
 
-  // На льду без нажатия герой скользит стоя — анимация бега включается только при вводе направления.
-  updateWalkAnim(hasInput) {
-    if (!this.hasWalkAnim) return;
+  // Плавное покачивание и лёгкие «подпрыгивания» в такт шагам (зависит от скорости).
+  // На льду без нажатия герой скользит стоя — выравнивается обратно.
+  updateWalkAnim(dt, hasInput) {
     if (Math.abs(this.facing.x) > 0.05) this.setFlipX(this.facing.x < 0);
-    if (hasInput) {
-      this.play('playerWalk', true);
-    } else if (this.anims.isPlaying) {
-      this.stop();
-      this.setTexture('player');
+    const speedRatio = Math.min(1, this.body.speed / CONFIG.player.speed);
+    if (hasInput && speedRatio > 0.05) {
+      const { walkSpeed, walkBob, walkTilt } = CONFIG.player;
+      this.walkTime += dt * walkSpeed * (0.4 + 0.6 * speedRatio);
+      const wave = Math.sin(this.walkTime);
+      const bob = Math.abs(wave) * walkBob * speedRatio;
+      this.setScale(this.baseScale * (1 - bob), this.baseScale * (1 + bob));
+      this.angle = wave * walkTilt * speedRatio;
+      return;
     }
+
+    const settle = 1 - Math.exp(-12 * dt);
+    this.setScale(
+      Phaser.Math.Linear(this.scaleX, this.baseScale, settle),
+      Phaser.Math.Linear(this.scaleY, this.baseScale, settle),
+    );
+    this.angle = Phaser.Math.Linear(this.angle, 0, settle);
   }
 
   isMoving() {
