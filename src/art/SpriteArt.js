@@ -13,13 +13,34 @@ export function drawSprites(scene) {
   drawFireplace(scene);
 }
 
+// Если картинка с этим ключом уже загружена (PNG из assets/sprites) — берём её, но в игровом размере.
+// Иначе рисуем спрайт кодом.
 function makeTexture(scene, key, width, height, draw) {
-  if (scene.textures.exists(key)) return;
+  if (scene.textures.exists(key)) {
+    fitToSize(scene, key, width, height);
+    return;
+  }
 
   const graphics = scene.make.graphics({ add: false });
   draw(graphics);
   graphics.generateTexture(key, width, height);
   graphics.destroy();
+}
+
+// Приводит загруженную картинку к размеру width×height, сохраняя пропорции (по центру).
+// Размер важен: от него зависят попадания — например, радиус мыши равен половине её ширины.
+function fitToSize(scene, key, width, height) {
+  const source = scene.textures.get(key).getSourceImage();
+  if (source.width === width && source.height === height) return;
+
+  const scale = Math.min(width / source.width, height / source.height);
+  const drawWidth = source.width * scale;
+  const drawHeight = source.height * scale;
+  const canvas = scene.textures.createCanvas(`${key}Fitted`, width, height);
+  canvas.getContext().drawImage(source, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+  canvas.refresh();
+  scene.textures.remove(key);
+  scene.textures.renameTexture(`${key}Fitted`, key);
 }
 
 function drawPlayer(scene) {
