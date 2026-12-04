@@ -2,13 +2,18 @@
 // Только картинка — на правила игры свет не влияет.
 import { CONFIG } from '../config.js';
 
-const LIGHT_SIZE = 256; // размер текстуры одного пятна света
+const SPOT_KEY = 'lightingSpot';
+const MOONBEAM_KEY = 'moonbeam';
 
 export class Lighting {
   constructor(scene) {
-    makeLightTexture(scene);
-    // «Штамп» — круглое пятно, которым рисуем каждый источник света. На экран сам не выводится.
-    this.stamp = scene.make.image({ key: 'light', add: false });
+    this.scene = scene;
+    makeSpotTextures(scene);
+    const originX = makeMoonbeamTexture(scene);
+    const { x, y } = scene.room.moonbeamOrigin;
+    this.moonbeam = scene.make.image({ x, y, key: MOONBEAM_KEY, add: false }).setOrigin(originX, 0);
+    // Штампы нужны только для рисования в текстуры, сами на экран не выводятся.
+    this.stamps = [];
 
     // Темнота — полупрозрачный слой поверх уровня. Свет «стирает» в нём мягкие дырки.
     this.darkness = scene.add.renderTexture(0, 0, CONFIG.width, CONFIG.height).setOrigin(0).setDepth(7);
@@ -18,35 +23,113 @@ export class Lighting {
     this.glow.setAlpha(CONFIG.light.glowAlpha);
   }
 
-  // lights — список { x, y, radius, color }. Без color — просто светлое пятно, без цветного отблеска.
+  // Без color источник только осветляет сцену, без цветного отблеска.
   update(lights) {
-    this.darkness.clear().fill(CONFIG.light.nightColor, CONFIG.light.darkness);
+    const { nightColor, darkness, moonbeam } = CONFIG.light;
+    this.darkness.clear().fill(nightColor, darkness);
     this.glow.clear();
 
-    lights.forEach((light) => {
-      this.stamp.setPosition(light.x, light.y).setScale((light.radius * 2) / LIGHT_SIZE);
-      this.darkness.erase(this.stamp);
-      if (light.color === undefined) return;
-      this.stamp.setTint(light.color);
-      this.glow.draw(this.stamp);
-      this.stamp.clearTint();
+    this.moonbeam.setAlpha(moonbeam.eraseAlpha);
+    const masks = [this.moonbeam];
+    const glows = [this.moonbeam];
+    lights.forEach((light, index) => {
+      const stamp = this.prepareStamp(light, index);
+      masks.push(stamp);
+      if (light.color !== undefined) glows.push(stamp);
     });
+    // Рисуем по одному пакету на слой, чтобы не переключать его для каждого пятна.
+    this.darkness.erase(masks);
+    this.moonbeam.setAlpha(moonbeam.glowAlpha);
+    this.glow.draw(glows);
+  }
+
+  prepareStamp(light, index) {
+    const key = spotKey(light.color);
+    let stamp = this.stamps[index];
+    if (!stamp) {
+      stamp = this.scene.make.image({ key, add: false });
+      this.stamps[index] = stamp;
+    } else if (stamp.texture.key !== key) {
+      stamp.setTexture(key);
+    }
+    const scale = light.radius * 2 / CONFIG.light.spotSize;
+    return stamp.setPosition(light.x, light.y)
+      .setScale(scale, scale * (light.squashY ?? 1))
+      .setAlpha(light.alpha ?? 1);
   }
 }
 
-// Белый круг, который плавно становится прозрачным к краям.
-// В центре не совсем непрозрачный: даже под лампой остаётся немного ночи.
-function makeLightTexture(scene) {
-  if (scene.textures.exists('light')) return;
+function spotKey(color) {
+  return color === undefined ? SPOT_KEY : `${SPOT_KEY}-${color}`;
+}
 
-  const texture = scene.textures.createCanvas('light', LIGHT_SIZE, LIGHT_SIZE);
+function makeSpotTextures(scene) {
+  if (scene.textures.exists(SPOT_KEY)) return;
+  const light = CONFIG.light;
+  const size = light.spotSize;
+  const half = size / 2;
+  const mask = makeTexture(scene, SPOT_KEY, size, size, 0xffffff, (x, y) => {
+    const distance = Math.hypot(x - half, y - half) / half;
+    return light.spotAlpha * smoothstep(1 - distance);
+  });
+  // У гирлянды свой спрайт, но без PNG ей подойдёт такое же мягкое пятно.
+  if (!scene.textures.exists('light')) {
+    scene.textures.createCanvas('light', size, size).draw(0, 0, mask.getSourceImage());
+  }
+  const colors = [
+    light.treeColor, light.fireplaceGlow.color, light.candleColor, light.kingColor,
+    ...light.treeReflections.map((reflection) => reflection.color),
+  ];
+  for (const color of new Set(colors)) {
+    const texture = scene.textures.createCanvas(spotKey(color), size, size);
+    const ctx = texture.getContext();
+    const { red, green, blue } = Phaser.Display.Color.ValueToColor(color);
+    ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+    ctx.fillRect(0, 0, size, size);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(mask.getSourceImage(), 0, 0);
+    texture.refresh();
+  }
+}
+
+// Центр трапеции уходит в сторону, а ширина растёт по мере удаления от окна.
+function makeMoonbeamTexture(scene) {
+  const beam = CONFIG.light.moonbeam;
+  const widest = Math.max(beam.startWidth, beam.endWidth);
+  const width = widest + Math.abs(beam.drift);
+  const startX = widest / 2 + Math.max(0, -beam.drift);
+  if (!scene.textures.exists(MOONBEAM_KEY)) {
+    makeTexture(scene, MOONBEAM_KEY, width, beam.height, beam.color, (x, y) => {
+      const along = y / beam.height;
+      const centerX = startX + beam.drift * along;
+      const halfWidth = Phaser.Math.Linear(beam.startWidth, beam.endWidth, along) / 2;
+      const edge = smoothstep((1 - Math.abs(x - centerX) / halfWidth) / beam.edgeFade);
+      return edge * smoothstep(along / beam.fadeIn) * smoothstep((1 - along) / beam.fadeOut);
+    });
+  }
+  return startX / width;
+}
+
+function makeTexture(scene, key, width, height, color, alphaAt) {
+  const texture = scene.textures.createCanvas(key, width, height);
   const ctx = texture.getContext();
-  const half = LIGHT_SIZE / 2;
-  const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
-  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-  gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.55)');
-  gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, LIGHT_SIZE, LIGHT_SIZE);
+  const image = ctx.createImageData(width, height);
+  const { red, green, blue } = Phaser.Display.Color.ValueToColor(color);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      image.data[i] = red;
+      image.data[i + 1] = green;
+      image.data[i + 2] = blue;
+      image.data[i + 3] = 255 * alphaAt(x + 0.5, y + 0.5);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
   texture.refresh();
+  return texture;
+}
+
+function smoothstep(value) {
+  const t = Phaser.Math.Clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
 }

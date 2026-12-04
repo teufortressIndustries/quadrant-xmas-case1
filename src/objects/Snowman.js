@@ -3,10 +3,16 @@
 import { CONFIG } from '../config.js';
 import { SnowWall } from './SnowWall.js';
 
+const SHOT_DEPTH = 5; // снежок летит над спрайтами, под снежной пылью и темнотой
+
 export class Snowman extends SnowWall {
   constructor(scene, x, y, size) {
     super(scene, x, y, size, 'snowman');
     this.cooldownMs = 0;
+    const { range, rangePerSize, cooldownMs, cooldownPerSize } = CONFIG.snowman;
+    const extraSize = Math.max(0, size - CONFIG.build.snowmanMinSize);
+    this.shotRange = range + extraSize * rangePerSize;
+    this.shotIntervalMs = cooldownMs / (1 + extraSize * cooldownPerSize);
     this.baseScale = this.scaleX;
     // Смещаем точку опоры к основанию, чтобы снеговик качался «от ног», как растения в PvZ.
     this.setOrigin(0.5, 0.9);
@@ -22,9 +28,9 @@ export class Snowman extends SnowWall {
     if (this.cooldownMs > 0) return;
 
     const target = this.scene.physics.closest(this, mice.getChildren());
-    if (!target || Phaser.Math.Distance.BetweenPoints(this, target) > CONFIG.snowman.range) return;
+    if (!target || Phaser.Math.Distance.BetweenPoints(this, target) > this.shotRange) return;
 
-    this.cooldownMs = CONFIG.snowman.cooldownMs;
+    this.cooldownMs = this.shotIntervalMs;
     this.throwAt(target);
   }
 
@@ -43,7 +49,8 @@ export class Snowman extends SnowWall {
   throwAt(target) {
     this.throwKick = 1;
     const scene = this.scene; // снеговик могут растопить, пока снежок в полёте
-    const shot = scene.add.image(this.x, this.y - this.displayHeight * 0.45, 'snowball').setScale(0.35);
+    const shot = scene.add.image(this.x, this.y - this.displayHeight * 0.45, 'snowball')
+      .setScale(0.35).setDepth(SHOT_DEPTH);
     scene.tweens.add({
       targets: shot,
       x: target.x,

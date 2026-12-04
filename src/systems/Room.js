@@ -53,6 +53,7 @@ const GARLAND = {
 export class Room {
   constructor(scene) {
     this.scene = scene;
+    this.moonbeamOrigin = { x: WINDOW.x, y: WINDOW.y + WINDOW.height / 2 };
     this.drawFloor();
     this.drawWall();
     this.drawFloorDecor();

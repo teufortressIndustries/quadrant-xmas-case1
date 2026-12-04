@@ -23,7 +23,9 @@ const SCENE_EVENTS = [
   'waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost', 'kingAngry', 'kingSummons',
 ];
 const COMBAT_SOUNDS = ['kick', 'build', 'hit', 'treeHit'];
-const LIGHT_COLORS = { tree: 0xffd27f, fireplace: 0xff8c3a, candle: 0xffa040, king: 0xff3b3b };
+const DEPTH_BASE = 2; // слой спрайтов между тенями и снежной пылью (6)
+const DEPTH_SCALE = CONFIG.height;
+const TREE_TRUNK_INSET = 6 / 128; // основание ствола чуть выше края спрайта
 const SCENE_DECOR = {
   shadowWidth: 34,
   shadowHeight: 12,
@@ -152,6 +154,7 @@ export class GameScene extends Phaser.Scene {
     if (this.frozenMs > 0) {
       this.frozenMs -= delta;
       if (this.frozenMs <= 0) this.physics.resume();
+      this.sortByDepth();
       return;
     }
 
@@ -174,10 +177,28 @@ export class GameScene extends Phaser.Scene {
     if (wantsKick) this.kickForward();
 
     this.waves.update();
+    this.sortByDepth();
     this.tutorial.update(this);
     this.hud.update(this);
     this.lighting.update(this.collectLights(time));
     if (this.waves.isFinished()) this.finish(true);
+  }
+
+  sortByDepth() {
+    const setDepth = (obj) => {
+      if (!obj?.active) return;
+      const inset = obj === this.tree ? TREE_TRUNK_INSET : 0;
+      const bottomY = obj.y + obj.displayHeight * (1 - obj.originY - inset);
+      const depth = DEPTH_BASE + bottomY / DEPTH_SCALE;
+      if (obj.depth !== depth) obj.setDepth(depth);
+    };
+
+    setDepth(this.tree);
+    setDepth(this.player);
+    setDepth(this.carried);
+    this.balls.forEach(setDepth);
+    this.mice.getChildren().forEach(setDepth);
+    this.structures.getChildren().forEach(setDepth);
   }
 
   addMouseShadow(mouse) {
@@ -204,20 +225,34 @@ export class GameScene extends Phaser.Scene {
     postFx.addVignette(SCENE_DECOR.vignetteCenter, SCENE_DECOR.vignetteCenter, SCENE_DECOR.vignetteRadius, SCENE_DECOR.vignetteStrength);
   }
 
-  // Источники света этого кадра. Огонь и свечки слегка мерцают.
+  // Источники света этого кадра. У огня два ритма, чтобы мерцание не было равномерным.
   collectLights(time) {
     const light = CONFIG.light;
+    const fire = light.fireplaceGlow;
+    const fireScale = 1 + pulse(time, fire.flicker) + pulse(time, fire.flutter);
     const lights = [
-      { x: this.tree.x, y: this.tree.y, radius: light.treeRadius * flicker(time, 0.03, 0), color: LIGHT_COLORS.tree },
-      { x: this.fireplace.x, y: this.fireplace.y, radius: light.fireplaceRadius * flicker(time, 0.07, 2), color: LIGHT_COLORS.fireplace },
+      {
+        x: this.tree.x, y: this.tree.y,
+        radius: light.treeRadius * (1 + pulse(time, light.treePulse)), color: light.treeColor,
+      },
+      {
+        x: this.fireplace.x, y: this.fireplace.y + fire.yOffset,
+        radius: light.fireplaceRadius * fireScale, squashY: fire.squashY, color: fire.color,
+      },
       { x: this.player.x, y: this.player.y, radius: light.playerRadius },
     ];
+    for (const reflection of light.treeReflections) {
+      const { x, y, radius, color, periodMs, phase } = reflection;
+      const brightness = 1 + pulse(time, { amount: light.treeReflectionPulse, periodMs, phase });
+      lights.push({ x: this.tree.x + x, y: this.tree.y + y, radius, color, alpha: light.treeReflectionAlpha * brightness });
+    }
     this.mice.getChildren().forEach((mouse, index) => {
       if (mouse instanceof CandleMouse) {
-        lights.push({ x: mouse.x, y: mouse.y, radius: light.candleRadius * flicker(time, 0.1, index), color: LIGHT_COLORS.candle });
+        const radius = light.candleRadius * (1 + pulse(time, light.candleFlicker, index));
+        lights.push({ x: mouse.x, y: mouse.y, radius, color: light.candleColor });
       }
       if (mouse instanceof MouseKing) {
-        lights.push({ x: mouse.x, y: mouse.y, radius: light.kingRadius, color: LIGHT_COLORS.king });
+        lights.push({ x: mouse.x, y: mouse.y, radius: light.kingRadius, color: light.kingColor });
       }
     });
     return lights;
@@ -469,7 +504,7 @@ export class GameScene extends Phaser.Scene {
   }
 }
 
-// Множитель «мерцания» огня: колеблется около 1 на ±amount. phase — чтобы свечки мерцали не в такт.
-function flicker(time, amount, phase) {
-  return 1 + amount * Math.sin(time / 90 + phase);
+// Фаза разводит источники по времени, чтобы они не мерцали в такт.
+function pulse(time, { amount, periodMs, phase = 0 }, offset = 0) {
+  return amount * Math.sin(time * Math.PI * 2 / periodMs + phase + offset);
 }
