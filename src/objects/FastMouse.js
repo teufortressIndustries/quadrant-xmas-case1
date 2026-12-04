@@ -8,7 +8,7 @@ export class FastMouse extends Mouse {
     super(scene, x, y, hasTex ? 'fastMouse' : 'mouse', CONFIG.fastMouse);
 
     // Быстрая мышь меньше обычной. Если своего спрайта нет — ещё и подкрашиваем обычную мышь.
-    this.setScale(0.75);
+    this.setBaseScale(0.75);
     if (!hasTex) {
       this.baseTint = 0xf5b041;
       this.setTint(this.baseTint);

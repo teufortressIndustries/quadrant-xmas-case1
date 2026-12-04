@@ -93,6 +93,7 @@ export class WaveManager {
   spawnAt(mouse, x, y) {
     mouse.setPosition(x, y);
     this.mice.add(mouse);
+    mouse.playSpawnAnim();
   }
 
   // Помощники появляются по бокам от короля, чтобы не застревать сразу на его пути к ёлке.
