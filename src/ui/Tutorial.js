@@ -2,6 +2,7 @@
 // следующая появляется, только когда игрок выполнил текущую. Мыши приходят после обучения.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
+import { TEXT_RES } from './Fonts.js';
 
 export class Tutorial {
   constructor(scene, onDone) {
@@ -25,7 +26,7 @@ export class Tutorial {
     this.label = scene.add
       .text(CONFIG.width / 2, CONFIG.height - 50, '', {
         fontSize: '22px', color: '#ffffff', backgroundColor: '#000000aa', padding: { x: 14, y: 8 },
-        align: 'center', wordWrap: { width: CONFIG.width - 80 },
+        align: 'center', wordWrap: { width: CONFIG.width - 80 }, resolution: TEXT_RES,
       })
       .setOrigin(0.5)
       .setDepth(10);

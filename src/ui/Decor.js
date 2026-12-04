@@ -1,8 +1,14 @@
 // Владелец: Участник 3. Оформление экранов меню, комикса и результата: фото-фон с затемнением, снег и золотые искорки.
 import { CONFIG } from '../config.js';
 
+const PAGE_BG = 0x060911;
+const PAGE_BG_HEX = '#060911';
+
 // Если текстура imageKey загружена — ставим фото на весь экран с мягким затемнением; иначе ночной градиент.
 export function addBackground(scene, imageKey, { animate = false, overlay = 'center' } = {}) {
+  document.documentElement.style.background = PAGE_BG_HEX;
+  document.body.style.background = PAGE_BG_HEX;
+
   if (!scene.textures.exists(imageKey)) {
     drawFallbackSky(scene);
     return null;
@@ -24,11 +30,23 @@ function drawOverlay(scene, overlay) {
   const g = scene.add.graphics();
   if (overlay === 'right') {
     // Слева ёлка остаётся яркой, а справа — тёмная вуаль под заголовок и кнопки.
-    g.fillGradientStyle(0x050914, 0x050914, 0x050914, 0x050914, 0.08, 0.72, 0.15, 0.82);
+    g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 0.08, 0.72, 0.15, 0.82);
   } else {
-    g.fillStyle(0x050914, 0.55);
+    g.fillStyle(PAGE_BG, 0.55);
   }
   g.fillRect(0, 0, CONFIG.width, CONFIG.height);
+  drawEdgeFade(scene);
+}
+
+function drawEdgeFade(scene) {
+  const g = scene.add.graphics();
+  const [w, h] = [CONFIG.width, CONFIG.height];
+  // Левый и правый края плавно уходят в цвет фона страницы — на 16:9 нет резкой рамки.
+  g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 1, 0, 1, 0).fillRect(0, 0, 96, h);
+  g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 0, 1, 0, 1).fillRect(w - 96, 0, 96, h);
+  // Лёгкая виньетка сверху и снизу.
+  g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 0.75, 0.75, 0, 0).fillRect(0, 0, w, 44);
+  g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 0, 0, 0.85, 0.85).fillRect(0, h - 54, w, 54);
 }
 
 function drawFallbackSky(scene) {
