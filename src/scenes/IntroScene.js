@@ -23,7 +23,7 @@ export class IntroScene extends Phaser.Scene {
     this.index = 0;
     this.starting = false;
 
-    addBackground(this, 'menuBg');
+    addBackground(this, 'menuBg', { overlay: 'center' });
     this.picture = this.add.image(cx, 260, FRAMES[0].placeholder);
     this.caption = this.add.text(cx, 500, '', {
       fontFamily: TEXT_FONT,
@@ -35,7 +35,7 @@ export class IntroScene extends Phaser.Scene {
       wordWrap: { width: CONFIG.width - 120 },
     }).setOrigin(0.5);
 
-    this.add.text(cx, 590, t('tapToContinue'), { fontFamily: TEXT_FONT, fontSize: '18px', color: '#2c3e6b' }).setOrigin(0.5);
+    this.add.text(cx, 590, t('tapToContinue'), { fontFamily: TEXT_FONT, fontSize: '18px', color: '#d9ccb4' }).setOrigin(0.5);
 
     // Зона создаётся до кнопки, чтобы кнопка «Пропустить» была сверху и не листала кадр.
     this.add.zone(0, 0, CONFIG.width, CONFIG.height).setOrigin(0).setInteractive()

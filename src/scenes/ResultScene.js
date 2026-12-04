@@ -23,7 +23,7 @@ export class ResultScene extends Phaser.Scene {
     const best = Math.max(this.score, oldBest);
     localStorage.setItem('best', best);
 
-    addBackground(this, 'menuBg');
+    addBackground(this, 'menuBg', { overlay: 'center' });
     addFallingSnow(this);
     new Sound(this).play(this.win ? 'win' : 'lose');
 
