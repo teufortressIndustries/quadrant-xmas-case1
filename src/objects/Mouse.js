@@ -9,7 +9,10 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
     this.stats = stats;
     this.dying = false;
+    this.spawning = false;
     this.baseTint = null;
+    this.baseScale = 1;
+    this.stepTime = Math.random() * Math.PI * 2;
     this.wobbleTime = 0;
     this.wobblePhase = Math.random() * Math.PI * 2;
     this.strafeDir = Math.random() < 0.5 ? -1 : 1;
@@ -18,11 +21,37 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   }
 
   get radius() {
-    return this.displayWidth / 2;
+    return (this.width * this.baseScale) / 2;
   }
 
   get moveSpeed() {
     return this.stats.speed;
+  }
+
+  get stepSpeed() {
+    return CONFIG.mouseAnim.stepSpeed;
+  }
+
+  setBaseScale(scale) {
+    this.baseScale = scale;
+    this.setScale(scale);
+  }
+
+  // Выпрыгивает из нуля до своего размера, чтобы не возникать из воздуха.
+  playSpawnAnim() {
+    this.spawning = true;
+    this.setScale(0);
+    this.scene.tweens.add({
+      targets: this,
+      scaleX: this.baseScale,
+      scaleY: this.baseScale,
+      duration: CONFIG.mouseAnim.spawnMs,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        if (!this.active) return;
+        this.spawning = false;
+      },
+    });
   }
 
   // Плавно поворачивает к цели, огибая стены. На льду сцепления мало, и мышь проскальзывает мимо.
@@ -38,6 +67,19 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
       Phaser.Math.Linear(velocity.x, dir.x * speed, blend),
       Phaser.Math.Linear(velocity.y, dir.y * speed, blend),
     );
+    if (Math.abs(dir.x) > 0.05) this.setFlipX(dir.x < 0);
+    this.animateStep(dt);
+  }
+
+  // Имитация бега: лёгкое сжатие, растяжение и покачивание в такт шагам.
+  animateStep(dt) {
+    if (this.spawning) return;
+    const { stepSquash, stepTilt } = CONFIG.mouseAnim;
+    this.stepTime += dt * this.stepSpeed;
+    const wave = Math.sin(this.stepTime);
+    const squash = wave * stepSquash;
+    this.setScale(this.baseScale * (1 + squash), this.baseScale * (1 - squash));
+    this.angle = wave * stepTilt;
   }
 
   // Направляет к ёлке: при столкновении со стеной уводит вбок, на открытом месте слегка покачивает.
@@ -96,6 +138,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     if (this.dying) return;
     const dir = this.knockbackDirection(source);
     this.dying = true;
+    this.scene.tweens.killTweensOf(this);
     if (this.body) this.body.enable = false;
     this.setVelocity(0, 0);
     this.scene.mice?.remove(this, false, false);
@@ -141,9 +184,37 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     return closest;
   }
 
-  // Мышь добежала до ёлки: укусила и пропала. Король ведёт себя иначе — см. MouseKing.
-  onReachTree() {
-    this.destroy();
+  // Мышь добежала до ёлки: прыгает к ней, кусает и исчезает. Король ведёт себя иначе — см. MouseKing.
+  onReachTree(tree) {
+    if (this.dying) return;
+    this.dying = true;
+    this.scene.tweens.killTweensOf(this);
+    if (this.body) this.body.enable = false;
+    this.setVelocity(0, 0);
+    this.scene.mice?.remove(this, false, false);
+
+    const toTree = new Phaser.Math.Vector2(tree.x - this.x, tree.y - this.y);
+    const dir = toTree.lengthSq() > 0 ? toTree.normalize() : new Phaser.Math.Vector2(0, 0);
+    const { biteDistance, biteScale, biteMs, biteFadeMs } = CONFIG.mouseAnim;
+
+    this.scene.tweens.add({
+      targets: this,
+      x: this.x + dir.x * biteDistance,
+      y: this.y + dir.y * biteDistance,
+      scaleX: this.baseScale * biteScale,
+      scaleY: this.baseScale * biteScale,
+      duration: biteMs,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (!this.active) return;
+        this.scene.tweens.add({
+          targets: this,
+          alpha: 0,
+          duration: biteFadeMs,
+          onComplete: () => this.active && this.destroy(),
+        });
+      },
+    });
   }
 
   flash() {

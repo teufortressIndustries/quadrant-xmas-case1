@@ -25,8 +25,39 @@ export class MouseKing extends Mouse {
     return this.angry ? this.stats.angrySummonIntervalMs : this.stats.summonIntervalMs;
   }
 
+  get stepSpeed() {
+    return CONFIG.mouseAnim.stepSpeed * (this.angry ? CONFIG.mouseAnim.angryStepMult : 1);
+  }
+
+  // Король эффектно падает сверху с отскоком, тряской камеры и облаком снега.
+  playSpawnAnim() {
+    const { kingDropHeight, kingDropMs, kingLandShakeMs, kingLandShakeIntensity, kingLandPuff } = CONFIG.mouseAnim;
+    const targetY = this.y;
+    this.spawning = true;
+    this.setVelocity(0, 0);
+    this.y = targetY - kingDropHeight;
+    this.drawCrowns();
+
+    this.scene.tweens.add({
+      targets: this,
+      y: targetY,
+      duration: kingDropMs,
+      ease: 'Bounce.easeOut',
+      onComplete: () => {
+        if (!this.active) return;
+        this.spawning = false;
+        this.scene.cameras.main.shake(kingLandShakeMs, kingLandShakeIntensity);
+        this.scene.effects.puff(this.x, this.y, kingLandPuff);
+      },
+    });
+  }
+
   update(target, snowField, dt) {
     if (this.dying) return;
+    if (this.spawning) {
+      this.drawCrowns();
+      return;
+    }
 
     super.update(target, snowField, dt);
     this.drawCrowns();

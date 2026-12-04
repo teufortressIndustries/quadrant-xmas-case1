@@ -72,6 +72,23 @@ export const CONFIG = {
     knockbackDistance: 110,
     knockbackMs: 280,
   },
+  // Анимация мышей: бег, появление, укус ёлки и выход короля.
+  mouseAnim: {
+    stepSpeed: 14,
+    stepSquash: 0.12,
+    stepTilt: 6,
+    angryStepMult: 2,
+    spawnMs: 250,
+    biteDistance: 20,
+    biteScale: 1.3,
+    biteMs: 120,
+    biteFadeMs: 120,
+    kingDropHeight: 200,
+    kingDropMs: 500,
+    kingLandShakeMs: 250,
+    kingLandShakeIntensity: 0.012,
+    kingLandPuff: 30,
+  },
   fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3 },
   fatMouse: { speed: 35, grip: 6, iceGrip: 0.8, toughness: 1.8, damage: 2, gnawPerSecond: 3, score: 40, wobble: 0.1 },
   // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
