@@ -29,9 +29,13 @@ export class BootScene extends Phaser.Scene {
     this.load.image('comic2', 'assets/sprites/comic-mice-approach.png');
     this.load.image('comic3', 'assets/sprites/comic-nutcracker-awakes.png');
 
-    // TODO(3): положить звуки в assets/audio и загрузить их здесь. Ключи, которые ждёт игра:
-    // 'music', 'kick', 'build', 'hit', 'treeHit'.
     this.load.audio('music', 'assets/audio/music.mp3');
+    this.load.audio('kick', 'assets/audio/kick.mp3');
+    this.load.audio('build', 'assets/audio/build.mp3');
+    this.load.audio('hit', 'assets/audio/hit.mp3');
+    this.load.audio('treeHit', 'assets/audio/treeHit.mp3');
+    this.load.audio('win', 'assets/audio/win.mp3');
+    this.load.audio('lose', 'assets/audio/lose.mp3');
   }
 
   create() {
