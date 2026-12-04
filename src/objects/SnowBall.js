@@ -30,6 +30,7 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.rolling = false; // false — ком у Щелкунчика, true — катится сам после удара
     this.stopped = false; // true — остановился на полу, тает и ждёт, пока его подберут
     this.kills = 0;       // сколько мышей сбил одним ударом (для «Страйка»)
+    this.strikeAwarded = false; // «Страйк» за этот бросок уже засчитан
     this.trailElapsedMs = 0; // сколько прошло с последней точки следа
     this.sprayElapsedMs = 0; // сколько прошло с последних боковых брызг
     this.pulseScale = 1;     // временный множитель размера для «пружинки»
@@ -54,6 +55,7 @@ export class SnowBall extends Phaser.GameObjects.Image {
   shrink(amount) {
     this.size = Math.max(CONFIG.ball.minSize, this.size - amount);
     this.applySize();
+    this.checkBuildThresholds();
   }
 
   // Присоединяет снег от подобранного на полу кома.
@@ -148,10 +150,12 @@ export class SnowBall extends Phaser.GameObjects.Image {
     });
   }
 
-  // Подсказываем игроку, когда ком впервые дорос до стены или снеговика.
+  // Подсказываем игроку, когда ком дорос до стены или снеговика (снова — если ком уменьшился и подрос).
   // Показываем только у кома в руках: из уже толкнутого кома построить нельзя.
   checkBuildThresholds() {
-    if (this.rolling) return;
+    if (this.size < CONFIG.build.wallMinSize) this.wallReached = false;
+    if (this.size < CONFIG.build.snowmanMinSize) this.snowmanReached = false;
+    if (this.rolling || this.stopped) return;
     if (!this.wallReached && this.size >= CONFIG.build.wallMinSize) {
       this.wallReached = true;
       this.announceThreshold(WALL_RING_COLOR, WALL_ICON, WALL_TEXT_COLOR);
@@ -168,6 +172,8 @@ export class SnowBall extends Phaser.GameObjects.Image {
   }
 
   kick(targetX, targetY) {
+    this.kills = 0;
+    this.strikeAwarded = false;
     this.rolling = true;
     this.velocity.set(targetX - this.x, targetY - this.y).normalize().scale(CONFIG.kick.speed);
   }

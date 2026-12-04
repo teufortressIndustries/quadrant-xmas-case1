@@ -29,6 +29,13 @@ const WALL = {
   baseboardHeight: 10, baseboardFaceHeight: 5,
 };
 
+const FLOOR_DECOR_DEPTH = -0.5;
+const GIFT_TREE_OFFSET = 10;
+const TOP_HOLE_X = [120, 480, 840];
+const TOP_HOLE_Y = WALL.height - 8;
+const SIDE_HOLE_INSET = 16;
+const SIDE_HOLE_Y = 365;
+
 const WINDOW = {
   x: 480, y: 43, width: 190, height: 58, sky: 0x111d42,
   moon: 0xe8e4bb, moonOffsetX: 34, moonOffsetY: 19, moonRadius: 10,
@@ -48,6 +55,25 @@ export class Room {
     this.scene = scene;
     this.drawFloor();
     this.drawWall();
+    this.drawFloorDecor();
+  }
+
+  // Подарки под ёлкой и мышиные норки — откуда, по сказке, выбегают мыши.
+  drawFloorDecor() {
+    const { add, textures } = this.scene;
+    if (textures.exists('gifts')) {
+      const treeHalfHeight = textures.getFrame('tree').height * CONFIG.room.treeScale / 2;
+      const y = CONFIG.tree.y + treeHalfHeight + GIFT_TREE_OFFSET;
+      add.image(CONFIG.tree.x, y, 'gifts').setDepth(FLOOR_DECOR_DEPTH);
+    }
+
+    if (textures.exists('mouseHole')) {
+      for (const x of TOP_HOLE_X) {
+        add.image(x, TOP_HOLE_Y, 'mouseHole').setDepth(FLOOR_DECOR_DEPTH);
+      }
+      add.image(SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(FLOOR_DECOR_DEPTH);
+      add.image(CONFIG.width - SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(FLOOR_DECOR_DEPTH);
+    }
   }
 
   drawFloor() {

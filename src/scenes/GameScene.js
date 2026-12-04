@@ -141,7 +141,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const JustDown = Phaser.Input.Keyboard.JustDown;
-    if (JustDown(this.keys.ESC) || JustDown(this.keys.P)) this.togglePause();
+    const escPressed = JustDown(this.keys.ESC);
+    const pPressed = JustDown(this.keys.P);
+    if (escPressed || pPressed) this.togglePause();
     const wantsBuild = JustDown(this.keys.E);
     const wantsKick = JustDown(this.keys.SPACE); // пробел — толкнуть ком туда, куда смотрит герой
     if (this.paused) return;
@@ -249,24 +251,34 @@ export class GameScene extends Phaser.Scene {
         if (Phaser.Math.Distance.BetweenPoints(a, b) >= a.radius + b.radius) continue;
 
         // Если один ком лежал — он принимает удар, увеличивается и срывается с места по инерции летящего.
-        const [winner, other] = a.stopped ? [a, b]
-          : b.stopped ? [b, a]
-          : a.velocity.lengthSq() >= b.velocity.lengthSq() ? [a, b] : [b, a];
-        const wasStopped = winner.stopped;
-        winner.stopped = false;
-        winner.rolling = true;
-        winner.setAlpha(1);
-        winner.kills += other.kills;
-        winner.absorb(other.size * CONFIG.kick.mergeShare);
-        winner.velocity.add(other.velocity.clone().scale(wasStopped ? 1 : 0.5));
-        if (winner.velocity.length() > CONFIG.kick.speed * 1.15) {
-          winner.velocity.setLength(CONFIG.kick.speed * 1.15);
+        let winner = a;
+        if (!a.stopped && (b.stopped || b.velocity.lengthSq() > a.velocity.lengthSq())) {
+          winner = b;
         }
-        this.effects.puff(winner.x, winner.y, 14);
-        this.sounds.play('build');
-        other.destroy();
+        const other = winner === a ? b : a;
+        this.mergeBallPair(winner, other);
+        if (other === a) break;
       }
     }
+  }
+
+  // Ком-победитель забирает снег, попадания и часть скорости другого кома.
+  mergeBallPair(winner, other) {
+    const momentum = other.velocity.clone();
+    if (!winner.stopped) momentum.scale(CONFIG.kick.mergeMomentumShare);
+    winner.stopped = false;
+    winner.rolling = true;
+    winner.setAlpha(1);
+    winner.kills += other.kills;
+    if (other.strikeAwarded) winner.strikeAwarded = true;
+    winner.absorb(other.size * CONFIG.kick.mergeShare);
+    winner.velocity.add(momentum);
+    const maxSpeed = CONFIG.kick.speed * CONFIG.kick.mergeSpeedLimitMult;
+    if (winner.velocity.length() > maxSpeed) winner.velocity.setLength(maxSpeed);
+    this.effects.puff(winner.x, winner.y, 14);
+    this.sounds.play('build');
+    other.destroy();
+    this.checkStrike(winner);
   }
 
   // Если лежащих комов больше лимита — самые старые рассыпаются обратно в снег.
@@ -288,14 +300,16 @@ export class GameScene extends Phaser.Scene {
 
       this.effects.puff(ball.x, ball.y, 10);
       this.sounds.play('build');
+      const pickedSize = ball.size * CONFIG.kick.pickupShare;
       if (this.carried?.active) {
-        this.carried.absorb(ball.size * CONFIG.kick.pickupShare);
+        this.carried.absorb(pickedSize);
         ball.destroy();
       } else {
         ball.stopped = false;
         ball.orbitAngle = null;
         ball.setAlpha(1);
         this.carried = ball;
+        ball.shrink(ball.size - pickedSize);
         this.balls = this.balls.filter((b) => b !== ball);
       }
     });
@@ -369,17 +383,23 @@ export class GameScene extends Phaser.Scene {
     this.effects.puff(mouse.x, mouse.y, 10);
     this.registerKill(mouse.stats.score, mouse.x, mouse.y);
     ball.kills++;
-    const strike = ball.rolling && ball.kills === CONFIG.kick.strikeCount;
-    if (strike) {
-      this.stats.strikes++;
-      this.addScore(CONFIG.kick.strikeBonus);
-      this.cameras.main.shake(CONFIG.effects.strikeShakeMs, CONFIG.effects.strikeShakeIntensity, true);
-      this.freeze(CONFIG.effects.strikeFreezeMs);
-      this.events.emit('strike');
-    } else {
+    if (!this.checkStrike(ball)) {
       this.cameras.main.shake(CONFIG.effects.hitShakeMs, CONFIG.effects.hitShakeIntensity);
       this.freeze(CONFIG.effects.hitFreezeMs);
     }
+  }
+
+  // «Страйк» — одним броском сбито strikeCount мышей; засчитывается один раз за бросок.
+  checkStrike(ball) {
+    if (!ball.rolling || ball.strikeAwarded || ball.kills < CONFIG.kick.strikeCount) return false;
+
+    ball.strikeAwarded = true;
+    this.stats.strikes++;
+    this.addScore(CONFIG.kick.strikeBonus);
+    this.cameras.main.shake(CONFIG.effects.strikeShakeMs, CONFIG.effects.strikeShakeIntensity, true);
+    this.freeze(CONFIG.effects.strikeFreezeMs);
+    this.events.emit('strike');
+    return true;
   }
 
   // Комбо: мыши, сбитые одна за другой быстрее windowMs, дают всё больше очков (x2, x3, x4).
