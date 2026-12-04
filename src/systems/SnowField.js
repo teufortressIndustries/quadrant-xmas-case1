@@ -69,13 +69,27 @@ export class SnowField {
   }
 
   // Растапливает снег в круге и превращает эти клетки в лёд.
-  melt(x, y, radius) {
-    this.forEachCell((i, cellX, cellY) => {
-      if (Phaser.Math.Distance.Between(x, y, cellX, cellY) > radius) return;
+  // keepIce — для камина: он греет постоянно, снег под ним не успевает нападать, но лёд должен держаться.
+  melt(x, y, radius, keepIce = false) {
+    const left = Math.max(0, Math.ceil((x - radius) / this.size - 0.5));
+    const right = Math.min(this.cols - 1, Math.floor((x + radius) / this.size - 0.5));
+    const top = Math.max(0, Math.ceil((y - radius) / this.size - 0.5));
+    const bottom = Math.min(this.rows - 1, Math.floor((y + radius) / this.size - 0.5));
+    const radiusSquared = radius * radius;
 
-      if (this.snow[i] > 0.1) this.ice[i] = CONFIG.snow.iceSeconds;
-      this.snow[i] = 0;
-    });
+    for (let row = top; row <= bottom; row++) {
+      const dy = (row + 0.5) * this.size - y;
+      for (let col = left; col <= right; col++) {
+        const dx = (col + 0.5) * this.size - x;
+        if (dx * dx + dy * dy > radiusSquared) continue;
+
+        const i = row * this.cols + col;
+        if (keepIce || this.snow[i] > CONFIG.snow.meltThreshold) {
+          this.ice[i] = CONFIG.snow.iceSeconds;
+        }
+        this.snow[i] = 0;
+      }
+    }
   }
 
   update(dt) {
@@ -134,8 +148,10 @@ export class SnowField {
   // Есть ли у клетки сосед (слева, справа, сверху, снизу), для которого test(соседа) верно.
   hasNeighbour(i, test) {
     const col = i % this.cols;
-    const neighbours = [col > 0 ? i - 1 : -1, col < this.cols - 1 ? i + 1 : -1, i - this.cols, i + this.cols];
-    return neighbours.some((n) => n >= 0 && n < this.snow.length && test(n));
+    return (col > 0 && test(i - 1))
+      || (col + 1 < this.cols && test(i + 1))
+      || (i >= this.cols && test(i - this.cols))
+      || (i + this.cols < this.snow.length && test(i + this.cols));
   }
 
   // Чем больше снега, тем цвет ближе к белому; без снега виден деревянный пол.

@@ -24,6 +24,7 @@ export const CONFIG = {
   snow: {
     regenPerSecond: 0.05, // как быстро снег снова нападывает на голый пол
     iceSeconds: 12,       // сколько держится лёд на месте растаявшего снега
+    meltThreshold: 0.1,  // сколько снега должно быть в клетке, чтобы свечка обновила лёд
   },
 
   ball: {
@@ -51,6 +52,7 @@ export const CONFIG = {
 
   // Снежный след за катящимся комом: точка раз в everyMs, тает за lifeMs.
   trail: { everyMs: 40, lifeMs: 400, scale: 0.25, alpha: 0.8 },
+  particles: { dustMaxAlive: 256, trailMaxAlive: 128 },
 
   build: { wallMinSize: 1, snowmanMinSize: 2.2, wallHpPerSize: 3 },
   snowman: { range: 220, cooldownMs: 1200, shotPower: 1 },
@@ -101,6 +103,8 @@ export const CONFIG = {
 
   effects: {
     strikeFreezeMs: 120, // короткая «стоп-кадр» пауза при «Страйке»
+    strikeShakeMs: 200,
+    strikeShakeIntensity: 0.012,
     crownFreezeMs: 70,   // и при ударе по короне короля
     hitFreezeMs: 40, // короткая пауза при обычном попадании кома
     hitShakeMs: 80, // длительность лёгкой тряски при попадании

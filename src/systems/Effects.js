@@ -28,6 +28,7 @@ export class Effects {
       speed: { min: 40, max: 160 },
       scale: { start: 0.8, end: 0 },
       lifespan: 450,
+      maxAliveParticles: CONFIG.particles.dustMaxAlive,
       emitting: false,
     }).setDepth(6);
 
@@ -36,6 +37,7 @@ export class Effects {
       scale: CONFIG.trail.scale,
       alpha: { start: CONFIG.trail.alpha, end: 0 },
       lifespan: CONFIG.trail.lifeMs,
+      maxAliveParticles: CONFIG.particles.trailMaxAlive,
       emitting: false,
     }).setDepth(-0.5); // выше снега (−1), ниже кома
   }
