@@ -12,7 +12,7 @@ export class Effects {
       speedY: { min: 25, max: 60 },
       speedX: { min: -12, max: 12 },
       scale: { min: 0.2, max: 0.6 },
-      alpha: { start: 0.9, end: 0.3 },
+      alpha: { start: 0.5, end: 0.1 }, // снег над темнотой — не слишком яркий
       lifespan: 14000,
       frequency: 120,
     }).setDepth(8);

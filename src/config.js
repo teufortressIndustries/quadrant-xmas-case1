@@ -54,6 +54,21 @@ export const CONFIG = {
     crownFreezeMs: 70,   // и при ударе по короне короля
   },
 
+  // Ночное освещение: насколько темно и какого размера пятна света (радиус в пикселях).
+  light: {
+    nightColor: 0x0b1030, // цвет ночи — тёмно-синий
+    darkness: 0.82,       // 0 — день, 1 — полная тьма
+    glowAlpha: 0.35,      // яркость цветных отблесков огня
+    treeRadius: 260,
+    fireplaceRadius: 210,
+    playerRadius: 150,
+    candleRadius: 95,
+    kingRadius: 120,
+  },
+
+  // Камин в углу гостиной: светит и топит снег рядом с собой — там всегда лёд.
+  fireplace: { x: 860, y: 40, meltRadius: 60 },
+
   // candleChance — доля мышей со свечками в волне.
   waves: [
     { count: 5, intervalMs: 1700, candleChance: 0 },

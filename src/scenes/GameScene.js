@@ -4,15 +4,19 @@ import { SnowField } from '../systems/SnowField.js';
 import { WaveManager } from '../systems/WaveManager.js';
 import { Sound } from '../systems/Sound.js';
 import { Effects } from '../systems/Effects.js';
+import { Lighting } from '../systems/Lighting.js';
 import { Player } from '../objects/Player.js';
 import { SnowBall } from '../objects/SnowBall.js';
 import { SnowWall } from '../objects/SnowWall.js';
 import { Snowman } from '../objects/Snowman.js';
+import { CandleMouse } from '../objects/CandleMouse.js';
+import { MouseKing } from '../objects/MouseKing.js';
 import { Hud } from '../ui/Hud.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { t } from '../i18n.js';
 
 const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost'];
+const LIGHT_COLORS = { tree: 0xffd27f, fireplace: 0xff8c3a, candle: 0xffa040, king: 0xff3b3b };
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -31,6 +35,7 @@ export class GameScene extends Phaser.Scene {
 
     this.snow = new SnowField(this);
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
+    this.fireplace = this.add.image(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace');
     this.treeHp = CONFIG.tree.hp;
     this.player = new Player(this, CONFIG.tree.x, CONFIG.tree.y + 110);
 
@@ -43,6 +48,7 @@ export class GameScene extends Phaser.Scene {
     this.waves = new WaveManager(this, this.mice);
     this.sounds = new Sound(this);
     this.effects = new Effects(this);
+    this.lighting = new Lighting(this);
     this.hud = new Hud(this);
     this.tutorial = new Tutorial(this, () => this.waves.start());
 
@@ -93,6 +99,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.dt = delta / 1000;
+    this.snow.melt(this.fireplace.x, this.fireplace.y, CONFIG.fireplace.meltRadius);
     this.snow.update(this.dt);
     this.player.update(this.dt, this.snow);
     this.updateBalls();
@@ -105,7 +112,27 @@ export class GameScene extends Phaser.Scene {
     this.waves.update();
     this.tutorial.update(this);
     this.hud.update(this);
+    this.lighting.update(this.collectLights(time));
     if (this.waves.isFinished()) this.finish(true);
+  }
+
+  // Источники света этого кадра. Огонь и свечки слегка мерцают.
+  collectLights(time) {
+    const light = CONFIG.light;
+    const lights = [
+      { x: this.tree.x, y: this.tree.y, radius: light.treeRadius * flicker(time, 0.03, 0), color: LIGHT_COLORS.tree },
+      { x: this.fireplace.x, y: this.fireplace.y, radius: light.fireplaceRadius * flicker(time, 0.07, 2), color: LIGHT_COLORS.fireplace },
+      { x: this.player.x, y: this.player.y, radius: light.playerRadius },
+    ];
+    this.mice.getChildren().forEach((mouse, index) => {
+      if (mouse instanceof CandleMouse) {
+        lights.push({ x: mouse.x, y: mouse.y, radius: light.candleRadius * flicker(time, 0.1, index), color: LIGHT_COLORS.candle });
+      }
+      if (mouse instanceof MouseKing) {
+        lights.push({ x: mouse.x, y: mouse.y, radius: light.kingRadius, color: LIGHT_COLORS.king });
+      }
+    });
+    return lights;
   }
 
   updateBalls() {
@@ -239,4 +266,9 @@ export class GameScene extends Phaser.Scene {
     this.finished = true;
     this.scene.start('Result', { win, score: this.score });
   }
+}
+
+// Множитель «мерцания» огня: колеблется около 1 на ±amount. phase — чтобы свечки мерцали не в такт.
+function flicker(time, amount, phase) {
+  return 1 + amount * Math.sin(time / 90 + phase);
 }

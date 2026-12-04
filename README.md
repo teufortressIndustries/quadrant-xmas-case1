@@ -58,7 +58,7 @@ src/config.js          все числа баланса
 src/i18n.js            тексты на русском, казахском, английском
 src/scenes/            Boot (загрузка), Menu, Game (уровень), Result
 src/objects/           Player, SnowBall, SnowWall, Snowman, Mouse, CandleMouse, MouseKing
-src/systems/           SnowField (снежное поле), WaveManager (волны), Sound, Effects (снег, пыль)
+src/systems/           SnowField (снежное поле), WaveManager (волны), Sound, Effects (снег, пыль), Lighting (ночной свет)
 src/ui/                Hud (надписи), Tutorial (обучение)
 ```
 

@@ -36,6 +36,12 @@ export class BootScene extends Phaser.Scene {
       g.fillStyle(0xf8f9f9).fillCircle(16, 30, 14).fillCircle(16, 10, 10);
       g.fillStyle(0xe67e22).fillTriangle(16, 9, 16, 13, 24, 11);
     });
+    makeTexture(this, 'fireplace', 72, 52, (g) => {
+      g.fillStyle(0x7b3f2a).fillRect(0, 0, 72, 52);   // кирпич
+      g.fillStyle(0x1b1b1b).fillRect(14, 16, 44, 36); // топка
+      g.fillStyle(0xff8c3a).fillTriangle(22, 52, 36, 22, 50, 52);
+      g.fillStyle(0xffd27f).fillTriangle(29, 52, 36, 34, 43, 52);
+    });
     makeTexture(this, 'tree', 64, 80, (g) => g.fillStyle(0x1e8449).fillTriangle(32, 0, 0, 80, 64, 80));
 
     this.scene.start('Menu');
