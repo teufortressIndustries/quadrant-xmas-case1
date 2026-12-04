@@ -32,7 +32,7 @@
 
 ## Договорённости между модулями (менять только через тимлида)
 
-- События сцены `Game`: `'waveStarted'` (номер волны), `'bossStarted'`, `'ballKicked'`, `'built'`, `'strike'`, `'crownLost'` (x, y).
+- События сцены `Game`: `'waveStarted'` (номер волны), `'bossStarted'`, `'ballKicked'`, `'built'`, `'strike'`, `'crownLost'` (x, y), `'kingAngry'`.
   Новое событие — добавить в список `SCENE_EVENTS` в `GameScene.js` (через Участника 1), иначе оно сработает дважды после рестарта.
 - `GameScene`: поля `score`, `treeHp`, `player`, `carried` (ком у героя), `balls` (катящиеся комы), `mice`, `structures`, `snow`, `tree`, `waves`;
   методы `finish(win)`, `addScore(points, x?, y?)` (с x, y — всплывает «+очки»), `meltAround(x, y, radius, dt)`,

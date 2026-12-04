@@ -18,7 +18,7 @@ import { Tutorial } from '../ui/Tutorial.js';
 import { TouchControls } from '../ui/TouchControls.js';
 import { t } from '../i18n.js';
 
-const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost'];
+const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost', 'kingAngry'];
 const LIGHT_COLORS = { tree: 0xffd27f, fireplace: 0xff8c3a, candle: 0xffa040, king: 0xff3b3b };
 const SCENE_DECOR = {
   shadowWidth: 34,
