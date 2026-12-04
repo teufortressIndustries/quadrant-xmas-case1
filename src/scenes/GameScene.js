@@ -173,7 +173,7 @@ export class GameScene extends Phaser.Scene {
     this.mice.getChildren().slice().forEach((mouse) => {
       mouse.update(this.tree, this.snow, this.dt);
       if (!mouse.active) return; // мышь могла исчезнуть прямо в update
-      if (!mouse.shadow) this.addMouseShadow(mouse);
+      if (!mouse.shadow && !mouse.spawning) this.addMouseShadow(mouse); // тень — когда мышь уже на полу
       this.updateMouseShadow(mouse);
     });
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
