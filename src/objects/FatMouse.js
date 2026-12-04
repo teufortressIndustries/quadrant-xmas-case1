@@ -19,4 +19,8 @@ export class FatMouse extends Mouse {
   get canFlee() {
     return false;
   }
+
+  get usesWalkAnim() {
+    return false;
+  }
 }
