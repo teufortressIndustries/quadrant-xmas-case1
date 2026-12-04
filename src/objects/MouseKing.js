@@ -110,7 +110,7 @@ export class MouseKing extends Mouse {
   onReachTree(tree) {
     const away = new Phaser.Math.Vector2(this.x - tree.x, this.y - tree.y).normalize();
     const { bounceDistance, bounceSpeed } = this.stats;
-    this.setPosition(tree.x + away.x * bounceDistance, tree.y + away.y * bounceDistance);
+    this.body.reset(tree.x + away.x * bounceDistance, tree.y + away.y * bounceDistance);
     this.setVelocity(away.x * bounceSpeed, away.y * bounceSpeed);
   }
 

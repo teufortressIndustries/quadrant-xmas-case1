@@ -12,6 +12,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.facing = new Phaser.Math.Vector2(0, -1); // куда смотрит — туда катится ком
     this.keys = scene.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
+    this.hasWalkAnim = scene.textures.exists('playerWalk');
+    if (this.hasWalkAnim && !scene.anims.exists('playerWalk')) {
+      scene.anims.create({
+        key: 'playerWalk',
+        frames: scene.anims.generateFrameNumbers('playerWalk'),
+        frameRate: CONFIG.player.walkFps,
+        repeat: -1,
+      });
+    }
   }
 
   // stick — направление экранного джойстика (на телефоне); клавиатура важнее.
@@ -22,7 +31,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown),
     ).normalize();
     if (direction.lengthSq() === 0 && stick) direction.copy(stick);
-    if (direction.lengthSq() > 0) this.facing.copy(direction);
+    const hasInput = direction.lengthSq() > 0;
+    if (hasInput) this.facing.copy(direction);
 
     // Скорость меняется не мгновенно, а плавно. На льду — очень медленно, поэтому герой скользит.
     const grip = snowField.isIce(this.x, this.y) ? CONFIG.player.iceGrip : CONFIG.player.grip;
@@ -32,6 +42,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       Phaser.Math.Linear(velocity.x, direction.x * CONFIG.player.speed, blend),
       Phaser.Math.Linear(velocity.y, direction.y * CONFIG.player.speed, blend),
     );
+    this.updateWalkAnim(hasInput);
+  }
+
+  // На льду без нажатия герой скользит стоя — анимация бега включается только при вводе направления.
+  updateWalkAnim(hasInput) {
+    if (!this.hasWalkAnim) return;
+    if (Math.abs(this.facing.x) > 0.05) this.setFlipX(this.facing.x < 0);
+    if (hasInput) {
+      this.play('playerWalk', true);
+    } else if (this.anims.isPlaying) {
+      this.stop();
+      this.setTexture('player');
+    }
   }
 
   isMoving() {
