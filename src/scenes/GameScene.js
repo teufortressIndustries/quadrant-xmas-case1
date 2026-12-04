@@ -43,6 +43,7 @@ export class GameScene extends Phaser.Scene {
     this.score = 0;
     this.combo = 0;
     this.lastKillAt = -Infinity;
+    this.stats = { kills: 0, strikes: 0, bestCombo: 0 }; // итоги боя для экрана результата
     this.playedMs = 0;
     this.finished = false;
     this.paused = false;
@@ -297,6 +298,7 @@ export class GameScene extends Phaser.Scene {
     ball.kills++;
     const strike = ball.rolling && ball.kills === CONFIG.kick.strikeCount;
     if (strike) {
+      this.stats.strikes++;
       this.addScore(CONFIG.kick.strikeBonus);
       this.cameras.main.shake(CONFIG.effects.strikeShakeMs, CONFIG.effects.strikeShakeIntensity, true);
       this.freeze(CONFIG.effects.strikeFreezeMs);
@@ -312,6 +314,8 @@ export class GameScene extends Phaser.Scene {
     const now = this.playedMs;
     this.combo = now - this.lastKillAt <= CONFIG.combo.windowMs ? this.combo + 1 : 1;
     this.lastKillAt = now;
+    this.stats.kills++;
+    this.stats.bestCombo = Math.max(this.stats.bestCombo, this.combo);
 
     const multiplier = Math.min(this.combo, CONFIG.combo.maxMultiplier);
     this.addScore(points * multiplier, x, y);
@@ -368,7 +372,7 @@ export class GameScene extends Phaser.Scene {
   finish(win) {
     if (this.finished) return;
     this.finished = true;
-    this.scene.start('Result', { win, score: this.score });
+    this.scene.start('Result', { win, score: this.score, timeMs: this.playedMs, ...this.stats });
   }
 }
 
