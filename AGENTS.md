@@ -6,7 +6,8 @@
 
 ## Проект
 
-Браузерная игра «Щелкунчик: Снежная битва» для хакатона. Жюри **вручную читает весь код**
+Браузерная игра «Щелкунчик: Полночь у ёлки» для хакатона (идея — `docs/GAME_DESIGN.md`,
+задачи каждого — `docs/tasks/P1..P4_*.md`). Жюри **вручную читает весь код**
 и оценивает его качество, а команда должна уметь объяснить каждую строку.
 Поэтому: простой, понятный код важнее «умного».
 
@@ -22,20 +23,25 @@
 
 | Участник | Файлы |
 |---|---|
-| 1 — механика снега, тимлид | `src/main.js`, `src/scenes/GameScene.js`, `src/systems/SnowField.js`, `src/objects/Player.js`, `src/objects/Snowball.js` |
-| 2 — враги и уровень | `src/objects/Mouse.js`, `src/objects/MouseKing.js`, `src/systems/WaveManager.js` |
-| 3 — интерфейс, звук, языки | `src/scenes/MenuScene.js`, `src/scenes/ResultScene.js`, `src/ui/*`, `src/systems/Sound.js`, `src/i18n.js` |
-| 4 — арт, баланс | `src/scenes/BootScene.js`, `src/config.js`, `assets/*`, `README.md` |
+| 1 — механика снега, тимлид | `src/main.js`, `src/scenes/GameScene.js`, `src/systems/SnowField.js`, `src/objects/Player.js`, `src/objects/SnowBall.js`, `src/objects/SnowWall.js`, `src/objects/Snowman.js` |
+| 2 — враги и уровень | `src/objects/Mouse.js`, `src/objects/CandleMouse.js`, `src/objects/MouseKing.js`, `src/systems/WaveManager.js` |
+| 3 — интерфейс, звук, языки | `src/scenes/MenuScene.js`, `src/scenes/ResultScene.js`, `src/scenes/IntroScene.js`, `src/ui/*`, `src/systems/Sound.js`, `src/i18n.js`, `assets/audio/*` |
+| 4 — арт, баланс | `src/scenes/BootScene.js`, `src/config.js`, `assets/sprites/*`, `README.md` |
 
 Новый файл можно создать в папке своей зоны (например, Участник 2 — `src/objects/FastMouse.js`).
 
 ## Договорённости между модулями (менять только через тимлида)
 
-- События сцены `Game`: `'waveStarted'` (номер волны), `'bossStarted'`, `'snowballThrown'`.
-- `GameScene`: поля `score`, `treeHp`, `player`, `mice`, `snowballs`, `snow`, `tree`; метод `finish(win)`.
-- `Player`: поле `charge` (снег в руках), метод `takeSnowball()` → размер или 0.
-- `SnowField`: `take(x, y, amount)` → сколько снега реально взято.
-- `Mouse`: поле `stats` (из `config.js`), метод `hit(damage)` → `true`, если мышь побеждена; `update(target)`.
+- События сцены `Game`: `'waveStarted'` (номер волны), `'bossStarted'`, `'ballKicked'`, `'built'`, `'strike'`.
+  Новое событие — добавить в список `SCENE_EVENTS` в `GameScene.js` (через Участника 1), иначе оно сработает дважды после рестарта.
+- `GameScene`: поля `score`, `treeHp`, `player`, `carried` (ком у героя), `balls` (катящиеся комы), `mice`, `structures`, `snow`, `tree`, `waves`;
+  методы `finish(win)`, `addScore(points)`, `meltAround(x, y, radius, dt)`.
+- `Player`: `facing`, `isMoving()`, `frontPoint(distance)`.
+- `SnowBall`: `size`, `radius`, `rolling`, `kills`; `followPlayer`, `kick(x, y)`, `roll`.
+- `SnowField`: `take(x, y, amount)` → сколько снега взято; `melt(x, y, radius)`; `isIce(x, y)`.
+- `SnowWall` / `Snowman`: `damage(amount)`, `update(dt, mice)`.
+- `Mouse`: поле `stats` (из `config.js`), `radius`, `update(target, snowField, dt)`, `hit(power)` → `true`, если мышь побеждена,
+  `onReachTree(tree)`.
 - `Sound`: `play(key)`, `music(key)` — ничего не делают, если звук не загружен.
 - Тексты на экране только через `t('ключ')` из `src/i18n.js` (ключ добавить во все 3 языка).
 - Все числа баланса (скорость, урон, количество) — только в `src/config.js`.

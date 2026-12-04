@@ -1,4 +1,4 @@
-// Владелец: Участник 2. Мышь из армии Мышиного короля: идёт к ёлке.
+// Владелец: Участник 2. Мышь из армии Мышиного короля: идёт к ёлке, на льду скользит.
 import { CONFIG } from '../config.js';
 
 export class Mouse extends Phaser.Physics.Arcade.Sprite {
@@ -8,24 +8,43 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     this.stats = stats;
-    this.hp = stats.hp;
   }
 
-  update(target) {
-    this.scene.physics.moveToObject(this, target, this.stats.speed);
+  get radius() {
+    return this.displayWidth / 2;
   }
 
-  // Получить урон. Возвращает true, если мышь побеждена.
-  hit(damage) {
-    this.hp -= damage;
-    if (this.hp <= 0) {
-      this.destroy();
-      return true;
+  // Плавно поворачивает к цели. На льду сцепления мало, и мышь проскальзывает мимо.
+  update(target, snowField, dt) {
+    const direction = new Phaser.Math.Vector2(target.x - this.x, target.y - this.y).normalize();
+    const grip = snowField.isIce(this.x, this.y) ? this.stats.iceGrip : this.stats.grip;
+    const blend = 1 - Math.exp(-grip * dt);
+    const velocity = this.body.velocity;
+    this.setVelocity(
+      Phaser.Math.Linear(velocity.x, direction.x * this.stats.speed, blend),
+      Phaser.Math.Linear(velocity.y, direction.y * this.stats.speed, blend),
+    );
+  }
+
+  // Удар силой `power` (размер кома). Возвращает true, если мышь побеждена.
+  hit(power) {
+    if (power < this.stats.toughness) {
+      this.flash();
+      return false;
     }
+    this.destroy();
+    return true;
+  }
+
+  // Мышь добежала до ёлки: укусила и пропала. Король ведёт себя иначе — см. MouseKing.
+  onReachTree() {
+    this.destroy();
+  }
+
+  flash() {
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(80, () => this.active && this.clearTint());
-    return false;
   }
 
-  // TODO(2): мыши обходят ёлку по кругу, а не идут строго по прямой.
+  // TODO(2): быстрая мышь, мышь-толстяк, разные пути к ёлке.
 }

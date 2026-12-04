@@ -9,33 +9,51 @@ export const CONFIG = {
   // Размер одной клетки снежного поля в пикселях.
   cellSize: 32,
 
-  player: {
-    speed: 200,
-    scoopSpeedFactor: 0.4, // во сколько раз медленнее идёт, пока собирает снег
-  },
+  // grip — как быстро персонаж набирает нужную скорость. На льду он маленький: скольжение.
+  player: { speed: 190, grip: 12, iceGrip: 1.2 },
 
   snow: {
-    scoopPerSecond: 1.5,   // сколько снега набирается за секунду
-    regenPerSecond: 0.04,  // как быстро сугроб восстанавливается
-    maxCharge: 3,          // максимальный размер снежка в руках
+    regenPerSecond: 0.05, // как быстро снег снова нападывает на голый пол
+    iceSeconds: 12,       // сколько держится лёд на месте растаявшего снега
   },
 
-  snowball: {
-    speed: 450,
-    minSize: 0.3,     // меньше этого бросить нельзя
-    pierceSize: 2,    // снежок такого размера пробивает мышей насквозь
-    lifetimeMs: 1500,
+  ball: {
+    minSize: 0.6,
+    maxSize: 4,
+    growPerSecond: 1.2,      // сколько снега ком собирает за секунду
+    growthFactor: 0.6,       // во сколько раз собранный снег увеличивает ком
+    floorMeltPerSecond: 0.15, // ком тает, если катить его по голому полу
+    respawnMs: 600,          // через сколько появляется новый ком
   },
+
+  kick: {
+    speed: 520,
+    snowFriction: 2.2, // по снегу ком быстро тормозит
+    iceFriction: 0.25, // по льду почти не тормозит — «боулинг»
+    stopSpeed: 25,
+    strikeCount: 3,    // столько мышей одним ударом — «Страйк!»
+    strikeBonus: 50,
+  },
+
+  build: { wallMinSize: 1, snowmanMinSize: 2.2, wallHpPerSize: 3 },
+  snowman: { range: 220, cooldownMs: 1200, shotPower: 1 },
 
   tree: { x: 480, y: 320, hp: 10 },
 
-  mouse: { speed: 55, hp: 1, damage: 1, score: 10 },
-  king: { speed: 30, hp: 15, damage: 5, score: 200 },
+  // toughness — какой силы нужен удар (размер кома), чтобы победить мышь.
+  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10 },
+  candleMouse: {
+    speed: 45, grip: 6, iceGrip: 0.8, toughness: 1.2, damage: 2, gnawPerSecond: 1, score: 25,
+    meltRadius: 40,     // радиус, в котором свечка топит снег
+    meltPerSecond: 1.5, // как быстро свечка топит стены и снеговиков
+  },
+  king: { speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.5, crowns: 7, damage: 5, gnawPerSecond: 3, score: 300 },
 
+  // candleChance — доля мышей со свечками в волне.
   waves: [
-    { count: 5, intervalMs: 1600 },
-    { count: 9, intervalMs: 1200 },
-    { count: 14, intervalMs: 900 },
+    { count: 5, intervalMs: 1700, candleChance: 0 },
+    { count: 8, intervalMs: 1400, candleChance: 0.3 },
+    { count: 12, intervalMs: 1100, candleChance: 0.5 },
   ],
   pauseBetweenWavesMs: 4000,
 };
