@@ -10,7 +10,7 @@ new Phaser.Game({
   parent: 'game',
   width: CONFIG.width,
   height: CONFIG.height,
-  backgroundColor: '#3a3f4b',
+  backgroundColor: '#5b3a29', // деревянный пол гостиной — виден там, где нет снега
   physics: { default: 'arcade' },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // Первая сцена в списке запускается автоматически.

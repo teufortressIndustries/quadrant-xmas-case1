@@ -1,6 +1,7 @@
 // Владелец: Участник 2. Волны мышей, затем босс.
 import { CONFIG } from '../config.js';
 import { Mouse } from '../objects/Mouse.js';
+import { CandleMouse } from '../objects/CandleMouse.js';
 import { MouseKing } from '../objects/MouseKing.js';
 
 export class WaveManager {
@@ -32,7 +33,7 @@ export class WaveManager {
     this.scene.time.addEvent({
       delay: wave.intervalMs,
       repeat: wave.count - 1,
-      callback: () => this.spawn(new Mouse(this.scene, 0, 0)),
+      callback: () => this.spawn(this.createMouse(wave)),
     });
     this.scene.time.delayedCall(wave.intervalMs * wave.count, () => { this.spawning = false; });
   }
@@ -46,6 +47,12 @@ export class WaveManager {
       this.waiting = true;
       this.scene.time.delayedCall(CONFIG.pauseBetweenWavesMs, () => this.startWave(this.waveNumber + 1));
     }
+  }
+
+  // Обычная мышь или мышь со свечкой — по доле candleChance из настроек волны.
+  createMouse(wave) {
+    const withCandle = Math.random() < wave.candleChance;
+    return withCandle ? new CandleMouse(this.scene, 0, 0) : new Mouse(this.scene, 0, 0);
   }
 
   spawnBoss() {

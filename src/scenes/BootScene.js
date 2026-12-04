@@ -12,30 +12,39 @@ export class BootScene extends Phaser.Scene {
     // this.load.image('player', 'assets/sprites/nutcracker.png');
     // Если картинка с таким ключом загружена, заглушка ниже не создаётся.
 
-    // TODO(3): положить звуки в assets/audio и загрузить их здесь, например:
+    // TODO(3): положить звуки в assets/audio и загрузить их здесь. Ключи, которые ждёт игра:
+    // 'music', 'kick', 'build', 'hit', 'treeHit'.
     // this.load.audio('music', 'assets/audio/music.mp3');
-    // this.load.audio('throw', 'assets/audio/throw.wav');
   }
 
   create() {
-    makePlaceholder(this, 'player', 0xc0392b, 28, 40, 'rect');
-    makePlaceholder(this, 'mouse', 0x95a5a6, 24, 24, 'circle');
-    makePlaceholder(this, 'king', 0x5d6d7e, 56, 56, 'circle');
-    makePlaceholder(this, 'snowball', 0xffffff, 16, 16, 'circle');
-    makePlaceholder(this, 'tree', 0x1e8449, 64, 80, 'triangle');
+    makeTexture(this, 'player', 28, 40, (g) => g.fillStyle(0xc0392b).fillRect(0, 0, 28, 40));
+    makeTexture(this, 'mouse', 24, 24, (g) => g.fillStyle(0x95a5a6).fillCircle(12, 12, 12));
+    makeTexture(this, 'candleMouse', 24, 24, (g) => {
+      g.fillStyle(0x7f8c8d).fillCircle(12, 12, 12);
+      g.fillStyle(0xf39c12).fillCircle(12, 12, 5);
+    });
+    makeTexture(this, 'king', 56, 56, (g) => g.fillStyle(0x4d5656).fillCircle(28, 28, 28));
+    makeTexture(this, 'snowball', 32, 32, (g) => {
+      g.fillStyle(0xf8f9f9).fillCircle(16, 16, 16);
+      g.lineStyle(2, 0xb3b6b7).strokeCircle(16, 16, 15);
+    });
+    makeTexture(this, 'wall', 32, 32, (g) => g.fillStyle(0xd6eaf8).fillRoundedRect(0, 0, 32, 32, 6));
+    makeTexture(this, 'snowman', 32, 44, (g) => {
+      g.fillStyle(0xf8f9f9).fillCircle(16, 30, 14).fillCircle(16, 10, 10);
+      g.fillStyle(0xe67e22).fillTriangle(16, 9, 16, 13, 24, 11);
+    });
+    makeTexture(this, 'tree', 64, 80, (g) => g.fillStyle(0x1e8449).fillTriangle(32, 0, 0, 80, 64, 80));
 
     this.scene.start('Menu');
   }
 }
 
-function makePlaceholder(scene, key, color, width, height, shape) {
+function makeTexture(scene, key, width, height, draw) {
   if (scene.textures.exists(key)) return;
 
   const g = scene.make.graphics({ add: false });
-  g.fillStyle(color);
-  if (shape === 'circle') g.fillCircle(width / 2, height / 2, width / 2);
-  if (shape === 'rect') g.fillRect(0, 0, width, height);
-  if (shape === 'triangle') g.fillTriangle(width / 2, 0, 0, height, width, height);
+  draw(g);
   g.generateTexture(key, width, height);
   g.destroy();
 }
