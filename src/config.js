@@ -41,17 +41,17 @@ export const CONFIG = {
   tree: { x: 480, y: 320, hp: 10 },
 
   // toughness — какой силы нужен удар (размер кома), чтобы победить мышь.
-  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10 },
+  // wobble — насколько мышь виляет по пути (0 — идёт прямо).
+  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10, wobble: 0.2 },
   candleMouse: {
-    speed: 45, grip: 6, iceGrip: 0.8, toughness: 1.2, damage: 2, gnawPerSecond: 1, score: 25,
+    speed: 45, grip: 6, iceGrip: 0.8, toughness: 1.2, damage: 2, gnawPerSecond: 1, score: 25, wobble: 0.2,
     meltRadius: 40,     // радиус, в котором свечка топит снег
     meltPerSecond: 1.5, // как быстро свечка топит стены и снеговиков
   },
-  // wobble — насколько мышь виляет по пути (0 — идёт прямо).
   fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3 },
   // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
   king: {
-    speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300,
+    speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300, wobble: 0.2,
     summonIntervalMs: 6000, summonCount: 2, summonOffset: 44,
   },
 
@@ -75,11 +75,11 @@ export const CONFIG = {
   // Камин в углу гостиной: светит и топит снег рядом с собой — там всегда лёд.
   fireplace: { x: 780, y: 40, meltRadius: 60 }, // не под кнопкой паузы на телефоне
 
-  // candleChance — доля мышей со свечками в волне.
+  // candleChance / fastChance — доля мышей со свечками и быстрых мышей в волне.
   waves: [
-    { count: 5, intervalMs: 1700, candleChance: 0 },
-    { count: 8, intervalMs: 1400, candleChance: 0.3 },
-    { count: 12, intervalMs: 1100, candleChance: 0.5 },
+    { count: 5, intervalMs: 1700, candleChance: 0, fastChance: 0 },
+    { count: 8, intervalMs: 1400, candleChance: 0.3, fastChance: 0.25 },
+    { count: 12, intervalMs: 1100, candleChance: 0.5, fastChance: 0.25 },
   ],
   pauseBetweenWavesMs: 4000,
 };

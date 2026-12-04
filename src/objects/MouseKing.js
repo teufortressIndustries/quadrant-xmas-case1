@@ -7,7 +7,7 @@ export class MouseKing extends Mouse {
   constructor(scene, x, y) {
     super(scene, x, y, 'king', CONFIG.king);
     this.crowns = CONFIG.king.crowns;
-    this.summonCooldownMs = this.stats.summonIntervalMs ?? 6000;
+    this.summonCooldownMs = this.stats.summonIntervalMs;
     this.crownsGraphics = scene.add.graphics().setDepth(8); // над ночной темнотой (глубина 7)
     this.on('destroy', () => this.crownsGraphics.destroy());
   }
@@ -25,7 +25,7 @@ export class MouseKing extends Mouse {
     this.summonCooldownMs -= dt * 1000;
     if (this.summonCooldownMs > 0) return;
 
-    this.summonCooldownMs = this.stats.summonIntervalMs ?? 6000;
+    this.summonCooldownMs = this.stats.summonIntervalMs;
     this.scene.events.emit('kingSummons', this.x, this.y);
   }
 

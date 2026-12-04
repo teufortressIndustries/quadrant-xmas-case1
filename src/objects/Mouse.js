@@ -49,7 +49,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
     // Возле ёлки покачивание затухает, чтобы мыши не проскальзывали мимо цели.
     this.wobbleTime += dt;
-    const wobbleAmp = Math.min(1, dist / 120) * (this.stats.wobble ?? 0.2);
+    const wobbleAmp = Math.min(1, dist / 120) * this.stats.wobble;
     const wobble = Math.sin(this.wobbleTime * 3.5 + this.wobblePhase) * wobbleAmp;
     const perp = new Phaser.Math.Vector2(-dir.y, dir.x).scale(wobble);
     return dir.add(perp).normalize();

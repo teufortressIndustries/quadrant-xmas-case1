@@ -64,12 +64,10 @@ export class WaveManager {
 
   // Одна случайная величина сохраняет точные доли для быстрых мышей и мышей со свечками.
   createMouse(wave) {
-    const fastChance = wave.fastChance ?? (this.waveNumber >= 2 ? 0.25 : 0);
-    const candleChance = wave.candleChance ?? 0;
     const roll = Math.random();
 
-    if (roll < fastChance) return new FastMouse(this.scene, 0, 0);
-    if (roll < fastChance + candleChance) return new CandleMouse(this.scene, 0, 0);
+    if (roll < wave.fastChance) return new FastMouse(this.scene, 0, 0);
+    if (roll < wave.fastChance + wave.candleChance) return new CandleMouse(this.scene, 0, 0);
     return new Mouse(this.scene, 0, 0);
   }
 
@@ -97,8 +95,7 @@ export class WaveManager {
 
   // Помощники появляются по бокам от короля, чтобы не застревать сразу на его пути к ёлке.
   spawnSummons(x, y) {
-    const count = CONFIG.king.summonCount ?? 2;
-    const offset = CONFIG.king.summonOffset ?? 44;
+    const { summonCount: count, summonOffset: offset } = CONFIG.king;
     const toTree = Math.atan2(CONFIG.tree.y - y, CONFIG.tree.x - x);
     const pad = 16;
 

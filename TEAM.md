@@ -7,8 +7,8 @@
 | № | Роль | Кто (GitHub) | ИИ | Задачи |
 |---|---|---|---|---|
 | 1 | Механика снега, тимлид, проверка всего кода | @qlmiran | Claude Code | [P1_snow.md](docs/tasks/P1_snow.md) |
-| 2 | Враги и уровень | _вписать_ | Gemini Pro | [P2_enemies.md](docs/tasks/P2_enemies.md) |
-| 3 | Интерфейс, звук, комикс, телефон | _вписать_ | Gemini Pro + ChatGPT | [P3_ui.md](docs/tasks/P3_ui.md) |
+| 2 | Враги и уровень | @teufortressIndustries | Gemini Pro | [P2_enemies.md](docs/tasks/P2_enemies.md) |
+| 3 | Интерфейс, звук, комикс, телефон | @Kich0 | Gemini Pro + ChatGPT | [P3_ui.md](docs/tasks/P3_ui.md) |
 | 4 | Арт, баланс, тесты, презентация | _вписать_ | Gemini / ChatGPT (бесплатные) | [P4_art.md](docs/tasks/P4_art.md) |
 
 Почему так: у кого ИИ сильнее — тот пишет больше кода (враги, интерфейс).
