@@ -2,6 +2,7 @@
 import { CONFIG } from '../config.js';
 import { Mouse } from '../objects/Mouse.js';
 import { FastMouse } from '../objects/FastMouse.js';
+import { FatMouse } from '../objects/FatMouse.js';
 import { CandleMouse } from '../objects/CandleMouse.js';
 import { MouseKing } from '../objects/MouseKing.js';
 
@@ -62,12 +63,13 @@ export class WaveManager {
     }
   }
 
-  // Одна случайная величина сохраняет точные доли для быстрых мышей и мышей со свечками.
+  // Одна случайная величина сохраняет точные доли для каждого вида мышей в волне.
   createMouse(wave) {
     const roll = Math.random();
 
     if (roll < wave.fastChance) return new FastMouse(this.scene, 0, 0);
-    if (roll < wave.fastChance + wave.candleChance) return new CandleMouse(this.scene, 0, 0);
+    if (roll < wave.fastChance + wave.fatChance) return new FatMouse(this.scene, 0, 0);
+    if (roll < wave.fastChance + wave.fatChance + wave.candleChance) return new CandleMouse(this.scene, 0, 0);
     return new Mouse(this.scene, 0, 0);
   }
 

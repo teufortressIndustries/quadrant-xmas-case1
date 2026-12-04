@@ -56,11 +56,13 @@ export const CONFIG = {
     knockbackMs: 280,
   },
   fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3 },
+  fatMouse: { speed: 34, grip: 5, iceGrip: 0.7, toughness: 1.8, damage: 2, gnawPerSecond: 3, score: 35, wobble: 0.1 },
   // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
   king: {
     speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300, wobble: 0.2,
     summonIntervalMs: 6000, summonCount: 2, summonOffset: 44,
     bounceDistance: 130, bounceSpeed: 200, // отскок от ёлки после удара
+    angryCrowns: 3, angrySpeed: 46, angrySummonIntervalMs: 3500,
   },
 
   effects: {
@@ -83,11 +85,11 @@ export const CONFIG = {
   // Камин в углу гостиной: светит и топит снег рядом с собой — там всегда лёд.
   fireplace: { x: 780, y: 40, meltRadius: 60 }, // не под кнопкой паузы на телефоне
 
-  // candleChance / fastChance — доля мышей со свечками и быстрых мышей в волне.
+  // candleChance / fastChance / fatChance — доля мышей со свечками, быстрых и толстяков в волне.
   waves: [
-    { count: 5, intervalMs: 1700, candleChance: 0, fastChance: 0 },
-    { count: 8, intervalMs: 1400, candleChance: 0.3, fastChance: 0.25 },
-    { count: 12, intervalMs: 1100, candleChance: 0.5, fastChance: 0.25 },
+    { count: 5, intervalMs: 1700, candleChance: 0, fastChance: 0, fatChance: 0 },
+    { count: 8, intervalMs: 1400, candleChance: 0.3, fastChance: 0.25, fatChance: 0 },
+    { count: 12, intervalMs: 1100, candleChance: 0.35, fastChance: 0.2, fatChance: 0.25 },
   ],
   pauseBetweenWavesMs: 4000,
 };
