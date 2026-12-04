@@ -226,17 +226,36 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
   isPathClear(dir, lookDist, walls) {
     const pad = CONFIG.mouseMoves.wallPad ?? 6;
+    const absX = Math.abs(dir.x);
+    const absY = Math.abs(dir.y);
     for (const wall of walls) {
       if (!wall || !wall.active) continue;
-      const dx = wall.x - this.x;
-      const dy = wall.y - this.y;
+      // Берём реальный хитбокс постройки, чтобы учитывать вертикальные стены и смещённый центр снеговика.
+      const body = wall.body;
+      const cx = body ? body.center.x : wall.x;
+      const cy = body ? body.center.y : wall.y;
+      const hw = body ? body.halfWidth : wall.displayWidth / 2;
+      const hh = body ? body.halfHeight : wall.displayHeight / 2;
+      const dx = cx - this.x;
+      const dy = cy - this.y;
       const ahead = dx * dir.x + dy * dir.y;
-      if (ahead <= 0 || ahead > lookDist) continue;
+      const extentAhead = hw * absX + hh * absY;
+      if (ahead <= 0 || ahead - extentAhead > lookDist) continue;
 
       const sideDist = Math.abs(dx * -dir.y + dy * dir.x);
-      if (sideDist < this.radius + wall.displayWidth / 2 + pad) return false;
+      const extentSide = hw * absY + hh * absX;
+      if (sideDist < this.radius + extentSide + pad) return false;
     }
     return true;
+  }
+
+  // Расстояние от центра мыши до ближайшей точки хитбокса стены (учитывает вертикальные стены и снеговиков).
+  distanceToWall(wall) {
+    const body = wall.body;
+    if (!body) return Math.max(0, Phaser.Math.Distance.BetweenPoints(this, wall) - wall.displayWidth / 2);
+    const nearX = Phaser.Math.Clamp(this.x, body.left, body.right);
+    const nearY = Phaser.Math.Clamp(this.y, body.top, body.bottom);
+    return Phaser.Math.Distance.Between(this.x, this.y, nearX, nearY);
   }
 
   // Если мышь почти не продвинулась за stuckSeconds — прекращаем обход и идём ломать стену.
@@ -292,10 +311,8 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   // Удар силой `power` (размер кома). Возвращает true, если мышь побеждена.
   hit(power, source = null) {
     if (this.dying) return false;
-    if (power < this.stats.toughness) {
-      this.flash();
-      return false;
-    }
+    this.flash();
+    if (power < this.stats.toughness) return false;
     this.knockBack(source);
     return true;
   }

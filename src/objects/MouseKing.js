@@ -75,6 +75,9 @@ export class MouseKing extends Mouse {
         this.updateCrownsPosition();
         this.scene.cameras.main.shake(kingLandShakeMs, kingLandShakeIntensity);
         this.scene.effects.puff(this.x, this.y, kingLandPuff);
+        this.scene.sounds?.play('treeHit');
+        this.scene.freeze(CONFIG.effects.strikeFreezeMs);
+        this.spawnShockwave(this.stats.slamRadius, 0xf4d03f);
       },
     });
   }
@@ -155,10 +158,23 @@ export class MouseKing extends Mouse {
     this.scene.snow.melt(this.x, this.y, slamRadius);
 
     const waveColor = this.angry ? 0xff6666 : 0xf4d03f;
-    const wave = this.scene.add.circle(this.x, this.y, 16).setStrokeStyle(4, waveColor, 0.9).setDepth(8);
+    this.spawnShockwave(slamRadius, waveColor);
+
+    for (const wall of this.activeWalls().slice()) {
+      if (!wall || !wall.active) continue;
+      if (this.distanceToWall(wall) <= slamRadius) {
+        const { x, y } = wall;
+        wall.damage(slamDamage);
+        if (!wall.active) this.scene.effects.puff(x, y, 14);
+      }
+    }
+  }
+
+  spawnShockwave(radius, color) {
+    const wave = this.scene.add.circle(this.x, this.y, 16).setStrokeStyle(4, color, 0.9).setDepth(8);
     this.scene.tweens.add({
       targets: wave,
-      scale: slamRadius / 16,
+      scale: radius / 16,
       alpha: 0,
       duration: 320,
       ease: 'Quad.easeOut',
@@ -166,15 +182,6 @@ export class MouseKing extends Mouse {
         if (wave.active) wave.destroy();
       },
     });
-
-    for (const wall of this.activeWalls().slice()) {
-      if (!wall || !wall.active) continue;
-      if (Phaser.Math.Distance.BetweenPoints(this, wall) <= slamRadius + wall.displayWidth / 2) {
-        const { x, y } = wall;
-        wall.damage(slamDamage);
-        if (!wall.active) this.scene.effects.puff(x, y, 14);
-      }
-    }
   }
 
   // Если стенок слишком много и обойти нельзя — король таранит и ломает преграды перед собой.
@@ -184,7 +191,7 @@ export class MouseKing extends Mouse {
     const reach = this.radius + reachPad;
     for (const wall of this.activeWalls().slice()) {
       if (!wall || !wall.active) continue;
-      if (Phaser.Math.Distance.BetweenPoints(this, wall) < reach + wall.displayWidth / 2) {
+      if (this.distanceToWall(wall) < reach) {
         const { x, y } = wall;
         wall.damage(this.stats.smashPerSecond * dt);
         if (!wall.active) {
@@ -216,7 +223,7 @@ export class MouseKing extends Mouse {
   }
 
   hit(power, source = null) {
-    if (this.dying) return false;
+    if (this.dying || this.spawning) return false;
     if (power < this.stats.toughness) {
       this.flash();
       return false;
