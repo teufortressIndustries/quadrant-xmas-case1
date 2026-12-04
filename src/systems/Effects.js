@@ -75,14 +75,15 @@ export class Effects {
   // Текст «+10» над мышью: всплывает и тает.
   floatText(x, y, text, color = '#f7dc6f') {
     const label = this.scene.add
-      .text(x, y, text, { fontSize: '18px', color, stroke: '#000000', strokeThickness: 3 })
+      .text(x, y, text, { fontSize: '22px', fontStyle: 'bold', color, stroke: '#000000', strokeThickness: 4 })
       .setOrigin(0.5)
       .setDepth(9);
     this.scene.tweens.add({
       targets: label,
-      y: y - 30,
+      y: y - 36,
       alpha: 0,
-      duration: 700,
+      duration: 900,
+      ease: 'Cubic.easeIn', // сначала надпись видна чётко, тает только в конце
       onComplete: () => label.destroy(),
     });
   }
