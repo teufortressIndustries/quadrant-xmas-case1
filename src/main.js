@@ -14,6 +14,7 @@ new Phaser.Game({
   backgroundColor: '#5b3a29', // деревянный пол гостиной — виден там, где нет снега
   physics: { default: 'arcade' },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  roundPixels: true, // спрайты стоят ровно на пикселях — пиксель-арт не расплывается при движении
   // Первая сцена в списке запускается автоматически.
   scene: [BootScene, MenuScene, IntroScene, GameScene, ResultScene],
 });
