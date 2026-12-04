@@ -44,7 +44,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     const dir = toTarget.scale(1 / dist);
     this.updateWallAvoidance(target, dt);
     if (this.avoidTimer > 0) {
-      return dir.add(this.avoidDir.clone().scale(1.35)).normalize();
+      return dir.add(this.avoidDir.clone().scale(CONFIG.mouseMoves.avoidStrength)).normalize();
     }
 
     // Возле ёлки покачивание затухает, чтобы мыши не проскальзывали мимо цели.
@@ -65,7 +65,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    this.avoidTimer = 0.25;
+    this.avoidTimer = CONFIG.mouseMoves.avoidSeconds;
     if (hitX && hitY) {
       this.avoidDir.set(b.left ? 1 : -1, b.up ? 1 : -1).normalize();
       return;
@@ -97,11 +97,11 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
     this.scene.tweens.add({
       targets: this,
-      x: this.x + dir.x * 110,
-      y: this.y + dir.y * 110,
+      x: this.x + dir.x * CONFIG.mouseMoves.knockbackDistance,
+      y: this.y + dir.y * CONFIG.mouseMoves.knockbackDistance,
       angle: dir.x >= 0 ? 360 : -360,
       alpha: 0,
-      duration: 280,
+      duration: CONFIG.mouseMoves.knockbackMs,
       ease: 'Cubic.easeOut',
       onComplete: () => this.active && this.destroy(),
     });
