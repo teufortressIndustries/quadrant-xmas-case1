@@ -27,6 +27,28 @@ export class Hud {
     scene.events.on('waveStarted', (n) => this.showBanner(scene, `${t('wave')} ${n}/${CONFIG.waves.length}`));
     scene.events.on('bossStarted', () => this.showBanner(scene, t('boss')));
     scene.events.on('strike', () => this.showBanner(scene, t('strike')));
+    this.setupMute(scene);
+  }
+
+  setupMute(scene) {
+    scene.sound.mute = localStorage.getItem('muted') === '1';
+    const label = scene.add.text(16, 40, '', {
+      fontSize: '16px', color: '#f4c95d', stroke: '#000000', strokeThickness: 3, resolution: TEXT_RES,
+    }).setDepth(10).setInteractive({ useHandCursor: true });
+
+    const refresh = () => {
+      label.setText(scene.sound.mute ? '♪× M' : '♪ M');
+      label.setColor(scene.sound.mute ? '#888888' : '#f4c95d');
+    };
+    const toggle = () => {
+      scene.sound.mute = !scene.sound.mute;
+      localStorage.setItem('muted', scene.sound.mute ? '1' : '0');
+      refresh();
+    };
+
+    refresh();
+    label.on('pointerdown', toggle);
+    scene.input.keyboard.on('keydown-M', toggle);
   }
 
   update(scene) {
