@@ -101,6 +101,13 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Быстрая мышь (`assets/sprites/fast-mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), шахтёрская каска добавлена командой | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Принц (`assets/sprites/prince.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), корона и плащ добавлены командой | CC0 1.0 |
 | Свет (`assets/sprites/light.png`) | Текстура освещения | Создано командой Quadrant для проекта | Собственная графика |
+| Музыка (`assets/audio/music.mp3`) | Музыка | «Dance of the Sugar Plum Fairy» — Kevin MacLeod, [incompetech.com](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dance%20of%20the%20Sugar%20Plum%20Fairy.mp3) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Удар по кому (`assets/audio/kick.mp3`) | Звук | bajko, [Freesound #378058](https://freesound.org/people/bajko/sounds/378058) | CC0 1.0 |
+| Постройка (`assets/audio/build.mp3`) | Звук | bajko, [Freesound #378057](https://freesound.org/people/bajko/sounds/378057) | CC0 1.0 |
+| Попадание по мыши (`assets/audio/hit.mp3`) | Звук | Breviceps, [Freesound #445958](https://freesound.org/people/Breviceps/sounds/445958) | CC0 1.0 |
+| Удар по ёлке (`assets/audio/treeHit.mp3`) | Звук | egomassive, [Freesound #536777](https://freesound.org/people/egomassive/sounds/536777) | CC0 1.0 |
+| Победа (`assets/audio/win.mp3`) | Звук | el_boss, [Freesound #677859](https://freesound.org/people/el_boss/sounds/677859) | CC0 1.0 |
+| Поражение (`assets/audio/lose.mp3`) | Звук | Rolly-SFX, [Freesound #626260](https://freesound.org/people/Rolly-SFX/sounds/626260) | CC0 1.0 |
 
 ---
 
