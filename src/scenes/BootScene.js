@@ -14,7 +14,7 @@ export class BootScene extends Phaser.Scene {
 
     // TODO(3): положить звуки в assets/audio и загрузить их здесь. Ключи, которые ждёт игра:
     // 'music', 'kick', 'build', 'hit', 'treeHit'.
-    // this.load.audio('music', 'assets/audio/music.mp3');
+    this.load.audio('music', 'assets/audio/music.mp3');
   }
 
   create() {
