@@ -7,16 +7,31 @@ export class MouseKing extends Mouse {
   constructor(scene, x, y) {
     super(scene, x, y, 'king', CONFIG.king);
     this.crowns = CONFIG.king.crowns;
+    this.summonCooldownMs = this.stats.summonIntervalMs ?? 6000;
     this.crownsGraphics = scene.add.graphics().setDepth(5);
     this.on('destroy', () => this.crownsGraphics.destroy());
   }
 
   update(target, snowField, dt) {
+    if (this.dying) return;
+
     super.update(target, snowField, dt);
     this.drawCrowns();
+    this.updateSummon(dt);
   }
 
-  hit(power) {
+  // Таймер по dt вместо addEvent, чтобы при гибели короля не оставалось лишних событий.
+  updateSummon(dt) {
+    this.summonCooldownMs -= dt * 1000;
+    if (this.summonCooldownMs > 0) return;
+
+    this.summonCooldownMs = this.stats.summonIntervalMs ?? 6000;
+    this.scene.events.emit('kingSummons', this.x, this.y);
+  }
+
+  hit(power, source = null) {
+    if (this.dying) return false;
+
     this.flash();
     if (power < this.stats.toughness) return false;
 
@@ -25,7 +40,8 @@ export class MouseKing extends Mouse {
     this.scene.events.emit('crownLost', this.x, this.y);
     if (this.crowns > 0) return false;
 
-    this.destroy();
+    this.crownsGraphics.clear();
+    this.knockBack(source);
     return true;
   }
 
@@ -36,15 +52,42 @@ export class MouseKing extends Mouse {
     this.setVelocity(away.x * 200, away.y * 200);
   }
 
+  // Полоска из 7 делений и крупные короны с контуром, чтобы сразу видеть остаток здоровья.
   drawCrowns() {
     const g = this.crownsGraphics;
-    const startX = this.x - (this.crowns - 1) * 7;
+    const total = CONFIG.king.crowns;
+    const step = 14;
+    const segW = 11;
+    const centerX = Phaser.Math.Clamp(this.x, 54, CONFIG.width - 54);
+    const baseY = Math.max(32, this.y - 42);
+    const startX = centerX - (total - 1) * (step / 2);
+
     g.clear();
-    g.fillStyle(0xf4d03f);
-    for (let i = 0; i < this.crowns; i++) {
-      g.fillTriangle(startX + i * 14 - 5, this.y - 36, startX + i * 14 + 5, this.y - 36, startX + i * 14, this.y - 46);
+    g.fillStyle(0x1b2631, 0.8);
+    g.fillRoundedRect(startX - segW / 2 - 3, baseY - 5, (total - 1) * step + segW + 6, 11, 3);
+
+    for (let i = 0; i < total; i++) {
+      const slotX = startX + i * step;
+      const alive = i < this.crowns;
+      g.fillStyle(alive ? 0xe74c3c : 0x4d5656, 1);
+      g.fillRect(slotX - segW / 2, baseY - 3, segW, 7);
+      this.drawCrown(g, slotX, baseY - 8, alive);
     }
   }
 
-  // TODO(2): раз в несколько секунд король зовёт двух мышей-помощников.
+  drawCrown(g, cx, bottomY, alive) {
+    g.fillStyle(alive ? 0xf4d03f : 0x2c3e50, alive ? 1 : 0.35);
+    g.lineStyle(1.5, alive ? 0x1b2631 : 0x7f8c8d, alive ? 1 : 0.55);
+    g.beginPath();
+    g.moveTo(cx - 6, bottomY);
+    g.lineTo(cx - 6, bottomY - 9);
+    g.lineTo(cx - 2, bottomY - 5);
+    g.lineTo(cx, bottomY - 12);
+    g.lineTo(cx + 2, bottomY - 5);
+    g.lineTo(cx + 6, bottomY - 9);
+    g.lineTo(cx + 6, bottomY);
+    g.closePath();
+    g.fillPath();
+    g.strokePath();
+  }
 }

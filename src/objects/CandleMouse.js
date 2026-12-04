@@ -9,6 +9,7 @@ export class CandleMouse extends Mouse {
   }
 
   update(target, snowField, dt) {
+    if (this.dying) return;
     super.update(target, snowField, dt);
     this.scene.meltAround(this.x, this.y, this.stats.meltRadius, dt);
   }

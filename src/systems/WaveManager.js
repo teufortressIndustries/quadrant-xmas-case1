@@ -1,6 +1,7 @@
 // Владелец: Участник 2. Волны мышей, затем босс.
 import { CONFIG } from '../config.js';
 import { Mouse } from '../objects/Mouse.js';
+import { FastMouse } from '../objects/FastMouse.js';
 import { CandleMouse } from '../objects/CandleMouse.js';
 import { MouseKing } from '../objects/MouseKing.js';
 
@@ -12,6 +13,13 @@ export class WaveManager {
     this.spawning = false;   // идёт ли сейчас выпуск мышей
     this.waiting = false;    // пауза между волнами
     this.bossSpawned = false;
+    this.king = null;
+    this.remainingToSpawn = 0;
+
+    this.onKingSummons = (x, y) => this.spawnSummons(x, y);
+    scene.events.on('kingSummons', this.onKingSummons);
+    // Снимаем подписку сами, чтобы при рестарте король не звал лишних мышей.
+    scene.events.once('shutdown', () => scene.events.off('kingSummons', this.onKingSummons));
   }
 
   start() {
@@ -28,14 +36,19 @@ export class WaveManager {
     }
 
     const wave = CONFIG.waves[number - 1];
-    this.spawning = true;
+    this.spawning = wave.count > 0;
+    this.remainingToSpawn = wave.count;
     this.scene.events.emit('waveStarted', number);
+    if (!this.spawning) return;
+
     this.scene.time.addEvent({
       delay: wave.intervalMs,
       repeat: wave.count - 1,
-      callback: () => this.spawn(this.createMouse(wave)),
+      callback: () => {
+        this.spawn(this.createMouse(wave));
+        if (--this.remainingToSpawn <= 0) this.spawning = false;
+      },
     });
-    this.scene.time.delayedCall(wave.intervalMs * wave.count, () => { this.spawning = false; });
   }
 
   // Волна закончилась, когда все мыши выпущены и побеждены — тогда пауза и следующая.
@@ -49,16 +62,22 @@ export class WaveManager {
     }
   }
 
-  // Обычная мышь или мышь со свечкой — по доле candleChance из настроек волны.
+  // Одна случайная величина сохраняет точные доли для быстрых мышей и мышей со свечками.
   createMouse(wave) {
-    const withCandle = Math.random() < wave.candleChance;
-    return withCandle ? new CandleMouse(this.scene, 0, 0) : new Mouse(this.scene, 0, 0);
+    const fastChance = wave.fastChance ?? (this.waveNumber >= 2 ? 0.25 : 0);
+    const candleChance = wave.candleChance ?? 0;
+    const roll = Math.random();
+
+    if (roll < fastChance) return new FastMouse(this.scene, 0, 0);
+    if (roll < fastChance + candleChance) return new CandleMouse(this.scene, 0, 0);
+    return new Mouse(this.scene, 0, 0);
   }
 
   spawnBoss() {
     this.bossSpawned = true;
     this.scene.events.emit('bossStarted');
-    this.spawn(new MouseKing(this.scene, 0, 0));
+    this.king = new MouseKing(this.scene, 0, 0);
+    this.spawn(this.king);
   }
 
   // Ставит мышь в случайную точку на краю экрана.
@@ -68,11 +87,31 @@ export class WaveManager {
     const x = side === 0 ? 0 : side === 1 ? width : Phaser.Math.Between(0, width);
     const y = side === 2 ? 0 : side === 3 ? height : Phaser.Math.Between(0, height);
 
+    this.spawnAt(mouse, x, y);
+  }
+
+  spawnAt(mouse, x, y) {
     mouse.setPosition(x, y);
     this.mice.add(mouse);
   }
 
+  // Помощники появляются по бокам от короля, чтобы не застревать сразу на его пути к ёлке.
+  spawnSummons(x, y) {
+    const count = CONFIG.king.summonCount ?? 2;
+    const offset = CONFIG.king.summonOffset ?? 44;
+    const toTree = Math.atan2(CONFIG.tree.y - y, CONFIG.tree.x - x);
+    const pad = 16;
+
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      const angle = toTree + side * (Math.PI / 2);
+      const sx = Phaser.Math.Clamp(x + Math.cos(angle) * offset, pad, CONFIG.width - pad);
+      const sy = Phaser.Math.Clamp(y + Math.sin(angle) * offset, pad, CONFIG.height - pad);
+      this.spawnAt(new Mouse(this.scene, 0, 0), sx, sy);
+    }
+  }
+
   isFinished() {
-    return this.bossSpawned && this.mice.countActive() === 0;
+    return this.bossSpawned && this.mice.countActive() === 0 && !this.king?.active;
   }
 }
