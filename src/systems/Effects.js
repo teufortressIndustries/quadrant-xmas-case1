@@ -2,6 +2,12 @@
 // Только картинка — на правила игры эффекты не влияют.
 import { CONFIG } from '../config.js';
 
+const RING_STROKE_WIDTH = 3;  // толщина линии расширяющегося кольца
+const RING_END_SCALE = 2.2;   // во сколько раз кольцо растёт, пока тает
+const RING_DURATION_MS = 350; // время жизни кольца (мс)
+const RING_DEPTH = 8;         // выше слоя темноты (7), чтобы кольцо было видно в ночи
+const SPRAY_PARTICLES = 2;    // сколько снежинок вылетает с одного бока при брызгах
+
 export class Effects {
   constructor(scene) {
     this.scene = scene;
@@ -41,6 +47,27 @@ export class Effects {
   // Одна снежная точка следа за катящимся комом.
   trail(x, y) {
     this.trailDust.emitParticleAt(x, y, 1);
+  }
+
+  // Лёгкие снежные брызги по бокам от быстро катящегося кома.
+  spray(x, y) {
+    this.dust.emitParticleAt(x, y, SPRAY_PARTICLES);
+  }
+
+  // Кольцо-вспышка вокруг кома (например, когда он дорос до постройки).
+  ring(x, y, radius, color) {
+    const circle = this.scene.add
+      .circle(x, y, radius)
+      .setStrokeStyle(RING_STROKE_WIDTH, color, 1)
+      .setDepth(RING_DEPTH);
+    this.scene.tweens.add({
+      targets: circle,
+      scale: RING_END_SCALE,
+      alpha: 0,
+      duration: RING_DURATION_MS,
+      ease: 'Cubic.easeOut',
+      onComplete: () => circle.destroy(),
+    });
   }
 
   // Текст «+10» над мышью: всплывает и тает.
