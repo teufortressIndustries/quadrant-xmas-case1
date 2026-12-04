@@ -4,8 +4,8 @@ import { SnowField } from '../systems/SnowField.js';
 import { WaveManager } from '../systems/WaveManager.js';
 import { Sound } from '../systems/Sound.js';
 import { Effects } from '../systems/Effects.js';
-import { Lighting } from '../systems/Lighting.js';
-import { Room } from '../systems/Room.js';
+import { Lighting, LIGHT_SOURCES } from '../systems/Lighting.js';
+import { Room, FLOOR_TOP } from '../systems/Room.js';
 import { Ambience } from '../systems/Ambience.js';
 import { Player } from '../objects/Player.js';
 import { SnowBall } from '../objects/SnowBall.js';
@@ -26,6 +26,10 @@ const COMBAT_SOUNDS = ['kick', 'build', 'hit', 'treeHit'];
 const DEPTH_BASE = 2; // слой спрайтов между тенями и снежной пылью (6)
 const DEPTH_SCALE = CONFIG.height;
 const TREE_TRUNK_INSET = 6 / 128; // основание ствола чуть выше края спрайта
+const TREE_REFLECTION_ALPHA = 0.48;
+const TREE_REFLECTION_PULSE = 0.32;
+// Цикл мерцания свечи длится около 565 мс. Точное значение сохраняет прежний ритм.
+const CANDLE_FLICKER = { amount: 0.1, periodMs: 565.4866776461628 };
 const SCENE_DECOR = {
   shadowWidth: 34,
   shadowHeight: 12,
@@ -87,6 +91,7 @@ export class GameScene extends Phaser.Scene {
 
   createPlayfield() {
     this.room = new Room(this);
+    this.physics.world.setBounds(0, FLOOR_TOP, CONFIG.width, CONFIG.height - FLOOR_TOP); // по стене и камину не ходят
     this.snow = new SnowField(this);
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
     this.tree.setScale(CONFIG.room.treeScale);
@@ -139,6 +144,7 @@ export class GameScene extends Phaser.Scene {
 
   update(time, delta) {
     if (Phaser.Input.Keyboard.JustDown(this.keys.R)) {
+      if (this.paused) this.togglePause(); // звук и время на паузе общие для игры — снять паузу до рестарта
       this.scene.restart();
       return;
     }
@@ -188,7 +194,8 @@ export class GameScene extends Phaser.Scene {
     const setDepth = (obj) => {
       if (!obj?.active) return;
       const inset = obj === this.tree ? TREE_TRUNK_INSET : 0;
-      const bottomY = obj.y + obj.displayHeight * (1 - obj.originY - inset);
+      const height = obj.baseAngle ? obj.displayWidth : obj.displayHeight; // стена, повёрнутая на 90°
+      const bottomY = obj.y + height * (1 - obj.originY - inset);
       const depth = DEPTH_BASE + bottomY / DEPTH_SCALE;
       if (obj.depth !== depth) obj.setDepth(depth);
     };
@@ -216,6 +223,7 @@ export class GameScene extends Phaser.Scene {
 
   updateMouseShadow(mouse) {
     if (!mouse.shadow?.active) return;
+    if (mouse.slamming || mouse.spawning) return; // король в прыжке: тень остаётся на полу
     mouse.shadow.setPosition(mouse.x, mouse.y + SCENE_DECOR.shadowYOffset);
   }
 
@@ -228,12 +236,12 @@ export class GameScene extends Phaser.Scene {
   // Источники света этого кадра. У огня два ритма, чтобы мерцание не было равномерным.
   collectLights(time) {
     const light = CONFIG.light;
-    const fire = light.fireplaceGlow;
+    const { treeColor, treePulse, treeReflections, fireplaceGlow: fire, candleColor, kingColor } = LIGHT_SOURCES;
     const fireScale = 1 + pulse(time, fire.flicker) + pulse(time, fire.flutter);
     const lights = [
       {
         x: this.tree.x, y: this.tree.y,
-        radius: light.treeRadius * (1 + pulse(time, light.treePulse)), color: light.treeColor,
+        radius: light.treeRadius * (1 + pulse(time, treePulse)), color: treeColor,
       },
       {
         x: this.fireplace.x, y: this.fireplace.y + fire.yOffset,
@@ -241,18 +249,18 @@ export class GameScene extends Phaser.Scene {
       },
       { x: this.player.x, y: this.player.y, radius: light.playerRadius },
     ];
-    for (const reflection of light.treeReflections) {
+    for (const reflection of treeReflections) {
       const { x, y, radius, color, periodMs, phase } = reflection;
-      const brightness = 1 + pulse(time, { amount: light.treeReflectionPulse, periodMs, phase });
-      lights.push({ x: this.tree.x + x, y: this.tree.y + y, radius, color, alpha: light.treeReflectionAlpha * brightness });
+      const brightness = 1 + pulse(time, { amount: TREE_REFLECTION_PULSE, periodMs, phase });
+      lights.push({ x: this.tree.x + x, y: this.tree.y + y, radius, color, alpha: TREE_REFLECTION_ALPHA * brightness });
     }
     this.mice.getChildren().forEach((mouse, index) => {
       if (mouse instanceof CandleMouse) {
-        const radius = light.candleRadius * (1 + pulse(time, light.candleFlicker, index));
-        lights.push({ x: mouse.x, y: mouse.y, radius, color: light.candleColor });
+        const radius = light.candleRadius * (1 + pulse(time, CANDLE_FLICKER, index));
+        lights.push({ x: mouse.x, y: mouse.y, radius, color: candleColor });
       }
       if (mouse instanceof MouseKing) {
-        lights.push({ x: mouse.x, y: mouse.y, radius: light.kingRadius, color: light.kingColor });
+        lights.push({ x: mouse.x, y: mouse.y, radius: light.kingRadius, color: kingColor });
       }
     });
     return lights;
@@ -383,8 +391,12 @@ export class GameScene extends Phaser.Scene {
     const ball = this.carried;
     if (!ball?.active || ball.size < CONFIG.build.wallMinSize) return;
 
-    const Building = ball.size >= CONFIG.build.snowmanMinSize ? Snowman : SnowWall;
-    this.structures.add(new Building(this, ball.x, ball.y, ball.size));
+    const facing = this.player.facing;
+    const sideways = Math.abs(facing.x) > Math.abs(facing.y);
+    const building = ball.size >= CONFIG.build.snowmanMinSize
+      ? new Snowman(this, ball.x, ball.y, ball.size)
+      : new SnowWall(this, ball.x, ball.y, ball.size, 'wall', sideways);
+    this.structures.add(building);
     this.effects.puff(ball.x, ball.y, 16);
     ball.destroy();
     this.carried = null;

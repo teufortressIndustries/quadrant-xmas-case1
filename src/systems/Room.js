@@ -50,6 +50,8 @@ const GARLAND = {
   bulbRadius: 4, alphaMin: 0.3, blinkMs: 500, blinkStepMs: 170, delayStepMs: 90,
 };
 
+export const FLOOR_TOP = WALL.height; // где кончается стена и начинается пол
+
 export class Room {
   constructor(scene) {
     this.scene = scene;
