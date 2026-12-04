@@ -6,6 +6,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'player');
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    this.setScale(CONFIG.room.playerScale);
+    this.body.updateFromGameObject();
     this.setCollideWorldBounds(true);
 
     this.facing = new Phaser.Math.Vector2(0, -1); // куда смотрит — туда катится ком

@@ -6,10 +6,21 @@
 // Лёд со временем исчезает, после этого на пол снова нападывает снег.
 import { CONFIG } from '../config.js';
 
-const FLOOR = Phaser.Display.Color.ValueToColor(0x5b3a29); // как фон игры в main.js
-const SNOW = Phaser.Display.Color.ValueToColor(0xffffff);
-const ICE_COLOR = 0xaed6f1;
-const REDRAW_SECONDS = 0.05; // как часто перерисовывать снег (глазу хватает 20 раз в секунду)
+const SNOW_STYLE = {
+  alphaMax: CONFIG.room.snowAlphaMax,
+  shadeMin: -5,
+  shadeMax: 6,
+  shadeStride: 17,
+  colors: [0xf5fbff, 0xeaf6ff, 0xffffff],
+  iceAlpha: CONFIG.room.iceAlpha,
+  iceColor: 0xaed6f1,
+  glintEvery: 11,
+  glintColor: 0xffffff,
+  glintOffset: 0.18,
+  glintAlpha: 0.8,
+};
+const SNOW_DEPTH = -1;
+const REDRAW_SECONDS = 0.05; // как часто перерисовывать снег (20 раз в секунду)
 
 export class SnowField {
   constructor(scene) {
@@ -18,10 +29,20 @@ export class SnowField {
     this.rows = Math.ceil(CONFIG.height / this.size);
     this.snow = new Array(this.cols * this.rows).fill(1);
     this.ice = new Array(this.cols * this.rows).fill(0);
+    this.snowColors = this.snow.map((_, i) => {
+      const shadeRange = SNOW_STYLE.shadeMax - SNOW_STYLE.shadeMin + 1;
+      const shade = SNOW_STYLE.shadeMin + (i * SNOW_STYLE.shadeStride % shadeRange);
+      const tint = Phaser.Display.Color.ValueToColor(SNOW_STYLE.colors[i % SNOW_STYLE.colors.length]);
+      return Phaser.Display.Color.GetColor(
+        Phaser.Math.Clamp(tint.red + shade, 0, 255),
+        Phaser.Math.Clamp(tint.green + shade, 0, 255),
+        Phaser.Math.Clamp(tint.blue + shade, 0, 255),
+      );
+    });
     // Клетки рисуем «кистью» graphics в готовую картинку picture и только время от времени:
     // перерисовка 600 клеток на каждом кадре заметно нагружает видеокарту.
     this.graphics = scene.make.graphics({ add: false });
-    this.picture = scene.add.renderTexture(0, 0, CONFIG.width, CONFIG.height).setOrigin(0).setDepth(-1);
+    this.picture = scene.add.renderTexture(0, 0, CONFIG.width, CONFIG.height).setOrigin(0).setDepth(SNOW_DEPTH);
     this.redrawIn = 0;
   }
 
@@ -82,15 +103,24 @@ export class SnowField {
     const bump = this.size * 0.8; // насколько сугроб выходит за свою клетку
 
     this.forEachCell((i, x, y) => {
-      g.fillStyle(this.ice[i] > 0 ? ICE_COLOR : this.snowColor(i)).fillRect(x - half, y - half, this.size, this.size);
+      if (this.ice[i] > 0) {
+        g.fillStyle(SNOW_STYLE.iceColor, SNOW_STYLE.iceAlpha).fillRect(x - half, y - half, this.size, this.size);
+        if (i % SNOW_STYLE.glintEvery === 0) this.drawIceGlint(g, x, y);
+        return;
+      }
+      const alpha = Phaser.Math.Linear(0, SNOW_STYLE.alphaMax, this.snow[i]);
+      g.fillStyle(this.snowColor(i), alpha).fillRect(x - half, y - half, this.size, this.size);
     });
     this.forEachCell((i, x, y) => {
       const snowEdge = this.snow[i] > 0.6 && this.hasNeighbour(i, (n) => this.snow[i] - this.snow[n] > 0.3);
-      if (snowEdge) drawBlob(g.fillStyle(this.snowColor(i)), x, y, half, bump);
+      if (snowEdge) {
+        const alpha = Phaser.Math.Linear(0, SNOW_STYLE.alphaMax, this.snow[i]);
+        drawBlob(g.fillStyle(this.snowColor(i), alpha), x, y, half, bump);
+      }
     });
     this.forEachCell((i, x, y) => {
       const iceEdge = this.ice[i] > 0 && this.hasNeighbour(i, (n) => this.ice[n] === 0);
-      if (iceEdge) drawBlob(g.fillStyle(ICE_COLOR), x, y, half, bump);
+      if (iceEdge) drawBlob(g.fillStyle(SNOW_STYLE.iceColor, SNOW_STYLE.iceAlpha), x, y, half, bump);
     });
   }
 
@@ -110,8 +140,14 @@ export class SnowField {
 
   // Чем больше снега, тем цвет ближе к белому; без снега виден деревянный пол.
   snowColor(i) {
-    const mixed = Phaser.Display.Color.Interpolate.ColorWithColor(FLOOR, SNOW, 100, this.snow[i] * 90);
-    return Phaser.Display.Color.GetColor(mixed.r, mixed.g, mixed.b);
+    return this.snowColors[i];
+  }
+
+  drawIceGlint(g, x, y) {
+    const offset = this.size * SNOW_STYLE.glintOffset;
+    g.fillStyle(SNOW_STYLE.glintColor, SNOW_STYLE.glintAlpha);
+    g.fillRect(x - offset, y, offset * 2, 2);
+    g.fillRect(x - 1, y - offset, 2, offset * 2);
   }
 }
 

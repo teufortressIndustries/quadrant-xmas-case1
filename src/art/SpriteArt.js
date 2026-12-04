@@ -12,10 +12,13 @@ export function drawSprites(scene) {
   drawTree(scene);
   drawFireplace(scene);
   // Для быстрой мыши кодом ничего не рисуем (она перекрашивает обычную), но её PNG тоже подгоняем.
-  if (scene.textures.exists('fastMouse')) fitToSize(scene, 'fastMouse', 24, 24);
+  if (scene.textures.exists('fastMouse')) fitToSize(scene, 'fastMouse', 34, 34);
   // Кадры комикса и принц — тоже пиксель-арт: при увеличении на экране должны остаться чёткими.
   ['prince', 'comic1', 'comic2', 'comic3'].forEach((key) => makeCrisp(scene, key));
 }
+
+// Готовые PNG мышей крупнее запасных рисунков кодом: на большой гостиной мелких мышей не разглядеть.
+const PNG_SIZES = { mouse: [36, 36], candleMouse: [36, 36], king: [80, 80] };
 
 // Пиксель-арт: при масштабировании берём ближайший пиксель, а не размываем соседние («мыло»).
 function makeCrisp(scene, key) {
@@ -26,7 +29,8 @@ function makeCrisp(scene, key) {
 // Иначе рисуем спрайт кодом.
 function makeTexture(scene, key, width, height, draw) {
   if (scene.textures.exists(key)) {
-    fitToSize(scene, key, width, height);
+    const [pngWidth, pngHeight] = PNG_SIZES[key] || [width, height];
+    fitToSize(scene, key, pngWidth, pngHeight);
     return;
   }
 
