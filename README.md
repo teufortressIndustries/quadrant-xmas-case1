@@ -82,6 +82,17 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Ассет | Тип | Автор / Источник | Лицензия |
 |---|---|---|---|
 | Phaser 3.90 | Движок | phaser.io | MIT |
+| Щелкунчик (`assets/sprites/nutcracker.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), шапка и пуговицы изменены для образа Щелкунчика | CC0 1.0 |
+| Мышь (`assets/sprites/mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), выбран кадр, размер подогнан | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Мышь со свечой (`assets/sprites/candle-mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), кадр изменён, свеча добавлена командой | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Мышиный король (`assets/sprites/mouse-king.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), выбран кадр, размер подогнан | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Ёлка (`assets/sprites/christmas-tree.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), размер подогнан | CC0 1.0 |
+| Снеговик (`assets/sprites/snowman.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), размер подогнан | CC0 1.0 |
+| Снежная стена (`assets/sprites/snow-wall.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
+| Фон гостиной (`assets/sprites/living-room.png`) | Фон | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack) (паркет, ковёр, диван); террикон и композиция созданы командой | CC0 1.0 |
+| Комикс: полночь (`assets/sprites/comic-midnight.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); композиция команды | CC0 1.0 |
+| Комикс: мыши идут к ёлке (`assets/sprites/comic-mice-approach.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework) | CC0 1.0 + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Комикс: Щелкунчик оживает (`assets/sprites/comic-nutcracker-awakes.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework); композиция команды | CC0 1.0 + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ---
 

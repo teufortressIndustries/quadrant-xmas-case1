@@ -10,9 +10,17 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    // TODO(4): положить картинки в assets/sprites и загрузить их здесь, например:
-    // this.load.image('player', 'assets/sprites/nutcracker.png');
-    // Если картинка с таким ключом загружена, заглушка ниже не создаётся.
+    this.load.image('player', 'assets/sprites/nutcracker.png');
+    this.load.image('mouse', 'assets/sprites/mouse.png');
+    this.load.image('candleMouse', 'assets/sprites/candle-mouse.png');
+    this.load.image('king', 'assets/sprites/mouse-king.png');
+    this.load.image('wall', 'assets/sprites/snow-wall.png');
+    this.load.image('snowman', 'assets/sprites/snowman.png');
+    this.load.image('tree', 'assets/sprites/christmas-tree.png');
+    this.load.image('menuBg', 'assets/sprites/living-room.png');
+    this.load.image('comic1', 'assets/sprites/comic-midnight.png');
+    this.load.image('comic2', 'assets/sprites/comic-mice-approach.png');
+    this.load.image('comic3', 'assets/sprites/comic-nutcracker-awakes.png');
 
     // TODO(3): положить звуки в assets/audio и загрузить их здесь. Ключи, которые ждёт игра:
     // 'music', 'kick', 'build', 'hit', 'treeHit'.
