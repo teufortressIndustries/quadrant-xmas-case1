@@ -34,6 +34,11 @@ const TEXTS = {
     titleSmall: 'Щелкунчик',
     titleBig: 'Полночь у ёлки',
     pressEnter: 'Enter — начать',
+    statTime: 'Время',
+    statKills: 'Мышей сбито',
+    statStrikes: 'Страйков',
+    statBestCombo: 'Лучшая серия',
+    sec: 'с',
   },
   kk: {
     title: 'Щелкунчик: Шырша жанындағы түн',
@@ -67,6 +72,11 @@ const TEXTS = {
     titleSmall: 'Щелкунчик',
     titleBig: 'Шырша жанындағы түн',
     pressEnter: 'Enter — бастау',
+    statTime: 'Уақыт',
+    statKills: 'Құлатылған тышқан',
+    statStrikes: 'Страйк',
+    statBestCombo: 'Үздік серия',
+    sec: 'с',
   },
   en: {
     title: 'Nutcracker: Midnight by the Tree',
@@ -100,6 +110,11 @@ const TEXTS = {
     titleSmall: 'The Nutcracker',
     titleBig: 'Midnight by the Tree',
     pressEnter: 'Press Enter to start',
+    statTime: 'Time',
+    statKills: 'Mice hit',
+    statStrikes: 'Strikes',
+    statBestCombo: 'Best combo',
+    sec: 's',
   },
 };
 
