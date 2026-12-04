@@ -82,6 +82,8 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Ассет | Тип | Автор / Источник | Лицензия |
 |---|---|---|---|
 | Phaser 3.90 | Движок | phaser.io | MIT |
+| Шрифт PT Serif (`assets/fonts/PTSerif-*.ttf`) | Шрифт | ParaType, [Google Fonts](https://fonts.google.com/specimen/PT+Serif) | [SIL OFL 1.1](./assets/fonts/OFL-PTSerif.txt) |
+| Шрифт Yeseva One (`assets/fonts/YesevaOne-Regular.ttf`) | Шрифт | Jovanny Lemonad, [Google Fonts](https://fonts.google.com/specimen/Yeseva+One) | [SIL OFL 1.1](./assets/fonts/OFL-YesevaOne.txt) |
 | Щелкунчик (`assets/sprites/nutcracker.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), шапка и пуговицы изменены для образа Щелкунчика | CC0 1.0 |
 | Мышь (`assets/sprites/mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), выбран кадр, размер подогнан | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Мышь со свечой (`assets/sprites/candle-mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), кадр изменён, свеча добавлена командой | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

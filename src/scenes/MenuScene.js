@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { t, getLanguage, setLanguage } from '../i18n.js';
 import { addBackground, addFallingSnow, addMagicSparks } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
-import { loadFonts, TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
+import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { Sound } from '../systems/Sound.js';
 
 const LANGS = [
@@ -19,7 +19,6 @@ export class MenuScene extends Phaser.Scene {
   }
 
   preload() {
-    loadFonts(this);
     if (!this.textures.exists('menuBg')) this.load.image('menuBg', 'assets/ui/menu_bg.jpg');
   }
 

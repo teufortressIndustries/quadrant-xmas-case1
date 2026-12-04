@@ -48,8 +48,9 @@ export class MouseKing extends Mouse {
   // Король ударил ёлку и отскочил назад — его можно победить только комом.
   onReachTree(tree) {
     const away = new Phaser.Math.Vector2(this.x - tree.x, this.y - tree.y).normalize();
-    this.setPosition(tree.x + away.x * 130, tree.y + away.y * 130);
-    this.setVelocity(away.x * 200, away.y * 200);
+    const { bounceDistance, bounceSpeed } = this.stats;
+    this.setPosition(tree.x + away.x * bounceDistance, tree.y + away.y * bounceDistance);
+    this.setVelocity(away.x * bounceSpeed, away.y * bounceSpeed);
   }
 
   // Полоска из 7 делений и крупные короны с контуром, чтобы сразу видеть остаток здоровья.

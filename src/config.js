@@ -48,11 +48,19 @@ export const CONFIG = {
     meltRadius: 40,     // радиус, в котором свечка топит снег
     meltPerSecond: 1.5, // как быстро свечка топит стены и снеговиков
   },
+  // Поведение всех мышей: обход стен и отлёт после удара комом.
+  mouseMoves: {
+    avoidStrength: 1.35,  // насколько сильно мышь уводит вбок, упёршись в стену
+    avoidSeconds: 0.25,   // сколько держит обходное направление
+    knockbackDistance: 110,
+    knockbackMs: 280,
+  },
   fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3 },
   // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
   king: {
     speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300, wobble: 0.2,
     summonIntervalMs: 6000, summonCount: 2, summonOffset: 44,
+    bounceDistance: 130, bounceSpeed: 200, // отскок от ёлки после удара
   },
 
   effects: {

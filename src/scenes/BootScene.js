@@ -3,6 +3,7 @@
 // фигуры-заглушки, чтобы игра работала уже сейчас.
 
 import { drawSprites } from '../art/SpriteArt.js';
+import { loadFonts } from '../ui/Fonts.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -10,6 +11,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
+    loadFonts(this); // шрифты меню — один раз на всю игру
     this.load.image('player', 'assets/sprites/nutcracker.png');
     this.load.image('mouse', 'assets/sprites/mouse.png');
     this.load.image('candleMouse', 'assets/sprites/candle-mouse.png');
