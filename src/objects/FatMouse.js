@@ -1,0 +1,17 @@
+// Владелец: Участник 2. Мышь-толстяк: медленная, крепкая и быстро грызёт стены.
+import { CONFIG } from '../config.js';
+import { Mouse } from './Mouse.js';
+
+export class FatMouse extends Mouse {
+  constructor(scene, x, y) {
+    const hasTex = scene.textures.exists('fatMouse');
+    super(scene, x, y, hasTex ? 'fatMouse' : 'mouse', CONFIG.fatMouse);
+
+    // Мышь-толстяк крупнее обычной. Если своего спрайта нет — ещё и подкрашиваем обычную мышь.
+    this.setScale(1.4);
+    if (!hasTex) {
+      this.baseTint = 0xaf7ac5;
+      this.setTint(this.baseTint);
+    }
+  }
+}

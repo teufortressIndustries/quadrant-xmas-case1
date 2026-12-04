@@ -7,9 +7,22 @@ export class MouseKing extends Mouse {
   constructor(scene, x, y) {
     super(scene, x, y, 'king', CONFIG.king);
     this.crowns = CONFIG.king.crowns;
+    this.angry = false;
     this.summonCooldownMs = this.stats.summonIntervalMs;
     this.crownsGraphics = scene.add.graphics().setDepth(8); // над ночной темнотой (глубина 7)
     this.on('destroy', () => this.crownsGraphics.destroy());
+  }
+
+  get isAngry() {
+    return this.crowns <= this.stats.angryCrowns;
+  }
+
+  get moveSpeed() {
+    return this.angry ? this.stats.angrySpeed : this.stats.speed;
+  }
+
+  get summonIntervalMs() {
+    return this.angry ? this.stats.angrySummonIntervalMs : this.stats.summonIntervalMs;
   }
 
   update(target, snowField, dt) {
@@ -25,17 +38,28 @@ export class MouseKing extends Mouse {
     this.summonCooldownMs -= dt * 1000;
     if (this.summonCooldownMs > 0) return;
 
-    this.summonCooldownMs = this.stats.summonIntervalMs;
+    this.summonCooldownMs = this.summonIntervalMs;
     this.scene.events.emit('kingSummons', this.x, this.y);
+  }
+
+  // При остатке ≤ angryCrowns корон король краснеет, ускоряется и чаще зовёт помощников.
+  becomeAngry() {
+    this.angry = true;
+    this.baseTint = 0xff6b6b;
+    this.setTint(this.baseTint);
+    this.summonCooldownMs = Math.min(this.summonCooldownMs, this.stats.angrySummonIntervalMs);
   }
 
   hit(power, source = null) {
     if (this.dying) return false;
-
-    this.flash();
-    if (power < this.stats.toughness) return false;
+    if (power < this.stats.toughness) {
+      this.flash();
+      return false;
+    }
 
     this.crowns--;
+    if (!this.angry && this.isAngry) this.becomeAngry();
+    this.flash();
     this.scene.cameras.main.shake(200, 0.015);
     this.scene.events.emit('crownLost', this.x, this.y);
     if (this.crowns > 0) return false;

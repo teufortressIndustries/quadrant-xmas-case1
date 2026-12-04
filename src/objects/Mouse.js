@@ -21,6 +21,10 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     return this.displayWidth / 2;
   }
 
+  get moveSpeed() {
+    return this.stats.speed;
+  }
+
   // Плавно поворачивает к цели, огибая стены. На льду сцепления мало, и мышь проскальзывает мимо.
   update(target, snowField, dt) {
     if (this.dying) return;
@@ -29,9 +33,10 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     const grip = snowField.isIce(this.x, this.y) ? this.stats.iceGrip : this.stats.grip;
     const blend = 1 - Math.exp(-grip * dt);
     const velocity = this.body.velocity;
+    const speed = this.moveSpeed;
     this.setVelocity(
-      Phaser.Math.Linear(velocity.x, dir.x * this.stats.speed, blend),
-      Phaser.Math.Linear(velocity.y, dir.y * this.stats.speed, blend),
+      Phaser.Math.Linear(velocity.x, dir.x * speed, blend),
+      Phaser.Math.Linear(velocity.y, dir.y * speed, blend),
     );
   }
 
