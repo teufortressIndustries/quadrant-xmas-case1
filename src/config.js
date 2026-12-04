@@ -47,7 +47,12 @@ export const CONFIG = {
     meltRadius: 40,     // радиус, в котором свечка топит снег
     meltPerSecond: 1.5, // как быстро свечка топит стены и снеговиков
   },
-  king: { speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.5, crowns: 7, damage: 5, gnawPerSecond: 3, score: 300 },
+  king: { speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300 },
+
+  effects: {
+    strikeFreezeMs: 120, // короткая «стоп-кадр» пауза при «Страйке»
+    crownFreezeMs: 70,   // и при ударе по короне короля
+  },
 
   // candleChance — доля мышей со свечками в волне.
   waves: [

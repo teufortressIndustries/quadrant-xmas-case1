@@ -40,6 +40,7 @@
 | Передвижение (ком катится перед героем) | `WASD` / `Стрелки` |
 | Толкнуть ком в сторону курсора | левая кнопка мыши |
 | Поставить ком стеной / снеговиком | `E` |
+| Пауза / заново | `Esc` / `R` |
 
 ---
 
@@ -57,7 +58,7 @@ src/config.js          все числа баланса
 src/i18n.js            тексты на русском, казахском, английском
 src/scenes/            Boot (загрузка), Menu, Game (уровень), Result
 src/objects/           Player, SnowBall, SnowWall, Snowman, Mouse, CandleMouse, MouseKing
-src/systems/           SnowField (снежное поле), WaveManager (волны), Sound
+src/systems/           SnowField (снежное поле), WaveManager (волны), Sound, Effects (снег, пыль)
 src/ui/                Hud (надписи), Tutorial (обучение)
 ```
 

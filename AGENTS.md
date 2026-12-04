@@ -23,7 +23,7 @@
 
 | Участник | Файлы |
 |---|---|
-| 1 — механика снега, тимлид | `src/main.js`, `src/scenes/GameScene.js`, `src/systems/SnowField.js`, `src/objects/Player.js`, `src/objects/SnowBall.js`, `src/objects/SnowWall.js`, `src/objects/Snowman.js` |
+| 1 — механика снега, тимлид | `src/main.js`, `src/scenes/GameScene.js`, `src/systems/SnowField.js`, `src/systems/Effects.js`, `src/objects/Player.js`, `src/objects/SnowBall.js`, `src/objects/SnowWall.js`, `src/objects/Snowman.js` |
 | 2 — враги и уровень | `src/objects/Mouse.js`, `src/objects/CandleMouse.js`, `src/objects/MouseKing.js`, `src/systems/WaveManager.js` |
 | 3 — интерфейс, звук, языки | `src/scenes/MenuScene.js`, `src/scenes/ResultScene.js`, `src/scenes/IntroScene.js`, `src/ui/*`, `src/systems/Sound.js`, `src/i18n.js`, `assets/audio/*` |
 | 4 — арт, баланс | `src/scenes/BootScene.js`, `src/config.js`, `assets/sprites/*`, `README.md` |
@@ -32,10 +32,13 @@
 
 ## Договорённости между модулями (менять только через тимлида)
 
-- События сцены `Game`: `'waveStarted'` (номер волны), `'bossStarted'`, `'ballKicked'`, `'built'`, `'strike'`.
+- События сцены `Game`: `'waveStarted'` (номер волны), `'bossStarted'`, `'ballKicked'`, `'built'`, `'strike'`, `'crownLost'` (x, y).
   Новое событие — добавить в список `SCENE_EVENTS` в `GameScene.js` (через Участника 1), иначе оно сработает дважды после рестарта.
 - `GameScene`: поля `score`, `treeHp`, `player`, `carried` (ком у героя), `balls` (катящиеся комы), `mice`, `structures`, `snow`, `tree`, `waves`;
-  методы `finish(win)`, `addScore(points)`, `meltAround(x, y, radius, dt)`.
+  методы `finish(win)`, `addScore(points, x?, y?)` (с x, y — всплывает «+очки»), `meltAround(x, y, radius, dt)`,
+  `freeze(ms)` (стоп-кадр), `togglePause()`; поле `effects` (`puff(x, y, amount)`, `floatText(x, y, text)`).
+- Объект, который уничтожен (`destroy()`), больше нельзя трогать: у него нет `scene`. Списки объектов чистить
+  от неактивных **до** обхода (см. `GameScene.updateBalls`), иначе игра зависнет.
 - `Player`: `facing`, `isMoving()`, `frontPoint(distance)`.
 - `SnowBall`: `size`, `radius`, `rolling`, `kills`; `followPlayer`, `kick(x, y)`, `roll`.
 - `SnowField`: `take(x, y, amount)` → сколько снега взято; `melt(x, y, radius)`; `isIce(x, y)`.

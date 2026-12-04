@@ -21,6 +21,7 @@ const TEXTS = {
     best: 'Рекорд',
     again: 'Ещё раз',
     menu: 'В меню',
+    paused: 'Пауза\nEsc — продолжить, R — заново',
   },
   kk: {
     title: 'Щелкунчик: Шырша жанындағы түн',
@@ -41,6 +42,7 @@ const TEXTS = {
     best: 'Рекорд',
     again: 'Қайта ойнау',
     menu: 'Мәзірге',
+    paused: 'Үзіліс\nEsc — жалғастыру, R — қайта бастау',
   },
   en: {
     title: 'Nutcracker: Midnight by the Tree',
@@ -61,6 +63,7 @@ const TEXTS = {
     best: 'Best',
     again: 'Play again',
     menu: 'Menu',
+    paused: 'Paused\nEsc — resume, R — restart',
   },
 };
 
