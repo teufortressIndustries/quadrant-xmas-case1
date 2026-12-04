@@ -10,6 +10,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.stats = stats;
     this.dying = false;
     this.spawning = false;
+    this.fleeing = false;
     this.baseTint = null;
     this.baseScale = 1;
     this.stepTime = Math.random() * Math.PI * 2;
@@ -30,6 +31,10 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
   get stepSpeed() {
     return CONFIG.mouseAnim.stepSpeed;
+  }
+
+  get canFlee() {
+    return true;
   }
 
   setBaseScale(scale) {
@@ -63,7 +68,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     const grip = snowField.isIce(this.x, this.y) ? this.stats.iceGrip : this.stats.grip;
     const blend = 1 - Math.exp(-grip * dt);
     const velocity = this.body.velocity;
-    const speed = this.moveSpeed;
+    const speed = this.moveSpeed * (this.fleeing ? CONFIG.mouseMoves.fleeSpeedMult : 1);
     this.setVelocity(
       Phaser.Math.Linear(velocity.x, dir.x * speed, blend),
       Phaser.Math.Linear(velocity.y, dir.y * speed, blend),
@@ -94,6 +99,12 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     if (dist < 1) return new Phaser.Math.Vector2(0, 0);
 
     const dir = toTarget.scale(1 / dist);
+    const flee = this.fleeDirection();
+    this.fleeing = Boolean(flee);
+    if (flee) {
+      return dir.add(flee.scale(CONFIG.mouseMoves.fleeStrength)).normalize();
+    }
+
     this.updateWallAvoidance(target, dt);
     if (this.avoidTimer > 0) {
       return dir.add(this.avoidDir.clone().scale(CONFIG.mouseMoves.avoidStrength)).normalize();
@@ -105,6 +116,26 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     const wobble = Math.sin(this.wobbleTime * 3.5 + this.wobblePhase) * wobbleAmp;
     const perp = new Phaser.Math.Vector2(-dir.y, dir.x).scale(wobble);
     return dir.add(perp).normalize();
+  }
+
+  // Если Щелкунчик бежит с подросшим комом, мышь отходит в сторону — это делает полезнее броски и снеговиков.
+  fleeDirection() {
+    if (!this.canFlee) return null;
+    const { carried, player } = this.scene;
+    const { fleeBallSize, fleeRadius } = CONFIG.mouseMoves;
+    if (!carried?.active || !player?.isMoving() || carried.size < fleeBallSize) return null;
+
+    const away = new Phaser.Math.Vector2(this.x - carried.x, this.y - carried.y);
+    const dist = away.length();
+    if (dist < 1 || dist > fleeRadius) return null;
+
+    // Не убегаем за край комнаты, чтобы мышь не потерялась за экраном.
+    const pad = 28;
+    if (this.x < pad && away.x < 0) away.x = 0;
+    if (this.x > CONFIG.width - pad && away.x > 0) away.x = 0;
+    if (this.y < pad && away.y < 0) away.y = 0;
+    if (this.y > CONFIG.height - pad && away.y > 0) away.y = 0;
+    return away.lengthSq() > 0 ? away.normalize() : null;
   }
 
   // Держит обходное направление на короткое время, чтобы мышь огибала угол стены, а не застревала.

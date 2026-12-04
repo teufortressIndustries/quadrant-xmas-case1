@@ -29,6 +29,10 @@ export class MouseKing extends Mouse {
     return CONFIG.mouseAnim.stepSpeed * (this.angry ? CONFIG.mouseAnim.angryStepMult : 1);
   }
 
+  get canFlee() {
+    return false;
+  }
+
   // Король эффектно падает сверху с отскоком, тряской камеры и облаком снега.
   playSpawnAnim() {
     const { kingDropHeight, kingDropMs, kingLandShakeMs, kingLandShakeIntensity, kingLandPuff } = CONFIG.mouseAnim;
