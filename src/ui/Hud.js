@@ -34,7 +34,7 @@ export class Hud {
     scene.sound.mute = localStorage.getItem('muted') === '1';
     const label = scene.add.text(16, 40, '', {
       fontSize: '16px', color: '#f4c95d', stroke: '#000000', strokeThickness: 3, resolution: TEXT_RES,
-    }).setDepth(10).setInteractive({ useHandCursor: true });
+    }).setDepth(10);
 
     const refresh = () => {
       label.setText(scene.sound.mute ? '♪× M' : '♪ M');
@@ -47,7 +47,6 @@ export class Hud {
     };
 
     refresh();
-    label.on('pointerdown', toggle);
     scene.input.keyboard.on('keydown-M', toggle);
   }
 
