@@ -13,6 +13,13 @@ export function drawSprites(scene) {
   drawFireplace(scene);
   // Для быстрой мыши кодом ничего не рисуем (она перекрашивает обычную), но её PNG тоже подгоняем.
   if (scene.textures.exists('fastMouse')) fitToSize(scene, 'fastMouse', 24, 24);
+  // Кадры комикса и принц — тоже пиксель-арт: при увеличении на экране должны остаться чёткими.
+  ['prince', 'comic1', 'comic2', 'comic3'].forEach((key) => makeCrisp(scene, key));
+}
+
+// Пиксель-арт: при масштабировании берём ближайший пиксель, а не размываем соседние («мыло»).
+function makeCrisp(scene, key) {
+  if (scene.textures.exists(key)) scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
 // Если картинка с этим ключом уже загружена (PNG из assets/sprites) — берём её, но в игровом размере.
@@ -42,12 +49,13 @@ function fitToSize(scene, key, width, height) {
 
   const canvas = scene.textures.createCanvas(`${key}Fitted`, width, height);
   const ctx = canvas.getContext();
-  ctx.imageSmoothingEnabled = scale < 1; // пиксель-арт при увеличении остаётся чётким
+  ctx.imageSmoothingEnabled = false; // пиксель-арт: без размытия
   ctx.drawImage(source, box.x, box.y, box.width, box.height,
     (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
   canvas.refresh();
   scene.textures.remove(key);
   scene.textures.renameTexture(`${key}Fitted`, key);
+  makeCrisp(scene, key);
 }
 
 // Прямоугольник, в котором у картинки есть непрозрачные пиксели.

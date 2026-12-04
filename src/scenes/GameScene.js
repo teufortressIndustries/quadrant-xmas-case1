@@ -67,6 +67,11 @@ export class GameScene extends Phaser.Scene {
     // События сцены живут и после перезапуска уровня — снимаем подписки при выходе,
     // иначе при «Ещё раз» старые обработчики сработают второй раз.
     this.events.once('shutdown', () => SCENE_EVENTS.forEach((name) => this.events.off(name)));
+
+    // Пиксель-арт: когда игра растянута на большой экран, браузер не размывает картинку.
+    // Только на уровне — в меню фото и крупные надписи лучше смотрятся сглаженными.
+    this.game.canvas.style.imageRendering = 'pixelated';
+    this.events.once('shutdown', () => { this.game.canvas.style.imageRendering = ''; });
   }
 
   setupControls() {
