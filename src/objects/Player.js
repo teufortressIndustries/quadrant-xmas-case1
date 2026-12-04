@@ -12,12 +12,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.keys = scene.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
   }
 
-  update(dt, snowField) {
+  // stick — направление экранного джойстика (на телефоне); клавиатура важнее.
+  update(dt, snowField, stick) {
     const k = this.keys;
     const direction = new Phaser.Math.Vector2(
       (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown),
       (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown),
     ).normalize();
+    if (direction.lengthSq() === 0 && stick) direction.copy(stick);
     if (direction.lengthSq() > 0) this.facing.copy(direction);
 
     // Скорость меняется не мгновенно, а плавно. На льду — очень медленно, поэтому герой скользит.

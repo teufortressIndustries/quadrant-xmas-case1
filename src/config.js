@@ -47,7 +47,13 @@ export const CONFIG = {
     meltRadius: 40,     // радиус, в котором свечка топит снег
     meltPerSecond: 1.5, // как быстро свечка топит стены и снеговиков
   },
-  king: { speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300 },
+  // wobble — насколько мышь виляет по пути (0 — идёт прямо).
+  fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3 },
+  // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
+  king: {
+    speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300,
+    summonIntervalMs: 6000, summonCount: 2, summonOffset: 44,
+  },
 
   effects: {
     strikeFreezeMs: 120, // короткая «стоп-кадр» пауза при «Страйке»
@@ -67,7 +73,7 @@ export const CONFIG = {
   },
 
   // Камин в углу гостиной: светит и топит снег рядом с собой — там всегда лёд.
-  fireplace: { x: 860, y: 40, meltRadius: 60 },
+  fireplace: { x: 780, y: 40, meltRadius: 60 }, // не под кнопкой паузы на телефоне
 
   // candleChance — доля мышей со свечками в волне.
   waves: [

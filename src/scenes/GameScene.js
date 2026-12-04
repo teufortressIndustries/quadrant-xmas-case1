@@ -13,6 +13,7 @@ import { CandleMouse } from '../objects/CandleMouse.js';
 import { MouseKing } from '../objects/MouseKing.js';
 import { Hud } from '../ui/Hud.js';
 import { Tutorial } from '../ui/Tutorial.js';
+import { TouchControls } from '../ui/TouchControls.js';
 import { t } from '../i18n.js';
 
 const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost'];
@@ -70,8 +71,9 @@ export class GameScene extends Phaser.Scene {
 
   setupControls() {
     this.keys = this.input.keyboard.addKeys('E,ESC,R');
+    // На телефоне касание поля не толкает ком: для этого кнопка «Толкнуть» (иначе толкал бы и джойстик).
     this.input.on('pointerdown', (pointer) => {
-      if (this.paused) return;
+      if (this.paused || pointer.wasTouch) return;
       if (pointer.leftButtonDown()) this.kickBall(pointer.worldX, pointer.worldY);
     });
 
@@ -82,6 +84,12 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(20)
       .setVisible(false);
+
+    this.touch = new TouchControls(this, {
+      onKick: () => this.kickForward(),
+      onBuild: () => !this.paused && this.buildFromBall(),
+      onPause: () => this.togglePause(),
+    });
   }
 
   update(time, delta) {
@@ -101,7 +109,7 @@ export class GameScene extends Phaser.Scene {
     this.dt = delta / 1000;
     this.snow.melt(this.fireplace.x, this.fireplace.y, CONFIG.fireplace.meltRadius);
     this.snow.update(this.dt);
-    this.player.update(this.dt, this.snow);
+    this.player.update(this.dt, this.snow, this.touch.direction);
     this.updateBalls();
     this.mice.getChildren().slice().forEach((mouse) => mouse.update(this.tree, this.snow, this.dt));
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
@@ -167,6 +175,13 @@ export class GameScene extends Phaser.Scene {
     this.carried = null;
     this.sounds.play('kick');
     this.events.emit('ballKicked');
+  }
+
+  // Кнопка «Толкнуть» на телефоне: ком летит туда, куда смотрит Щелкунчик.
+  kickForward() {
+    if (this.paused) return;
+    const target = this.player.frontPoint(200);
+    this.kickBall(target.x, target.y);
   }
 
   // Ком становится стеной, а большой ком — снеговиком, который сам кидает снежки.
