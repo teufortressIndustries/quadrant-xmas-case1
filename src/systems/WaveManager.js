@@ -68,8 +68,8 @@ export class WaveManager {
     const roll = Math.random();
 
     if (roll < wave.fastChance) return new FastMouse(this.scene, 0, 0);
-    if (roll < wave.fastChance + wave.fatChance) return new FatMouse(this.scene, 0, 0);
-    if (roll < wave.fastChance + wave.fatChance + wave.candleChance) return new CandleMouse(this.scene, 0, 0);
+    if (roll < wave.fastChance + wave.candleChance) return new CandleMouse(this.scene, 0, 0);
+    if (roll < wave.fastChance + wave.candleChance + wave.fatChance) return new FatMouse(this.scene, 0, 0);
     return new Mouse(this.scene, 0, 0);
   }
 

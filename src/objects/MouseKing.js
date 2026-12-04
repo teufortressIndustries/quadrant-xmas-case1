@@ -45,9 +45,11 @@ export class MouseKing extends Mouse {
   // При остатке ≤ angryCrowns корон король краснеет, ускоряется и чаще зовёт помощников.
   becomeAngry() {
     this.angry = true;
-    this.baseTint = 0xff6b6b;
+    this.baseTint = 0xff6666;
     this.setTint(this.baseTint);
     this.summonCooldownMs = Math.min(this.summonCooldownMs, this.stats.angrySummonIntervalMs);
+    this.scene.cameras.main.shake(300, 0.01);
+    this.scene.events.emit('kingAngry');
   }
 
   hit(power, source = null) {

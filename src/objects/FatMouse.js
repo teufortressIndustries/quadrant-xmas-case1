@@ -10,7 +10,7 @@ export class FatMouse extends Mouse {
     // Мышь-толстяк крупнее обычной. Если своего спрайта нет — ещё и подкрашиваем обычную мышь.
     this.setScale(1.4);
     if (!hasTex) {
-      this.baseTint = 0xaf7ac5;
+      this.baseTint = 0xc39bd3;
       this.setTint(this.baseTint);
     }
   }
