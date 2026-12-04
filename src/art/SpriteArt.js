@@ -11,6 +11,8 @@ export function drawSprites(scene) {
   drawSnowman(scene);
   drawTree(scene);
   drawFireplace(scene);
+  // Для быстрой мыши кодом ничего не рисуем (она перекрашивает обычную), но её PNG тоже подгоняем.
+  if (scene.textures.exists('fastMouse')) fitToSize(scene, 'fastMouse', 24, 24);
 }
 
 // Если картинка с этим ключом уже загружена (PNG из assets/sprites) — берём её, но в игровом размере.
@@ -27,20 +29,46 @@ function makeTexture(scene, key, width, height, draw) {
   graphics.destroy();
 }
 
-// Приводит загруженную картинку к размеру width×height, сохраняя пропорции (по центру).
-// Размер важен: от него зависят попадания — например, радиус мыши равен половине её ширины.
+// Приводит загруженную картинку к размеру width×height: обрезает пустые прозрачные поля
+// и растягивает рисунок на весь размер, сохраняя пропорции (по центру).
+// Размер важен: от него зависят попадания — радиус мыши равен половине её ширины,
+// поэтому мелкая мышь в большом прозрачном квадрате выглядела бы меньше, чем бьётся.
 function fitToSize(scene, key, width, height) {
   const source = scene.textures.get(key).getSourceImage();
-  if (source.width === width && source.height === height) return;
+  const box = opaqueBounds(source);
+  const scale = Math.min(width / box.width, height / box.height);
+  const drawWidth = box.width * scale;
+  const drawHeight = box.height * scale;
 
-  const scale = Math.min(width / source.width, height / source.height);
-  const drawWidth = source.width * scale;
-  const drawHeight = source.height * scale;
   const canvas = scene.textures.createCanvas(`${key}Fitted`, width, height);
-  canvas.getContext().drawImage(source, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+  const ctx = canvas.getContext();
+  ctx.imageSmoothingEnabled = scale < 1; // пиксель-арт при увеличении остаётся чётким
+  ctx.drawImage(source, box.x, box.y, box.width, box.height,
+    (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
   canvas.refresh();
   scene.textures.remove(key);
   scene.textures.renameTexture(`${key}Fitted`, key);
+}
+
+// Прямоугольник, в котором у картинки есть непрозрачные пиксели.
+function opaqueBounds(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(image, 0, 0);
+  const alpha = ctx.getImageData(0, 0, image.width, image.height).data;
+
+  let left = image.width, top = image.height, right = -1, bottom = -1;
+  for (let i = 3; i < alpha.length; i += 4) {
+    if (alpha[i] === 0) continue;
+    const x = ((i - 3) / 4) % image.width;
+    const y = Math.floor((i - 3) / 4 / image.width);
+    left = Math.min(left, x); right = Math.max(right, x);
+    top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
+  if (right < 0) return { x: 0, y: 0, width: image.width, height: image.height };
+  return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
 function drawPlayer(scene) {
