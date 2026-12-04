@@ -1,7 +1,7 @@
-// Владелец: Участник 3. Стартовый экран: фото-фон с ёлкой, золотая типографика, кнопка игры, языки и звук.
+// Владелец: Участник 3. Стартовый экран: живая пиксель-арт диорама в гостиной, заголовок, кнопка игры, языки и звук.
 import { CONFIG } from '../config.js';
 import { t, getLanguage, setLanguage } from '../i18n.js';
-import { addBackground, addFallingSnow, addMagicSparks } from '../ui/Decor.js';
+import { addLivingRoomBg, addFallingSnow, addMagicSparks, setCrisp } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
 import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { Sound } from '../systems/Sound.js';
@@ -11,7 +11,6 @@ const LANGS = [
   { code: 'kk', label: 'ҚАЗ' },
   { code: 'en', label: 'ENG' },
 ];
-const RIGHT_X = 640;
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -19,29 +18,49 @@ export class MenuScene extends Phaser.Scene {
   }
 
   preload() {
-    if (!this.textures.exists('menuBg')) this.load.image('menuBg', 'assets/ui/menu_bg.jpg');
+    if (!this.textures.exists('livingRoomBg')) this.load.image('livingRoomBg', 'assets/sprites/living-room.png');
   }
 
   create() {
+    const cx = CONFIG.width / 2;
     this.sound.mute = localStorage.getItem('muted') === '1';
     this.leaving = false;
-    this.cameras.main.fadeIn(500, 0, 0, 0);
+    this.cameras.main.fadeIn(450, 0, 0, 0);
 
-    addBackground(this, 'menuBg', { animate: true, overlay: 'right' });
-    addMagicSparks(this);
+    addLivingRoomBg(this, { darkness: 0.56 });
+    this.createDiorama();
+    addMagicSparks(this, 85, 250);
     addFallingSnow(this);
 
-    this.createTitle(RIGHT_X);
-    makeButton(this, RIGHT_X, 365, t('play'), () => this.startGame());
-    this.createLanguageSwitch(RIGHT_X, 445);
-    this.createBestAndHint(RIGHT_X);
+    // Мягкий тёмный акцент по центру, чтобы заголовок и кнопки читались поверх ковра.
+    this.add.graphics().fillStyle(0x070a14, 0.44).fillRoundedRect(cx - 260, 74, 520, 445, 28);
+
+    this.createTitle(cx);
+    makeButton(this, cx, 345, t('play'), () => this.startGame());
+    this.createLanguageSwitch(cx, 424);
+    this.createBestAndHint(cx);
     this.createMuteButton();
 
     new Sound(this).music('music');
   }
 
-  createTitle(rx) {
-    this.add.text(rx, 118, t('titleSmall').toUpperCase(), {
+  createDiorama() {
+    this.add.circle(168, 425, 115, 0xffd36b, 0.22).setBlendMode(Phaser.BlendModes.ADD);
+    ['tree', 'player', 'snowball', 'snowman', 'candleMouse'].forEach((k) => setCrisp(this, k));
+
+    this.add.image(168, 425, 'tree').setScale(2.6);
+    const hero = this.add.image(256, 488, 'player').setScale(2.2);
+    this.tweens.add({ targets: hero, y: 484, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.image(294, 510, 'snowball').setScale(0.9);
+
+    const snowman = this.add.image(795, 455, 'snowman').setScale(2.1);
+    this.tweens.add({ targets: snowman, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1 });
+    this.add.image(735, 535, 'candleMouse').setScale(1.9).setFlipX(true);
+    this.add.circle(735, 528, 34, 0xff9933, 0.28).setBlendMode(Phaser.BlendModes.ADD);
+  }
+
+  createTitle(cx) {
+    this.add.text(cx, 104, t('titleSmall').toUpperCase(), {
       fontFamily: TEXT_FONT,
       fontSize: '20px',
       color: '#f4c95d',
@@ -50,18 +69,18 @@ export class MenuScene extends Phaser.Scene {
     }).setLetterSpacing(9).setOrigin(0.5);
 
     const g = this.add.graphics();
-    g.lineStyle(1.5, 0xf4c95d, 0.75).lineBetween(rx - 140, 146, rx - 20, 146).lineBetween(rx + 20, 146, rx + 140, 146);
-    g.fillStyle(0xf4c95d, 0.9).fillPoints([{ x: rx, y: 139 }, { x: rx + 7, y: 146 }, { x: rx, y: 153 }, { x: rx - 7, y: 146 }], true);
+    g.lineStyle(1.5, 0xf4c95d, 0.8).lineBetween(cx - 140, 132, cx - 20, 132).lineBetween(cx + 20, 132, cx + 140, 132);
+    g.fillStyle(0xf4c95d, 0.95).fillPoints([{ x: cx, y: 125 }, { x: cx + 7, y: 132 }, { x: cx, y: 139 }, { x: cx - 7, y: 132 }], true);
 
     const bigText = t('titleBig');
-    const title = this.add.text(rx, 232, bigText, {
+    const title = this.add.text(cx, 205, bigText, {
       fontFamily: TITLE_FONT,
-      fontSize: bigText.length > 16 ? '48px' : '58px',
+      fontSize: bigText.length > 16 ? '48px' : '60px',
       resolution: TEXT_RES,
       stroke: '#260b10',
-      strokeThickness: 4,
+      strokeThickness: 5,
       align: 'center',
-      wordWrap: { width: 500 },
+      wordWrap: { width: 560 },
       shadow: { offsetX: 0, offsetY: 6, color: '#000000', blur: 16, fill: true, stroke: true },
     }).setOrigin(0.5);
 
@@ -72,40 +91,44 @@ export class MenuScene extends Phaser.Scene {
     title.setFill(gradient);
   }
 
-  createLanguageSwitch(rx, y) {
+  createLanguageSwitch(cx, y) {
+    const pill = this.add.graphics();
+    pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(cx - 125, y - 19, 250, 38, 8);
+    pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(cx - 125, y - 19, 250, 38, 8);
+
     const active = getLanguage();
     LANGS.forEach((item, i) => {
-      const x = rx - 80 + i * 80;
+      const x = cx - 80 + i * 80;
       const isCurrent = item.code === active;
       const label = this.add.text(x, y, item.label, {
-        fontFamily: TEXT_FONT, fontSize: '21px', color: isCurrent ? '#f4c95d' : '#b8c4de', resolution: TEXT_RES,
+        fontFamily: TEXT_FONT, fontSize: '20px', color: isCurrent ? '#f4c95d' : '#c0cbe0', resolution: TEXT_RES,
       }).setOrigin(0.5);
 
       if (isCurrent) {
-        this.add.graphics().lineStyle(2, 0xf4c95d, 1).lineBetween(x - 16, y + 15, x + 16, y + 15);
+        this.add.graphics().lineStyle(2, 0xf4c95d, 1).lineBetween(x - 16, y + 13, x + 16, y + 13);
       } else {
         label.setInteractive({ useHandCursor: true });
         label.on('pointerover', () => label.setColor('#ffffff'));
-        label.on('pointerout', () => label.setColor('#b8c4de'));
+        label.on('pointerout', () => label.setColor('#c0cbe0'));
         label.on('pointerdown', () => { setLanguage(item.code); this.scene.restart(); });
       }
-      if (i < 2) this.add.text(x + 40, y, '·', { fontFamily: TEXT_FONT, fontSize: '21px', color: '#5c6890', resolution: TEXT_RES }).setOrigin(0.5);
+      if (i < 2) this.add.text(x + 40, y, '·', { fontFamily: TEXT_FONT, fontSize: '20px', color: '#5c6890', resolution: TEXT_RES }).setOrigin(0.5);
     });
   }
 
-  createBestAndHint(rx) {
+  createBestAndHint(cx) {
     const best = Number(localStorage.getItem('best') || 0);
     if (best > 0) {
-      const text = this.add.text(rx, 498, `${t('best')}: ${best}`, {
+      const text = this.add.text(cx, 480, `${t('best')}: ${best}`, {
         fontFamily: TEXT_FONT, fontSize: '18px', color: '#f4e6c8', resolution: TEXT_RES,
       }).setOrigin(0.5).setDepth(2);
       const pw = text.width + 32;
       const pill = this.add.graphics().setDepth(1);
-      pill.fillStyle(0x0a1024, 0.55).fillRoundedRect(rx - pw / 2, 498 - 16, pw, 32, 16);
-      pill.lineStyle(1, 0xf4c95d, 0.35).strokeRoundedRect(rx - pw / 2, 498 - 16, pw, 32, 16);
+      pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(cx - pw / 2, 464, pw, 32, 8);
+      pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(cx - pw / 2, 464, pw, 32, 8);
     }
 
-    const hint = this.add.text(rx, 588, t('pressEnter'), {
+    const hint = this.add.text(cx, 594, t('pressEnter'), {
       fontFamily: TEXT_FONT,
       fontSize: '16px',
       color: '#e8dec8',
@@ -118,7 +141,7 @@ export class MenuScene extends Phaser.Scene {
 
   createMuteButton() {
     const [x, y] = [CONFIG.width - 42, 38];
-    const bg = this.add.circle(x, y, 22, 0x0a1024, 0.6).setStrokeStyle(1.5, 0xf4c95d, 0.5).setInteractive({ useHandCursor: true });
+    const bg = this.add.circle(x, y, 22, 0x090d1e, 0.72).setStrokeStyle(1.5, 0xf4c95d, 0.55).setInteractive({ useHandCursor: true });
     const icon = this.add.text(x, y, '♪', { fontFamily: TEXT_FONT, fontSize: '22px', color: '#f4c95d', resolution: TEXT_RES }).setOrigin(0.5);
     const slash = this.add.graphics().lineStyle(2.5, 0xe74c3c, 1).lineBetween(x - 10, y + 10, x + 10, y - 10);
 
