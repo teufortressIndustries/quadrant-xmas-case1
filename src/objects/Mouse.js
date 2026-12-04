@@ -40,6 +40,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   // Выпрыгивает из нуля до своего размера, чтобы не возникать из воздуха.
   playSpawnAnim() {
     this.spawning = true;
+    this.angle = Phaser.Math.RadToDeg(Math.atan2(CONFIG.tree.y - this.y, CONFIG.tree.x - this.x)) - 90;
     this.setScale(0);
     this.scene.tweens.add({
       targets: this,
@@ -67,19 +68,23 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
       Phaser.Math.Linear(velocity.x, dir.x * speed, blend),
       Phaser.Math.Linear(velocity.y, dir.y * speed, blend),
     );
-    if (Math.abs(dir.x) > 0.05) this.setFlipX(dir.x < 0);
-    this.animateStep(dt);
+    this.animateStep(dt, dir);
   }
 
-  // Имитация бега: лёгкое сжатие, растяжение и покачивание в такт шагам.
-  animateStep(dt) {
+  // Поворачивает мышь носом по ходу движения (спрайт нарисован носом вниз) и добавляет покачивание шага.
+  animateStep(dt, dir) {
     if (this.spawning) return;
     const { stepSquash, stepTilt } = CONFIG.mouseAnim;
     this.stepTime += dt * this.stepSpeed;
     const wave = Math.sin(this.stepTime);
     const squash = wave * stepSquash;
     this.setScale(this.baseScale * (1 + squash), this.baseScale * (1 - squash));
-    this.angle = wave * stepTilt;
+
+    const v = this.body.velocity;
+    const vx = v.lengthSq() > 4 ? v.x : dir.x;
+    const vy = v.lengthSq() > 4 ? v.y : dir.y;
+    const facing = Phaser.Math.RadToDeg(Math.atan2(vy, vx)) - 90;
+    this.angle = facing + wave * stepTilt;
   }
 
   // Направляет к ёлке: при столкновении со стеной уводит вбок, на открытом месте слегка покачивает.
