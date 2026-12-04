@@ -85,7 +85,8 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     if (this.dying) return;
 
     const dir = this.steerDirection(target, dt);
-    const grip = snowField.isIce(this.x, this.y) ? this.stats.iceGrip : this.stats.grip;
+    const onIce = snowField.isIce(this.x, this.y);
+    const grip = onIce ? this.stats.iceGrip : this.stats.grip * (this.fleeing ? 1.8 : 1);
     const blend = 1 - Math.exp(-grip * dt);
     const velocity = this.body.velocity;
     const speed = this.moveSpeed * (this.fleeing ? CONFIG.mouseMoves.fleeSpeedMult : 1);
@@ -125,11 +126,11 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     if (dist < 1) return new Phaser.Math.Vector2(0, 0);
 
     const dir = toTarget.scale(1 / dist);
-    const flee = this.fleeDirection(dist);
-    this.fleeing = Boolean(flee);
-    if (flee) {
+    const flank = this.flankBallDirection(dir);
+    this.fleeing = Boolean(flank);
+    if (flank) {
       this.avoidSide = 0;
-      return dir.add(flee.scale(CONFIG.mouseMoves.fleeStrength)).normalize();
+      return flank;
     }
 
     const detour = this.findDetourDirection(dir, dist, dt);
@@ -221,31 +222,31 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     return this.scene.structures ? this.scene.structures.getChildren().filter((w) => w && w.active) : [];
   }
 
-  // Если Щелкунчик бежит прямо на мышь с подросшим комом, она уходит в сторону.
-  // Возле самой ёлки мыши не пугаются — чтобы нельзя было «кемпить» ёлку с комом.
-  fleeDirection(distToTree) {
+  // Оббегает ком в руках Щелкунчика по касательной к ёлке — даже если герой стоит на месте.
+  flankBallDirection(dir) {
     if (!this.canFlee) return null;
-    const { carried, player } = this.scene;
-    const { fleeBallSize, fleeRadius, fleeIgnoreNearTree } = CONFIG.mouseMoves;
-    if (distToTree < fleeIgnoreNearTree) return null;
-    if (!carried?.active || !player?.isMoving() || carried.size < fleeBallSize) return null;
+    const { carried } = this.scene;
+    const { fleeBallSize, fleeRadius, fleeStrength } = CONFIG.mouseMoves;
+    if (!carried?.active || carried.size < fleeBallSize) return null;
 
     const away = new Phaser.Math.Vector2(this.x - carried.x, this.y - carried.y);
     const dist = away.length();
     if (dist < 1 || dist > fleeRadius) return null;
 
-    // Реагируем только когда герой действительно бежит в сторону этой мыши.
-    const pv = player.body.velocity;
-    const approaching = (pv.x * away.x + pv.y * away.y) / (dist * player.body.speed);
-    if (approaching < 0.35) return null;
+    const awayNorm = away.scale(1 / dist);
+    const ballAhead = -(awayNorm.x * dir.x + awayNorm.y * dir.y);
+    if (ballAhead < -0.25 && dist > carried.radius + this.radius + 35) return null;
 
-    // Не убегаем за край комнаты, чтобы мышь не потерялась за экраном.
-    const pad = 28;
-    if (this.x < pad && away.x < 0) away.x = 0;
-    if (this.x > CONFIG.width - pad && away.x > 0) away.x = 0;
-    if (this.y < pad && away.y < 0) away.y = 0;
-    if (this.y > CONFIG.height - pad && away.y > 0) away.y = 0;
-    return away.lengthSq() > 0 ? away.normalize() : null;
+    // Выбираем сторону обхода, которая ведёт ближе к ёлке (по центру — личную сторону мыши).
+    const cross = -awayNorm.y * dir.x + awayNorm.x * dir.y;
+    const side = Math.abs(cross) > 0.15 ? Math.sign(cross) : this.strafeDir;
+    const tangent = new Phaser.Math.Vector2(-awayNorm.y * side, awayNorm.x * side);
+    const push = (1 - dist / fleeRadius) * fleeStrength;
+    // Если ком прямо по курсу — не тянем вперёд в него, а резко уходим в обход.
+    const forward = Math.max(0, 0.7 - Math.max(0, ballAhead) * 0.9);
+
+    const move = dir.clone().scale(forward).add(tangent.scale(1.6)).add(awayNorm.scale(push));
+    return move.lengthSq() > 0 ? move.normalize() : null;
   }
 
   // Удар силой `power` (размер кома). Возвращает true, если мышь побеждена.

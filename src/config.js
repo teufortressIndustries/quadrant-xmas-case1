@@ -11,7 +11,7 @@ export const CONFIG = {
 
   // Масштабы героя, снега и теней.
   room: {
-    treeScale: 1.6,
+    treeScale: 1,
     playerScale: 1.3,
     snowAlphaMax: 0.78,
     iceAlpha: 0.64,
@@ -74,11 +74,10 @@ export const CONFIG = {
     breakThroughSeconds: 1.4, // сколько секунд ломает стену вместо обхода
     knockbackDistance: 110,
     knockbackMs: 280,
-    fleeBallSize: 0.9,    // с какого размера кома в руках героя мыши разбегаются
-    fleeRadius: 185,      // на каком расстоянии от кома мышь пугается
-    fleeIgnoreNearTree: 150, // ближе этого радиуса к ёлке мыши не пугаются (нельзя кемпить ёлку)
-    fleeStrength: 2.2,    // насколько резко мышь уходит в сторону от кома
-    fleeSpeedMult: 1.35,  // лёгкое ускорение от испуга (всё равно медленнее героя и броска)
+    fleeBallSize: 0.65,   // с какого размера кома в руках героя мыши начинают его оббегать
+    fleeRadius: 210,      // на каком расстоянии мышь замечает ком и начинает обход
+    fleeStrength: 2.0,    // насколько широко мышь огибает ком вплотную
+    fleeSpeedMult: 1.65,  // рывок при обгоне кома (всё равно вдвое медленнее героя и в 5 раз медленнее броска)
   },
   // Анимация мышей: бег, появление, укус ёлки и выход короля.
   mouseAnim: {
@@ -106,6 +105,9 @@ export const CONFIG = {
     bounceDistance: 130, bounceSpeed: 200, // отскок от ёлки после удара
     angryCrowns: 3, angrySpeed: 40, angrySummonIntervalMs: 3500,
     smashPerSecond: 6, // доп. урон стенам, когда король идёт напролом сквозь баррикаду
+    slamIntervalMs: 5500, angrySlamIntervalMs: 3800, // интервал прыжковой атаки по площади
+    slamRadius: 155, slamDamage: 3.5,                // радиус волны и урон стенам/снеговикам (~2–3 удара)
+    slamJumpHeight: 62, slamJumpMs: 320, slamHangMs: 150, slamDropMs: 140,
   },
 
   effects: {

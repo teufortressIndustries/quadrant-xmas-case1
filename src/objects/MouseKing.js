@@ -8,7 +8,9 @@ export class MouseKing extends Mouse {
     super(scene, x, y, 'king', CONFIG.king);
     this.crowns = CONFIG.king.crowns;
     this.angry = false;
+    this.slamming = false;
     this.summonCooldownMs = this.stats.summonIntervalMs;
+    this.slamCooldownMs = this.stats.slamIntervalMs;
     this.crownsGraphics = scene.add.graphics().setDepth(8); // над ночной темнотой (глубина 7)
     this.on('destroy', () => this.crownsGraphics.destroy());
   }
@@ -59,7 +61,7 @@ export class MouseKing extends Mouse {
 
   update(target, snowField, dt) {
     if (this.dying) return;
-    if (this.spawning) {
+    if (this.spawning || this.slamming) {
       this.drawCrowns();
       return;
     }
@@ -68,6 +70,83 @@ export class MouseKing extends Mouse {
     this.smashBlockingWalls(dt);
     this.drawCrowns();
     this.updateSummon(dt);
+    this.updateSlam(dt);
+  }
+
+  // Прыжковая атака по площади: подпрыгивает, зависает на миг и с грохотом падает, вызывая волну.
+  updateSlam(dt) {
+    this.slamCooldownMs -= dt * 1000;
+    if (this.slamCooldownMs > 0) return;
+
+    this.slamCooldownMs = this.angry ? this.stats.angrySlamIntervalMs : this.stats.slamIntervalMs;
+    this.startSlam();
+  }
+
+  startSlam() {
+    const { slamJumpHeight, slamJumpMs, slamHangMs, slamDropMs } = this.stats;
+    const groundY = this.y;
+    this.slamming = true;
+    this.setVelocity(0, 0);
+
+    this.scene.tweens.add({
+      targets: this,
+      y: groundY - slamJumpHeight,
+      scaleX: this.baseScale * 0.9,
+      scaleY: this.baseScale * 1.15,
+      duration: slamJumpMs,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (!this.active || this.dying) return;
+        this.scene.time.delayedCall(slamHangMs, () => this.finishSlamDrop(groundY, slamDropMs));
+      },
+    });
+  }
+
+  finishSlamDrop(groundY, slamDropMs) {
+    if (!this.active || this.dying) return;
+    this.scene.tweens.add({
+      targets: this,
+      y: groundY,
+      scaleX: this.baseScale * 1.25,
+      scaleY: this.baseScale * 0.78,
+      duration: slamDropMs,
+      ease: 'Cubic.easeIn',
+      onComplete: () => {
+        if (!this.active || this.dying) return;
+        this.setScale(this.baseScale);
+        this.slamming = false;
+        this.lastPos.set(this.x, this.y);
+        this.slamImpact();
+      },
+    });
+  }
+
+  // Ударная волна при приземлении: тряска, кольцо волны, лёд вместо снега и урон постройкам.
+  slamImpact() {
+    const { slamRadius, slamDamage } = this.stats;
+    this.scene.cameras.main.shake(260, 0.014);
+    this.scene.effects.puff(this.x, this.y, 28);
+    this.scene.sounds?.play('treeHit');
+    this.scene.snow.melt(this.x, this.y, slamRadius);
+
+    const waveColor = this.angry ? 0xff6666 : 0xf4d03f;
+    const wave = this.scene.add.circle(this.x, this.y, 16).setStrokeStyle(4, waveColor, 0.9).setDepth(8);
+    this.scene.tweens.add({
+      targets: wave,
+      scale: slamRadius / 16,
+      alpha: 0,
+      duration: 320,
+      ease: 'Quad.easeOut',
+      onComplete: () => wave.destroy(),
+    });
+
+    for (const wall of this.activeWalls()) {
+      if (!wall.active) continue;
+      if (Phaser.Math.Distance.BetweenPoints(this, wall) <= slamRadius + wall.displayWidth / 2) {
+        wall.damage(slamDamage);
+        if (!wall.active) this.scene.effects.puff(wall.x, wall.y, 14);
+      }
+    }
   }
 
   // Если стенок слишком много и обойти нельзя — король таранит и ломает преграды перед собой.
@@ -101,6 +180,7 @@ export class MouseKing extends Mouse {
     this.baseTint = 0xff6666;
     this.setTint(this.baseTint);
     this.summonCooldownMs = Math.min(this.summonCooldownMs, this.stats.angrySummonIntervalMs);
+    this.slamCooldownMs = Math.min(this.slamCooldownMs, this.stats.angrySlamIntervalMs);
     this.scene.cameras.main.shake(300, 0.01);
     this.scene.events.emit('kingAngry');
   }
@@ -126,9 +206,15 @@ export class MouseKing extends Mouse {
 
   // Король ударил ёлку и отскочил назад — его можно победить только комом.
   onReachTree(tree) {
-    const away = new Phaser.Math.Vector2(this.x - tree.x, this.y - tree.y).normalize();
+    const away = new Phaser.Math.Vector2(this.x - tree.x, this.y - tree.y);
+    if (away.lengthSq() < 1) away.set(1, 0);
+    else away.normalize();
+
     const { bounceDistance, bounceSpeed } = this.stats;
-    this.body.reset(tree.x + away.x * bounceDistance, tree.y + away.y * bounceDistance);
+    // Учитываем реальный размер ёлки и короля, чтобы после отскока хитбоксы точно не пересекались.
+    const minSafe = Math.hypot(tree.displayWidth / 2, tree.displayHeight / 2) + this.radius + 30;
+    const dist = Math.max(bounceDistance, minSafe);
+    this.body.reset(tree.x + away.x * dist, tree.y + away.y * dist);
     this.setVelocity(away.x * bounceSpeed, away.y * bounceSpeed);
   }
 
