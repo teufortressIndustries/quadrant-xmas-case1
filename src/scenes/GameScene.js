@@ -228,6 +228,72 @@ export class GameScene extends Phaser.Scene {
     // Наоборот нельзя: у удалённого кома уже нет сцены, и roll() упадёт с ошибкой — игра зависнет.
     this.balls = this.balls.filter((ball) => ball.active);
     this.balls.forEach((ball) => ball.roll(this.dt, this.snow));
+    this.mergeBalls();
+    this.trimStoppedBalls();
+    this.collectStoppedBalls();
+  }
+
+  // Когда катящийся ком налетает на другой (или лежащий) — они слипаются в один больший ком.
+  mergeBalls() {
+    for (let i = 0; i < this.balls.length; i++) {
+      const a = this.balls[i];
+      if (!a.active) continue;
+      for (let j = i + 1; j < this.balls.length; j++) {
+        const b = this.balls[j];
+        if (!b.active || (!a.rolling && !b.rolling)) continue;
+        if (Phaser.Math.Distance.BetweenPoints(a, b) >= a.radius + b.radius) continue;
+
+        // Если один ком лежал — он принимает удар, увеличивается и срывается с места по инерции летящего.
+        const [winner, other] = a.stopped ? [a, b]
+          : b.stopped ? [b, a]
+          : a.velocity.lengthSq() >= b.velocity.lengthSq() ? [a, b] : [b, a];
+        const wasStopped = winner.stopped;
+        winner.stopped = false;
+        winner.rolling = true;
+        winner.setAlpha(1);
+        winner.kills += other.kills;
+        winner.absorb(other.size * CONFIG.kick.mergeShare);
+        winner.velocity.add(other.velocity.clone().scale(wasStopped ? 1 : 0.5));
+        if (winner.velocity.length() > CONFIG.kick.speed * 1.15) {
+          winner.velocity.setLength(CONFIG.kick.speed * 1.15);
+        }
+        this.effects.puff(winner.x, winner.y, 14);
+        this.sounds.play('build');
+        other.destroy();
+      }
+    }
+  }
+
+  // Если лежащих комов больше лимита — самые старые рассыпаются обратно в снег.
+  trimStoppedBalls() {
+    const stopped = this.balls.filter((ball) => ball.active && ball.stopped);
+    while (stopped.length > CONFIG.kick.maxStopped) {
+      const oldest = stopped.shift();
+      oldest.scatterSnow();
+      oldest.destroy();
+    }
+  }
+
+  // Если Щелкунчик набегает на остановившийся ком — подбирает долю его снега обратно.
+  collectStoppedBalls() {
+    const pickDist = this.player.displayWidth / 2;
+    this.balls.slice().forEach((ball) => {
+      if (!ball.active || !ball.stopped) return;
+      if (Phaser.Math.Distance.BetweenPoints(this.player, ball) >= pickDist + ball.radius) return;
+
+      this.effects.puff(ball.x, ball.y, 10);
+      this.sounds.play('build');
+      if (this.carried?.active) {
+        this.carried.absorb(ball.size * CONFIG.kick.pickupShare);
+        ball.destroy();
+      } else {
+        ball.stopped = false;
+        ball.orbitAngle = null;
+        ball.setAlpha(1);
+        this.carried = ball;
+        this.balls = this.balls.filter((b) => b !== ball);
+      }
+    });
   }
 
   // Новый маленький ком появляется перед Щелкунчиком не сразу, а через паузу.
@@ -235,8 +301,9 @@ export class GameScene extends Phaser.Scene {
     if (this.respawning) return;
     this.respawning = true;
     this.time.delayedCall(CONFIG.ball.respawnMs, () => {
-      this.carried = new SnowBall(this, this.player.x, this.player.y);
       this.respawning = false;
+      if (this.carried?.active) return; // герой уже успел подобрать лежащий ком
+      this.carried = new SnowBall(this, this.player.x, this.player.y);
     });
   }
 
@@ -272,7 +339,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   checkBallHits() {
-    const balls = [this.carried, ...this.balls].filter((ball) => ball && ball.active);
+    const balls = [this.carried, ...this.balls].filter((ball) => ball && ball.active && !ball.stopped);
     this.mice.getChildren().slice().forEach((mouse) => {
       balls.forEach((ball) => {
         if (!mouse.active || mouse.dying || !ball.active) return;
@@ -284,15 +351,16 @@ export class GameScene extends Phaser.Scene {
 
   // Ком достаточно большой — мышь побеждена, ком катится дальше. Иначе ком разбивается.
   onBallHitsMouse(ball, mouse) {
-    const defeated = mouse.hit(ball.size);
+    const defeated = mouse.hit(ball.hitPower);
     this.sounds.play('hit');
     if (!defeated) {
-      this.effects.puff(ball.x, ball.y, 14);
+      ball.scatterSnow();
       if (ball === this.carried) this.carried = null;
       ball.destroy();
       return;
     }
 
+    if (!ball.rolling) ball.shrink(CONFIG.ball.hitShrink);
     this.effects.puff(mouse.x, mouse.y, 10);
     this.registerKill(mouse.stats.score, mouse.x, mouse.y);
     ball.kills++;

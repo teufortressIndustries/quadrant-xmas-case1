@@ -28,6 +28,7 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.size = CONFIG.ball.minSize;
     this.velocity = new Phaser.Math.Vector2(0, 0);
     this.rolling = false; // false — ком у Щелкунчика, true — катится сам после удара
+    this.stopped = false; // true — остановился на полу, тает и ждёт, пока его подберут
     this.kills = 0;       // сколько мышей сбил одним ударом (для «Страйка»)
     this.trailElapsedMs = 0; // сколько прошло с последней точки следа
     this.sprayElapsedMs = 0; // сколько прошло с последних боковых брызг
@@ -36,6 +37,7 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.lastPulseSize = this.size;
     this.wallReached = this.size >= CONFIG.build.wallMinSize;
     this.snowmanReached = this.size >= CONFIG.build.snowmanMinSize;
+    this.orbitAngle = null; // текущий угол кома вокруг героя — сглаживаем при поворотах
     this.applySize();
   }
 
@@ -43,14 +45,50 @@ export class SnowBall extends Phaser.GameObjects.Image {
     return this.size * PIXELS_PER_SIZE;
   }
 
+  // Брошенный ком бьёт сильнее за счёт разгона — средний ком с броска пробивает толстяка и короля.
+  get hitPower() {
+    return this.rolling ? this.size * CONFIG.kick.powerMult : this.size;
+  }
+
+  // Ком в руках немного осыпается при давке мыши, а брошенный летит навылет.
+  shrink(amount) {
+    this.size = Math.max(CONFIG.ball.minSize, this.size - amount);
+    this.applySize();
+  }
+
+  // Присоединяет снег от подобранного на полу кома.
+  absorb(amount) {
+    this.size = Phaser.Math.Clamp(this.size + amount, CONFIG.ball.minSize, CONFIG.ball.maxSize);
+    this.applySize();
+    this.checkGrowPulse();
+    this.checkBuildThresholds();
+  }
+
+  // Рассыпает снег из кома обратно на пол, чтобы бросок не сжигал снег впустую.
+  scatterSnow() {
+    this.scene.snow.deposit(this.x, this.y, this.radius * CONFIG.kick.scatterRadiusMult);
+    this.scene.effects.puff(this.x, this.y, 12);
+  }
+
   applySize() {
     this.setScale((this.radius / TEXTURE_RADIUS) * this.pulseScale);
   }
 
-  // Ком у Щелкунчика: держится перед ним и растёт, пока герой идёт.
+  // Ком у Щелкунчика: плавно огибает героя по дуге при поворотах и растёт, пока герой идёт.
   followPlayer(player, dt, snowField) {
-    const point = player.frontPoint(player.displayHeight / 2 + this.radius);
-    this.moveTo(point.x, point.y);
+    const targetAngle = Math.atan2(player.facing.y, player.facing.x);
+    if (this.orbitAngle === null) {
+      this.orbitAngle = targetAngle;
+    } else {
+      const diff = Phaser.Math.Angle.Wrap(targetAngle - this.orbitAngle);
+      this.orbitAngle += diff * (1 - Math.exp(-CONFIG.ball.turnSpeed * dt));
+    }
+
+    const offset = player.displayHeight / 2 + this.radius;
+    this.moveTo(
+      player.x + Math.cos(this.orbitAngle) * offset,
+      player.y + Math.sin(this.orbitAngle) * offset,
+    );
     if (player.isMoving()) this.gather(dt, snowField);
   }
 
@@ -134,8 +172,19 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.velocity.set(targetX - this.x, targetY - this.y).normalize().scale(CONFIG.kick.speed);
   }
 
-  // Ком после удара катится сам и постепенно тормозит.
+  // Ком после удара катится сам и постепенно тормозит; остановившись — лежит и тает, пока его не подберут.
   roll(dt, snowField) {
+    if (this.stopped) {
+      this.size -= CONFIG.kick.stoppedMeltPerSecond * dt;
+      if (this.size < CONFIG.ball.minSize) {
+        this.scatterSnow();
+        this.destroy();
+        return;
+      }
+      this.applySize();
+      return;
+    }
+
     this.moveTo(this.x + this.velocity.x * dt, this.y + this.velocity.y * dt);
     this.trailElapsedMs += dt * 1000;
     if (this.trailElapsedMs >= CONFIG.trail.everyMs) {
@@ -150,7 +199,14 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.gather(dt, snowField);
 
     const outside = !Phaser.Geom.Rectangle.Contains(this.scene.cameras.main.worldView, this.x, this.y);
-    if (outside || this.velocity.length() < CONFIG.kick.stopSpeed) this.destroy();
+    if (outside) {
+      this.destroy();
+    } else if (this.velocity.length() < CONFIG.kick.stopSpeed) {
+      this.rolling = false;
+      this.stopped = true;
+      this.velocity.set(0, 0);
+      this.setAlpha(0.85);
+    }
   }
 
   // Пока ком летит быстро, по бокам от него изредка разлетаются снежные брызги.

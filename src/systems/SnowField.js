@@ -92,6 +92,27 @@ export class SnowField {
     }
   }
 
+  // Рассыпает снег в круге (когда брошенный ком останавливается или разбивается).
+  deposit(x, y, radius) {
+    const left = Math.max(0, Math.ceil((x - radius) / this.size - 0.5));
+    const right = Math.min(this.cols - 1, Math.floor((x + radius) / this.size - 0.5));
+    const top = Math.max(0, Math.ceil((y - radius) / this.size - 0.5));
+    const bottom = Math.min(this.rows - 1, Math.floor((y + radius) / this.size - 0.5));
+    const radiusSquared = radius * radius;
+
+    for (let row = top; row <= bottom; row++) {
+      const dy = (row + 0.5) * this.size - y;
+      for (let col = left; col <= right; col++) {
+        const dx = (col + 0.5) * this.size - x;
+        if (dx * dx + dy * dy > radiusSquared) continue;
+
+        const i = row * this.cols + col;
+        this.ice[i] = 0;
+        this.snow[i] = 1;
+      }
+    }
+  }
+
   update(dt) {
     const regen = CONFIG.snow.regenPerSecond * dt;
     for (let i = 0; i < this.snow.length; i++) {

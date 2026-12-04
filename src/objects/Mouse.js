@@ -226,8 +226,9 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   flankBallDirection(dir) {
     if (!this.canFlee) return null;
     const { carried } = this.scene;
-    const { fleeBallSize, fleeRadius, fleeStrength } = CONFIG.mouseMoves;
+    const { fleeBallSize, fleeRadius, fleeTreeZone, fleeStrength } = CONFIG.mouseMoves;
     if (!carried?.active || carried.size < fleeBallSize) return null;
+    if (Phaser.Math.Distance.Between(carried.x, carried.y, CONFIG.tree.x, CONFIG.tree.y) < fleeTreeZone) return null;
 
     const away = new Phaser.Math.Vector2(this.x - carried.x, this.y - carried.y);
     const dist = away.length();
