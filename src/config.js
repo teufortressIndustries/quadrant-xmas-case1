@@ -19,7 +19,7 @@ export const CONFIG = {
   },
 
   // grip — как быстро персонаж набирает нужную скорость. На льду он маленький: скольжение.
-  player: { speed: 190, grip: 12, iceGrip: 1.2, walkSpeed: 12, walkBob: 0.08, walkTilt: 7 },
+  player: { speed: 190, grip: 12, iceGrip: 1.2, walkFps: 8 },
 
   snow: {
     regenPerSecond: 0.05, // как быстро снег снова нападывает на голый пол
@@ -61,7 +61,7 @@ export const CONFIG = {
 
   // toughness — какой силы нужен удар (размер кома), чтобы победить мышь.
   // wobble — насколько мышь виляет по пути (0 — идёт прямо).
-  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10, wobble: 0.2 },
+  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10, wobble: 0.2, walkFps: 10 },
   candleMouse: {
     speed: 45, grip: 6, iceGrip: 0.8, toughness: 1.2, damage: 2, gnawPerSecond: 1, score: 25, wobble: 0.2,
     meltRadius: 40,     // радиус, в котором свечка топит снег

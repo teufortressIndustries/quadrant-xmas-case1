@@ -23,6 +23,17 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.stuckTimer = 0;
     this.breakThroughTimer = 0; // если застряла — идёт напролом и ломает стену
     this.lastPos = new Phaser.Math.Vector2(x, y);
+    // Новая мышь нарисована ушками вверх — не переворачиваем её на угол, а зеркалим по X.
+    this.isUpright = texture === 'mouse';
+    this.hasWalkAnim = this.isUpright && scene.textures.exists('mouseWalk');
+    if (this.hasWalkAnim && !scene.anims.exists('mouseWalk')) {
+      scene.anims.create({
+        key: 'mouseWalk',
+        frames: scene.anims.generateFrameNumbers('mouseWalk'),
+        frameRate: CONFIG.mouse.walkFps,
+        repeat: -1,
+      });
+    }
   }
 
   get radius() {
@@ -50,7 +61,11 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   playSpawnAnim() {
     this.spawning = true;
     this.lastPos.set(this.x, this.y);
-    this.angle = Phaser.Math.RadToDeg(Math.atan2(CONFIG.tree.y - this.y, CONFIG.tree.x - this.x)) - 90;
+    if (this.isUpright) {
+      this.setFlipX(CONFIG.tree.x < this.x);
+    } else {
+      this.angle = Phaser.Math.RadToDeg(Math.atan2(CONFIG.tree.y - this.y, CONFIG.tree.x - this.x)) - 90;
+    }
     this.setScale(0);
     this.scene.tweens.add({
       targets: this,
@@ -93,8 +108,14 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     const v = this.body.velocity;
     const vx = v.lengthSq() > 4 ? v.x : dir.x;
     const vy = v.lengthSq() > 4 ? v.y : dir.y;
-    const facing = Phaser.Math.RadToDeg(Math.atan2(vy, vx)) - 90;
-    this.angle = facing + wave * stepTilt;
+    if (this.isUpright) {
+      if (this.hasWalkAnim) this.play('mouseWalk', true);
+      if (Math.abs(vx) > 0.05) this.setFlipX(vx < 0);
+      this.angle = wave * stepTilt;
+    } else {
+      const facing = Phaser.Math.RadToDeg(Math.atan2(vy, vx)) - 90;
+      this.angle = facing + wave * stepTilt;
+    }
   }
 
   // Направляет к ёлке: заранее обходит стены по одной стороне; если прохода нет — идёт напролом.
@@ -246,6 +267,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.scene.tweens.killTweensOf(this);
     if (this.body) this.body.enable = false;
     this.setVelocity(0, 0);
+    if (this.hasWalkAnim) this.stop();
     this.shadow?.setVisible(false);
     this.scene.mice?.remove(this, false, false);
 
@@ -297,6 +319,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.scene.tweens.killTweensOf(this);
     if (this.body) this.body.enable = false;
     this.setVelocity(0, 0);
+    if (this.hasWalkAnim) this.stop();
     this.shadow?.setVisible(false);
     this.scene.mice?.remove(this, false, false);
 
