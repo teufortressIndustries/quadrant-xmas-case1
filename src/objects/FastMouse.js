@@ -7,11 +7,11 @@ export class FastMouse extends Mouse {
     const hasTex = scene.textures.exists('fastMouse');
     super(scene, x, y, hasTex ? 'fastMouse' : 'mouse', CONFIG.fastMouse);
 
-    // Пока в BootScene нет отдельного спрайта, уменьшаем и подкрашиваем обычную мышь.
+    // Быстрая мышь меньше обычной. Если своего спрайта нет — ещё и подкрашиваем обычную мышь.
+    this.setScale(0.75);
     if (!hasTex) {
       this.baseTint = 0xf5b041;
       this.setTint(this.baseTint);
-      this.setScale(0.75);
     }
   }
 }

@@ -23,7 +23,6 @@ export class BootScene extends Phaser.Scene {
     this.load.image('fireplace', 'assets/sprites/fireplace.png');
     this.load.image('light', 'assets/sprites/light.png');
     this.load.image('prince', 'assets/sprites/prince.png');
-    this.load.image('menuBg', 'assets/sprites/living-room.png');
     this.load.image('comic1', 'assets/sprites/comic-midnight.png');
     this.load.image('comic2', 'assets/sprites/comic-mice-approach.png');
     this.load.image('comic3', 'assets/sprites/comic-nutcracker-awakes.png');
