@@ -17,6 +17,6 @@ export class Sound {
   music(key) {
     if (!this.scene.cache.audio.exists(key)) return;
     if (this.scene.sound.get(key)?.isPlaying) return;
-    this.scene.sound.play(key, { loop: true, volume: 0.35 });
+    this.scene.sound.play(key, { loop: true, volume: 0.2 });
   }
 }
