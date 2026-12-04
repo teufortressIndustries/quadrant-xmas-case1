@@ -6,6 +6,8 @@ const AVOID_ANGLES = [0.55, 1.05, 1.55, 2.05]; // углы обхода стен
 export class Mouse extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, texture = 'mouse', stats = CONFIG.mouse) {
     super(scene, x, y, texture);
+    // Сохраняем ширину исходного кадра, чтобы при смене текстуры на анимацию шага радиус не плавал.
+    this.hitWidth = this.width;
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -23,9 +25,14 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.stuckTimer = 0;
     this.breakThroughTimer = 0; // если застряла — идёт напролом и ломает стену
     this.lastPos = new Phaser.Math.Vector2(x, y);
-    // Новая мышь нарисована ушками вверх — не переворачиваем её на угол, а зеркалим по X.
+    this.initWalkAnim(scene, texture, stats);
+  }
+
+  // Настраивает ориентацию спрайта и покадровую походку (для толстяка оставляем свой спрайт).
+  initWalkAnim(scene, texture, stats) {
+    // Обычная мышь нарисована ушками вверх — не переворачиваем её на угол, а зеркалим по X.
     this.isUpright = texture === 'mouse';
-    this.hasWalkAnim = this.isUpright && scene.textures.exists('mouseWalk');
+    this.hasWalkAnim = this.isUpright && stats !== CONFIG.fatMouse && scene.textures.exists('mouseWalk');
     if (this.hasWalkAnim && !scene.anims.exists('mouseWalk')) {
       scene.anims.create({
         key: 'mouseWalk',
@@ -37,7 +44,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   }
 
   get radius() {
-    return (this.width * this.baseScale) / 2;
+    return (this.hitWidth * this.baseScale) / 2;
   }
 
   get moveSpeed() {
@@ -50,6 +57,14 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
   get canFlee() {
     return true;
+  }
+
+  get playfieldMinY() {
+    return CONFIG.mouseMoves.spawnTopY ?? 90;
+  }
+
+  get playfieldPad() {
+    return Math.min(this.radius, 18);
   }
 
   setBaseScale(scale) {
@@ -86,7 +101,8 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
     const dir = this.steerDirection(target, dt);
     const onIce = snowField.isIce(this.x, this.y);
-    const grip = onIce ? this.stats.iceGrip : this.stats.grip * (this.fleeing ? 1.8 : 1);
+    const fleeGripMult = CONFIG.mouseMoves.fleeGripMult ?? 1.8;
+    const grip = onIce ? this.stats.iceGrip : this.stats.grip * (this.fleeing ? fleeGripMult : 1);
     const blend = 1 - Math.exp(-grip * dt);
     const velocity = this.body.velocity;
     const speed = this.moveSpeed * (this.fleeing ? CONFIG.mouseMoves.fleeSpeedMult : 1);
@@ -95,6 +111,26 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
       Phaser.Math.Linear(velocity.y, dir.y * speed, blend),
     );
     this.animateStep(dt, dir);
+    this.clampToPlayfield();
+  }
+
+  // Не даёт мышам (и скользящему на льду королю) выбегать на верхнюю стену и за края экрана.
+  clampToPlayfield() {
+    if (this.spawning || this.dying || !this.body?.enable) return;
+    const pad = this.playfieldPad;
+    const minX = pad;
+    const maxX = CONFIG.width - pad;
+    const minY = this.playfieldMinY;
+    const maxY = CONFIG.height - pad;
+    const nx = Phaser.Math.Clamp(this.x, minX, maxX);
+    const ny = Phaser.Math.Clamp(this.y, minY, maxY);
+    if (nx === this.x && ny === this.y) return;
+
+    let { x: vx, y: vy } = this.body.velocity;
+    if ((nx === minX && vx < 0) || (nx === maxX && vx > 0)) vx = 0;
+    if ((ny === minY && vy < 0) || (ny === maxY && vy > 0)) vy = 0;
+    this.body.reset(nx, ny);
+    this.setVelocity(vx, vy);
   }
 
   // Поворачивает мышь носом по ходу движения (спрайт нарисован носом вниз) и добавляет покачивание шага.
@@ -173,9 +209,10 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   // Выбирает ближайший свободный угол, придерживаясь уже выбранной стороны обхода.
   pickOpenAngle(dir, lookDist, walls) {
     const sides = this.avoidSide !== 0 ? [this.avoidSide, -this.avoidSide] : [this.strafeDir, -this.strafeDir];
+    const cand = dir.clone();
     for (const angle of AVOID_ANGLES) {
       for (const side of sides) {
-        const cand = dir.clone().rotate(angle * side);
+        cand.copy(dir).rotate(angle * side);
         if (this.isPathClear(cand, lookDist, walls)) {
           this.avoidSide = side;
           return cand;
@@ -188,8 +225,9 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   }
 
   isPathClear(dir, lookDist, walls) {
-    const pad = 6;
+    const pad = CONFIG.mouseMoves.wallPad ?? 6;
     for (const wall of walls) {
+      if (!wall || !wall.active) continue;
       const dx = wall.x - this.x;
       const dy = wall.y - this.y;
       const ahead = dx * dir.x + dy * dir.y;
@@ -203,8 +241,9 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
   // Если мышь почти не продвинулась за stuckSeconds — прекращаем обход и идём ломать стену.
   updateStuck(dt) {
+    const minMove = CONFIG.mouseMoves.stuckMinMove ?? 12;
     const moved = Phaser.Math.Distance.Between(this.x, this.y, this.lastPos.x, this.lastPos.y);
-    if (moved > 12) {
+    if (moved > minMove) {
       this.lastPos.set(this.x, this.y);
       this.stuckTimer = 0;
       return false;
@@ -219,7 +258,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   }
 
   activeWalls() {
-    return this.scene.structures ? this.scene.structures.getChildren().filter((w) => w && w.active) : [];
+    return this.scene.structures?.getChildren() ?? [];
   }
 
   // Оббегает ком в руках Щелкунчика по касательной к ёлке — даже если герой стоит на месте.

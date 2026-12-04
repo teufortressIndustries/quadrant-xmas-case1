@@ -12,7 +12,20 @@ export class MouseKing extends Mouse {
     this.summonCooldownMs = this.stats.summonIntervalMs;
     this.slamCooldownMs = this.stats.slamIntervalMs;
     this.crownsGraphics = scene.add.graphics().setDepth(8); // над ночной темнотой (глубина 7)
-    this.on('destroy', () => this.crownsGraphics.destroy());
+    this.on('destroy', () => {
+      if (this.crownsGraphics?.active) this.crownsGraphics.destroy();
+    });
+    this.renderCrowns();
+    this.updateCrownsPosition();
+  }
+
+  get playfieldMinY() {
+    // Оставляем запас сверху под короны и высокий спрайт босса, чтобы он не наползал на стену.
+    return (CONFIG.mouseMoves.spawnTopY ?? 90) + 24;
+  }
+
+  get playfieldPad() {
+    return Math.min(this.radius, 36);
   }
 
   get isAngry() {
@@ -41,8 +54,10 @@ export class MouseKing extends Mouse {
     const targetY = this.y;
     this.spawning = true;
     this.setVelocity(0, 0);
+    if (this.body) this.body.enable = false; // во время падения с высоты хитбокс отключён
     this.y = targetY - kingDropHeight;
-    this.drawCrowns();
+    this.angle = Phaser.Math.RadToDeg(Math.atan2(CONFIG.tree.y - targetY, CONFIG.tree.x - this.x)) - 90;
+    this.updateCrownsPosition();
 
     this.scene.tweens.add({
       targets: this,
@@ -50,9 +65,14 @@ export class MouseKing extends Mouse {
       duration: kingDropMs,
       ease: 'Bounce.easeOut',
       onComplete: () => {
-        if (!this.active) return;
+        if (!this.active || !this.scene || this.dying) return;
         this.spawning = false;
+        if (this.body) {
+          this.body.reset(this.x, targetY);
+          this.body.enable = true;
+        }
         this.lastPos.set(this.x, this.y);
+        this.updateCrownsPosition();
         this.scene.cameras.main.shake(kingLandShakeMs, kingLandShakeIntensity);
         this.scene.effects.puff(this.x, this.y, kingLandPuff);
       },
@@ -62,13 +82,13 @@ export class MouseKing extends Mouse {
   update(target, snowField, dt) {
     if (this.dying) return;
     if (this.spawning || this.slamming) {
-      this.drawCrowns();
+      this.updateCrownsPosition();
       return;
     }
 
     super.update(target, snowField, dt);
     this.smashBlockingWalls(dt);
-    this.drawCrowns();
+    this.updateCrownsPosition();
     this.updateSummon(dt);
     this.updateSlam(dt);
   }
@@ -87,6 +107,7 @@ export class MouseKing extends Mouse {
     const groundY = this.y;
     this.slamming = true;
     this.setVelocity(0, 0);
+    if (this.body) this.body.enable = false; // в прыжке король не должен задевать ёлку телом
 
     this.scene.tweens.add({
       targets: this,
@@ -96,14 +117,14 @@ export class MouseKing extends Mouse {
       duration: slamJumpMs,
       ease: 'Quad.easeOut',
       onComplete: () => {
-        if (!this.active || this.dying) return;
+        if (!this.active || !this.scene || this.dying) return;
         this.scene.time.delayedCall(slamHangMs, () => this.finishSlamDrop(groundY, slamDropMs));
       },
     });
   }
 
   finishSlamDrop(groundY, slamDropMs) {
-    if (!this.active || this.dying) return;
+    if (!this.active || !this.scene || this.dying) return;
     this.scene.tweens.add({
       targets: this,
       y: groundY,
@@ -112,9 +133,13 @@ export class MouseKing extends Mouse {
       duration: slamDropMs,
       ease: 'Cubic.easeIn',
       onComplete: () => {
-        if (!this.active || this.dying) return;
+        if (!this.active || !this.scene || this.dying) return;
         this.setScale(this.baseScale);
         this.slamming = false;
+        if (this.body) {
+          this.body.reset(this.x, groundY);
+          this.body.enable = true;
+        }
         this.lastPos.set(this.x, this.y);
         this.slamImpact();
       },
@@ -137,14 +162,17 @@ export class MouseKing extends Mouse {
       alpha: 0,
       duration: 320,
       ease: 'Quad.easeOut',
-      onComplete: () => wave.destroy(),
+      onComplete: () => {
+        if (wave.active) wave.destroy();
+      },
     });
 
-    for (const wall of this.activeWalls()) {
-      if (!wall.active) continue;
+    for (const wall of this.activeWalls().slice()) {
+      if (!wall || !wall.active) continue;
       if (Phaser.Math.Distance.BetweenPoints(this, wall) <= slamRadius + wall.displayWidth / 2) {
+        const { x, y } = wall;
         wall.damage(slamDamage);
-        if (!wall.active) this.scene.effects.puff(wall.x, wall.y, 14);
+        if (!wall.active) this.scene.effects.puff(x, y, 14);
       }
     }
   }
@@ -152,13 +180,15 @@ export class MouseKing extends Mouse {
   // Если стенок слишком много и обойти нельзя — король таранит и ломает преграды перед собой.
   smashBlockingWalls(dt) {
     if (this.breakThroughTimer <= 0) return;
-    const reach = this.radius + 26;
-    for (const wall of this.activeWalls()) {
-      if (!wall.active) continue;
+    const reachPad = CONFIG.king.smashReachPad ?? CONFIG.mouseMoves.kingSmashReach ?? 26;
+    const reach = this.radius + reachPad;
+    for (const wall of this.activeWalls().slice()) {
+      if (!wall || !wall.active) continue;
       if (Phaser.Math.Distance.BetweenPoints(this, wall) < reach + wall.displayWidth / 2) {
+        const { x, y } = wall;
         wall.damage(this.stats.smashPerSecond * dt);
         if (!wall.active) {
-          this.scene.effects.puff(wall.x, wall.y, 16);
+          this.scene.effects.puff(x, y, 16);
           this.scene.cameras.main.shake(120, 0.008);
         }
       }
@@ -193,6 +223,7 @@ export class MouseKing extends Mouse {
     }
 
     this.crowns--;
+    this.renderCrowns();
     if (!this.angry && this.isAngry) this.becomeAngry();
     this.flash();
     this.scene.cameras.main.shake(200, 0.015);
@@ -200,12 +231,23 @@ export class MouseKing extends Mouse {
     if (this.crowns > 0) return false;
 
     this.crownsGraphics.clear();
+    this.routMinions();
     this.knockBack(source);
     return true;
   }
 
+  // После гибели короля оставшиеся мыши разбегаются, чтобы не кусали ёлку после победы.
+  routMinions() {
+    for (const mouse of this.scene.mice?.getChildren().slice() ?? []) {
+      if (mouse && mouse !== this && mouse.active && !mouse.dying) {
+        mouse.knockBack(this);
+      }
+    }
+  }
+
   // Король ударил ёлку и отскочил назад — его можно победить только комом.
   onReachTree(tree) {
+    if (this.dying || !this.body) return;
     const away = new Phaser.Math.Vector2(this.x - tree.x, this.y - tree.y);
     if (away.lengthSq() < 1) away.set(1, 0);
     else away.normalize();
@@ -214,31 +256,40 @@ export class MouseKing extends Mouse {
     // Учитываем реальный размер ёлки и короля, чтобы после отскока хитбоксы точно не пересекались.
     const minSafe = Math.hypot(tree.displayWidth / 2, tree.displayHeight / 2) + this.radius + 30;
     const dist = Math.max(bounceDistance, minSafe);
-    this.body.reset(tree.x + away.x * dist, tree.y + away.y * dist);
+    const pad = this.playfieldPad;
+    const tx = Phaser.Math.Clamp(tree.x + away.x * dist, pad, CONFIG.width - pad);
+    const ty = Phaser.Math.Clamp(tree.y + away.y * dist, this.playfieldMinY, CONFIG.height - pad);
+    this.body.reset(tx, ty);
     this.setVelocity(away.x * bounceSpeed, away.y * bounceSpeed);
   }
 
-  // Полоска из 7 делений и крупные короны с контуром, чтобы сразу видеть остаток здоровья.
-  drawCrowns() {
+  // Перерисовываем полоску и короны только при старте и потере короны, а не каждый кадр.
+  renderCrowns() {
     const g = this.crownsGraphics;
     const total = CONFIG.king.crowns;
     const step = 14;
     const segW = 11;
-    const centerX = Phaser.Math.Clamp(this.x, 54, CONFIG.width - 54);
-    const baseY = Math.max(32, this.y - 42);
-    const startX = centerX - (total - 1) * (step / 2);
+    const startX = -((total - 1) * (step / 2));
 
     g.clear();
     g.fillStyle(0x1b2631, 0.8);
-    g.fillRoundedRect(startX - segW / 2 - 3, baseY - 5, (total - 1) * step + segW + 6, 11, 3);
+    g.fillRoundedRect(startX - segW / 2 - 3, -5, (total - 1) * step + segW + 6, 11, 3);
 
     for (let i = 0; i < total; i++) {
       const slotX = startX + i * step;
       const alive = i < this.crowns;
       g.fillStyle(alive ? 0xe74c3c : 0x4d5656, 1);
-      g.fillRect(slotX - segW / 2, baseY - 3, segW, 7);
-      this.drawCrown(g, slotX, baseY - 8, alive);
+      g.fillRect(slotX - segW / 2, -3, segW, 7);
+      this.drawCrown(g, slotX, -8, alive);
     }
+  }
+
+  // Прячем полоску, пока король падает сверху, чтобы она не зависала поверх HUD.
+  updateCrownsPosition() {
+    const centerX = Phaser.Math.Clamp(this.x, 54, CONFIG.width - 54);
+    const baseY = Math.max(32, this.y - 42);
+    this.crownsGraphics.setPosition(centerX, baseY);
+    this.crownsGraphics.setVisible(this.y >= (CONFIG.mouseMoves.spawnTopY ?? 90) - 20);
   }
 
   drawCrown(g, cx, bottomY, alive) {
