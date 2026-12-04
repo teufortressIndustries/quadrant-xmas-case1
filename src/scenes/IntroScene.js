@@ -2,7 +2,8 @@
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { addBackground } from '../ui/Decor.js';
-import { makeButton } from './MenuScene.js';
+import { makeButton } from '../ui/Button.js';
+import { TEXT_FONT } from '../ui/Fonts.js';
 
 // Если Участник 4 ещё не нарисовал кадр — показываем заглушку из готовых спрайтов.
 const FRAMES = [
@@ -18,12 +19,14 @@ export class IntroScene extends Phaser.Scene {
 
   create() {
     const cx = CONFIG.width / 2;
+    this.cameras.main.fadeIn(400, 0, 0, 0);
     this.index = 0;
     this.starting = false;
 
     addBackground(this, 'menuBg');
     this.picture = this.add.image(cx, 260, FRAMES[0].placeholder);
     this.caption = this.add.text(cx, 500, '', {
+      fontFamily: TEXT_FONT,
       fontSize: '26px',
       color: '#ffffff',
       stroke: '#000000',
@@ -32,7 +35,7 @@ export class IntroScene extends Phaser.Scene {
       wordWrap: { width: CONFIG.width - 120 },
     }).setOrigin(0.5);
 
-    this.add.text(cx, 590, t('tapToContinue'), { fontSize: '18px', color: '#d5dbdb' }).setOrigin(0.5);
+    this.add.text(cx, 590, t('tapToContinue'), { fontFamily: TEXT_FONT, fontSize: '18px', color: '#2c3e6b' }).setOrigin(0.5);
 
     // Зона создаётся до кнопки, чтобы кнопка «Пропустить» была сверху и не листала кадр.
     this.add.zone(0, 0, CONFIG.width, CONFIG.height).setOrigin(0).setInteractive()
