@@ -31,6 +31,9 @@ const TEXTS = {
     princeStory: 'Чары рассеялись: Щелкунчик снова стал прекрасным принцем и пригласил Мари в Кукольное королевство.',
     kick: 'Толкнуть',
     build: 'Построить',
+    titleSmall: 'Щелкунчик',
+    titleBig: 'Полночь у ёлки',
+    pressEnter: 'Enter — начать',
   },
   kk: {
     title: 'Щелкунчик: Шырша жанындағы түн',
@@ -61,6 +64,9 @@ const TEXTS = {
     princeStory: 'Сиқыр сейілді: Щелкунчик қайтадан сұлу ханзадаға айналып, Мариді Қуыршақтар патшалығына шақырды.',
     kick: 'Итеру',
     build: 'Салу',
+    titleSmall: 'Щелкунчик',
+    titleBig: 'Шырша жанындағы түн',
+    pressEnter: 'Enter — бастау',
   },
   en: {
     title: 'Nutcracker: Midnight by the Tree',
@@ -91,6 +97,9 @@ const TEXTS = {
     princeStory: 'The spell is broken: the Nutcracker became a handsome prince again and invited Marie to the Kingdom of Dolls.',
     kick: 'Kick',
     build: 'Build',
+    titleSmall: 'The Nutcracker',
+    titleBig: 'Midnight by the Tree',
+    pressEnter: 'Press Enter to start',
   },
 };
 
@@ -104,5 +113,14 @@ export function t(key) {
 export function nextLanguage() {
   const index = LANGUAGES.indexOf(current);
   current = LANGUAGES[(index + 1) % LANGUAGES.length];
+  localStorage.setItem('lang', current);
+}
+
+export function getLanguage() {
+  return current;
+}
+
+export function setLanguage(lang) {
+  current = lang;
   localStorage.setItem('lang', current);
 }
