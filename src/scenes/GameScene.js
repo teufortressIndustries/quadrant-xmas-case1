@@ -18,7 +18,10 @@ import { Tutorial } from '../ui/Tutorial.js';
 import { TouchControls } from '../ui/TouchControls.js';
 import { t } from '../i18n.js';
 
-const SCENE_EVENTS = ['waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost', 'kingAngry'];
+const SCENE_EVENTS = [
+  'waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost', 'kingAngry', 'kingSummons',
+];
+const COMBAT_SOUNDS = ['kick', 'build', 'hit', 'treeHit'];
 const LIGHT_COLORS = { tree: 0xffd27f, fireplace: 0xff8c3a, candle: 0xffa040, king: 0xff3b3b };
 const SCENE_DECOR = {
   shadowWidth: 34,
@@ -40,6 +43,7 @@ export class GameScene extends Phaser.Scene {
     this.score = 0;
     this.combo = 0;
     this.lastKillAt = -Infinity;
+    this.playedMs = 0;
     this.finished = false;
     this.paused = false;
     this.frozenMs = 0; // «стоп-кадр» после сильного удара
@@ -48,6 +52,36 @@ export class GameScene extends Phaser.Scene {
     this.time.paused = false;
     this.sound.resumeAll();
 
+    this.createPlayfield();
+    this.waves = new WaveManager(this, this.mice);
+    this.sounds = new Sound(this);
+    this.effects = new Effects(this);
+    this.lighting = new Lighting(this);
+    this.ambience = new Ambience(this); // огоньки на ёлке, звезда, блёстки
+    this.addVignette();
+    this.hud = new Hud(this);
+    this.tutorial = new Tutorial(this, () => this.waves.start());
+
+    this.setupControls();
+    this.setupCollisions();
+    this.events.on('crownLost', (x, y) => {
+      this.effects.puff(x, y, 24);
+      this.freeze(CONFIG.effects.crownFreezeMs);
+    });
+    this.sounds.music('music');
+
+    // При рестарте из паузы старые звуки боя не должны возобновиться вместе с музыкой.
+    this.events.once('shutdown', () => {
+      SCENE_EVENTS.forEach((name) => this.events.off(name));
+      COMBAT_SOUNDS.forEach((key) => this.sound.removeByKey(key));
+      this.game.canvas.style.imageRendering = '';
+    });
+
+    // Пиксель-арт: когда игра растянута на большой экран, браузер не размывает картинку.
+    this.game.canvas.style.imageRendering = 'pixelated';
+  }
+
+  createPlayfield() {
     this.room = new Room(this);
     this.snow = new SnowField(this);
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
@@ -66,42 +100,20 @@ export class GameScene extends Phaser.Scene {
     this.respawning = false;
     this.mice = this.physics.add.group();
     this.structures = this.physics.add.staticGroup(); // стены и снеговики
+  }
 
-    this.waves = new WaveManager(this, this.mice);
-    this.sounds = new Sound(this);
-    this.effects = new Effects(this);
-    this.lighting = new Lighting(this);
-    this.ambience = new Ambience(this); // огоньки на ёлке, звезда, блёстки
-    this.addVignette();
-    this.hud = new Hud(this);
-    this.tutorial = new Tutorial(this, () => this.waves.start());
-
-    this.setupControls();
+  setupCollisions() {
     this.physics.add.overlap(this.tree, this.mice, (tree, mouse) => this.onMouseReachTree(mouse));
     this.physics.add.collider(this.mice, this.structures, (mouse, wall) => {
       wall.damage(mouse.stats.gnawPerSecond * this.dt);
     });
-    this.events.on('crownLost', (x, y) => {
-      this.effects.puff(x, y, 24);
-      this.freeze(CONFIG.effects.crownFreezeMs);
-    });
-    this.sounds.music('music');
-
-    // События сцены живут и после перезапуска уровня — снимаем подписки при выходе,
-    // иначе при «Ещё раз» старые обработчики сработают второй раз.
-    this.events.once('shutdown', () => SCENE_EVENTS.forEach((name) => this.events.off(name)));
-
-    // Пиксель-арт: когда игра растянута на большой экран, браузер не размывает картинку.
-    // Только на уровне — в меню фото и крупные надписи лучше смотрятся сглаженными.
-    this.game.canvas.style.imageRendering = 'pixelated';
-    this.events.once('shutdown', () => { this.game.canvas.style.imageRendering = ''; });
   }
 
   setupControls() {
     this.keys = this.input.keyboard.addKeys('E,ESC,R');
     // На телефоне касание поля не толкает ком: для этого кнопка «Толкнуть» (иначе толкал бы и джойстик).
     this.input.on('pointerdown', (pointer) => {
-      if (this.paused || pointer.wasTouch) return;
+      if (pointer.wasTouch) return;
       if (pointer.leftButtonDown()) this.kickBall(pointer.worldX, pointer.worldY);
     });
 
@@ -115,7 +127,7 @@ export class GameScene extends Phaser.Scene {
 
     this.touch = new TouchControls(this, {
       onKick: () => this.kickForward(),
-      onBuild: () => !this.paused && this.buildFromBall(),
+      onBuild: () => this.buildFromBall(),
       onPause: () => this.togglePause(),
     });
   }
@@ -126,7 +138,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this.togglePause();
+    const wantsBuild = Phaser.Input.Keyboard.JustDown(this.keys.E);
     if (this.paused) return;
+    this.playedMs += delta;
 
     if (this.frozenMs > 0) {
       this.frozenMs -= delta;
@@ -135,7 +149,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.dt = delta / 1000;
-    this.snow.melt(this.fireplace.x, this.fireplace.y, CONFIG.fireplace.meltRadius);
+    this.snow.melt(this.fireplace.x, this.fireplace.y, CONFIG.fireplace.meltRadius, true);
     this.snow.update(this.dt);
     this.player.update(this.dt, this.snow, this.touch.direction);
     this.updatePlayerShadow();
@@ -149,7 +163,7 @@ export class GameScene extends Phaser.Scene {
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
     this.checkBallHits();
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) this.buildFromBall();
+    if (wantsBuild) this.buildFromBall();
 
     this.waves.update();
     this.tutorial.update(this);
@@ -226,7 +240,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   kickBall(targetX, targetY) {
-    if (!this.carried) return;
+    if (this.paused || this.frozenMs > 0 || !this.carried?.active) return;
 
     this.carried.kick(targetX, targetY);
     this.balls.push(this.carried);
@@ -237,15 +251,15 @@ export class GameScene extends Phaser.Scene {
 
   // Кнопка «Толкнуть» на телефоне: ком летит туда, куда смотрит Щелкунчик.
   kickForward() {
-    if (this.paused) return;
     const target = this.player.frontPoint(200);
     this.kickBall(target.x, target.y);
   }
 
   // Ком становится стеной, а большой ком — снеговиком, который сам кидает снежки.
   buildFromBall() {
+    if (this.paused || this.frozenMs > 0) return;
     const ball = this.carried;
-    if (!ball || ball.size < CONFIG.build.wallMinSize) return;
+    if (!ball?.active || ball.size < CONFIG.build.wallMinSize) return;
 
     const Building = ball.size >= CONFIG.build.snowmanMinSize ? Snowman : SnowWall;
     this.structures.add(new Building(this, ball.x, ball.y, ball.size));
@@ -260,7 +274,7 @@ export class GameScene extends Phaser.Scene {
     const balls = [this.carried, ...this.balls].filter((ball) => ball && ball.active);
     this.mice.getChildren().slice().forEach((mouse) => {
       balls.forEach((ball) => {
-        if (!mouse.active || !ball.active) return;
+        if (!mouse.active || mouse.dying || !ball.active) return;
         const touching = Phaser.Math.Distance.BetweenPoints(ball, mouse) < ball.radius + mouse.radius;
         if (touching) this.onBallHitsMouse(ball, mouse);
       });
@@ -273,6 +287,7 @@ export class GameScene extends Phaser.Scene {
     this.sounds.play('hit');
     if (!defeated) {
       this.effects.puff(ball.x, ball.y, 14);
+      if (ball === this.carried) this.carried = null;
       ball.destroy();
       return;
     }
@@ -283,7 +298,7 @@ export class GameScene extends Phaser.Scene {
     const strike = ball.rolling && ball.kills === CONFIG.kick.strikeCount;
     if (strike) {
       this.addScore(CONFIG.kick.strikeBonus);
-      this.cameras.main.shake(200, 0.012);
+      this.cameras.main.shake(CONFIG.effects.strikeShakeMs, CONFIG.effects.strikeShakeIntensity, true);
       this.freeze(CONFIG.effects.strikeFreezeMs);
       this.events.emit('strike');
     } else {
@@ -294,7 +309,7 @@ export class GameScene extends Phaser.Scene {
 
   // Комбо: мыши, сбитые одна за другой быстрее windowMs, дают всё больше очков (x2, x3, x4).
   registerKill(points, x, y) {
-    const now = this.time.now;
+    const now = this.playedMs;
     this.combo = now - this.lastKillAt <= CONFIG.combo.windowMs ? this.combo + 1 : 1;
     this.lastKillAt = now;
 
@@ -331,7 +346,7 @@ export class GameScene extends Phaser.Scene {
 
   // Короткий стоп-кадр: физика замирает на `ms` миллисекунд — удар ощущается сильнее.
   freeze(ms) {
-    this.frozenMs = ms;
+    this.frozenMs = Math.max(this.frozenMs, ms);
     this.physics.pause();
   }
 
