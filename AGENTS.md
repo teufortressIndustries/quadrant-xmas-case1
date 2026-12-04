@@ -26,7 +26,7 @@
 | 1 — механика снега, тимлид | `src/main.js`, `src/scenes/GameScene.js`, `src/systems/SnowField.js`, `src/systems/Effects.js`, `src/systems/Lighting.js`, `src/objects/Player.js`, `src/objects/SnowBall.js`, `src/objects/SnowWall.js`, `src/objects/Snowman.js` |
 | 2 — враги и уровень | `src/objects/Mouse.js`, `src/objects/CandleMouse.js`, `src/objects/MouseKing.js`, `src/systems/WaveManager.js` |
 | 3 — интерфейс, звук, языки | `src/scenes/MenuScene.js`, `src/scenes/ResultScene.js`, `src/scenes/IntroScene.js`, `src/ui/*`, `src/systems/Sound.js`, `src/i18n.js`, `assets/audio/*` |
-| 4 — арт, баланс | `src/scenes/BootScene.js`, `src/config.js`, `assets/sprites/*`, `README.md` |
+| 4 — арт, баланс | `src/scenes/BootScene.js`, `src/art/*`, `src/config.js`, `assets/sprites/*`, `README.md` |
 
 Новый файл можно создать в папке своей зоны (например, Участник 2 — `src/objects/FastMouse.js`).
 
@@ -68,6 +68,19 @@
 3. После изменения: открыть игру, пройти обучение и хотя бы одну волну, проверить консоль (F12) — ошибок быть не должно.
 4. Картинки и звуки — только свои или CC0/CC-BY; источник сразу записать в `README.md`.
 5. Объяснить человеку, что изменено и как это работает, чтобы он мог пересказать жюри.
+
+## Свои идеи — можно и нужно
+
+Если идея делает игру лучше (интереснее, красивее, понятнее) — делай. Условия:
+
+1. Сначала задачи из своего файла `docs/tasks/P?.md`. Своё — когда свои задачи сделаны или вместо одной из них.
+2. Перед началом — одна строка в чат команды: «идея: …, беру». Добавь её в файл своих задач как `P?-свои`.
+3. Только в своих файлах (новый файл в своей зоне — можно). Числа — в `config.js`, тексты — в `i18n.js`.
+4. Маленькими шагами: после каждого push игра запускается и проходится.
+5. После push тимлид проверяет код вместе с Codex/Gemini. Если идея ломает игру или делает код запутанным —
+   её откатят или попросят упростить. Это нормально.
+
+Не делать: новые библиотеки, сетевую игру, переписывание чужих файлов, большие перестройки за последние 6 часов до защиты.
 
 ## Коммиты
 
