@@ -14,11 +14,11 @@ export function drawSprites(scene) {
   // Для быстрой мыши кодом ничего не рисуем (она перекрашивает обычную), но её PNG тоже подгоняем.
   if (scene.textures.exists('fastMouse')) fitToSize(scene, 'fastMouse', 34, 34);
   // Кадры комикса и принц — тоже пиксель-арт: при увеличении на экране должны остаться чёткими.
-  ['prince', 'comic1', 'comic2', 'comic3'].forEach((key) => makeCrisp(scene, key));
+  ['playerWalk', 'mouseWalk', 'prince', 'comic1', 'comic2', 'comic3'].forEach((key) => makeCrisp(scene, key));
 }
 
 // Фиксируем игровой размер PNG отдельно от размеров кодовых заглушек.
-const PNG_SIZES = { mouse: [36, 36], candleMouse: [36, 36], king: [80, 80], tree: [104, 128] };
+const PNG_SIZES = { player: [32, 40], mouse: [24, 24], candleMouse: [36, 36], king: [80, 80], tree: [104, 128] };
 
 // Пиксель-арт: при масштабировании берём ближайший пиксель, а не размываем соседние («мыло»).
 function makeCrisp(scene, key) {
@@ -46,6 +46,10 @@ function makeTexture(scene, key, width, height, draw) {
 // поэтому мелкая мышь в большом прозрачном квадрате выглядела бы меньше, чем бьётся.
 function fitToSize(scene, key, width, height) {
   const source = scene.textures.get(key).getSourceImage();
+  if (source.width === width && source.height === height) {
+    makeCrisp(scene, key);
+    return;
+  }
   const box = opaqueBounds(source);
   const scale = Math.min(width / box.width, height / box.height);
   const drawWidth = box.width * scale;
