@@ -17,6 +17,7 @@ import { Hud } from '../ui/Hud.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { TouchControls } from '../ui/TouchControls.js';
 import { t } from '../i18n.js';
+import { TEXT_RES } from '../ui/Fonts.js';
 
 const SCENE_EVENTS = [
   'waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost', 'kingAngry', 'kingSummons',
@@ -111,7 +112,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   setupControls() {
-    this.keys = this.input.keyboard.addKeys('E,ESC,R');
+    this.keys = this.input.keyboard.addKeys('E,ESC,P,R,SPACE');
     // На телефоне касание поля не толкает ком: для этого кнопка «Толкнуть» (иначе толкал бы и джойстик).
     this.input.on('pointerdown', (pointer) => {
       if (pointer.wasTouch) return;
@@ -121,6 +122,7 @@ export class GameScene extends Phaser.Scene {
     this.pauseLabel = this.add
       .text(CONFIG.width / 2, CONFIG.height / 2, t('paused'), {
         fontSize: '32px', color: '#ffffff', backgroundColor: '#000000cc', padding: { x: 24, y: 16 }, align: 'center',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5)
       .setDepth(20)
@@ -138,8 +140,10 @@ export class GameScene extends Phaser.Scene {
       this.scene.restart();
       return;
     }
-    if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) this.togglePause();
-    const wantsBuild = Phaser.Input.Keyboard.JustDown(this.keys.E);
+    const JustDown = Phaser.Input.Keyboard.JustDown;
+    if (JustDown(this.keys.ESC) || JustDown(this.keys.P)) this.togglePause();
+    const wantsBuild = JustDown(this.keys.E);
+    const wantsKick = JustDown(this.keys.SPACE); // пробел — толкнуть ком туда, куда смотрит герой
     if (this.paused) return;
     this.playedMs += delta;
 
@@ -165,6 +169,7 @@ export class GameScene extends Phaser.Scene {
     this.checkBallHits();
 
     if (wantsBuild) this.buildFromBall();
+    if (wantsKick) this.kickForward();
 
     this.waves.update();
     this.tutorial.update(this);
