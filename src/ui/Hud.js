@@ -2,6 +2,7 @@
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { TEXT_RES } from './Fonts.js';
+import { ChaosMode } from './ChaosMode.js';
 
 const HP_BAR_W = 136;
 const HP_BAR_H = 16;
@@ -28,6 +29,7 @@ export class Hud {
     scene.events.on('bossStarted', () => this.showBanner(scene, t('boss')));
     scene.events.on('strike', () => this.showBanner(scene, t('strike')));
     this.setupMute(scene);
+    this.chaos = new ChaosMode(scene);
   }
 
   setupMute(scene) {
@@ -51,6 +53,7 @@ export class Hud {
   }
 
   update(scene) {
+    this.chaos.update(scene);
     if (scene.treeHp < this.lastTreeHp) this.flashTreeDamage();
     this.lastTreeHp = scene.treeHp;
 
