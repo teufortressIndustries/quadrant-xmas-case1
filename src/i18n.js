@@ -21,7 +21,7 @@ const TEXTS = {
     best: 'Рекорд',
     again: 'Ещё раз',
     menu: 'В меню',
-    paused: 'Пауза\n\nWASD / стрелки — ходить\nКлик — толкнуть ком\nE — построить стену / снеговика\nM — звук вкл/выкл\n\nEsc — продолжить\nR — заново',
+    paused: 'Пауза\n\nWASD / стрелки — ходить\nКлик — толкнуть ком\nПробел — толкнуть ком\nE — построить стену / снеговика\nM — звук вкл/выкл\n\nEsc / P — продолжить\nR — заново',
     skip: 'Пропустить',
     tapToContinue: 'Клик — дальше',
     comic1: 'Рождественская ночь. Часы бьют полночь — в доме Штальбаумов все спят.',
@@ -39,6 +39,7 @@ const TEXTS = {
     statStrikes: 'Страйков',
     statBestCombo: 'Лучшая серия',
     sec: 'с',
+    musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
   },
   kk: {
     title: 'Щелкунчик: Шырша жанындағы түн',
@@ -59,7 +60,7 @@ const TEXTS = {
     best: 'Рекорд',
     again: 'Қайта ойнау',
     menu: 'Мәзірге',
-    paused: 'Үзіліс\n\nWASD / бағыттар — жүру\nБасу — кесекті итеру\nE — қабырға / аққала салу\nM — дыбыс қосу/өшіру\n\nEsc — жалғастыру\nR — қайта бастау',
+    paused: 'Үзіліс\n\nWASD / бағыттар — жүру\nБасу — кесекті итеру\nБос орын — кесекті итеру\nE — қабырға / аққала салу\nM — дыбыс қосу/өшіру\n\nEsc / P — жалғастыру\nR — қайта бастау',
     skip: 'Өткізіп жіберу',
     tapToContinue: 'Әрі қарай — басыңыз',
     comic1: 'Рождество түні. Сағат түн ортасын соқты — Штальбаумдардың үйінде бәрі ұйықтап жатыр.',
@@ -77,6 +78,7 @@ const TEXTS = {
     statStrikes: 'Страйк',
     statBestCombo: 'Үздік серия',
     sec: 'с',
+    musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
   },
   en: {
     title: 'Nutcracker: Midnight by the Tree',
@@ -97,7 +99,7 @@ const TEXTS = {
     best: 'Best',
     again: 'Play again',
     menu: 'Menu',
-    paused: 'Paused\n\nWASD / arrows — move\nClick — kick snowball\nE — build wall / snowman\nM — mute / unmute\n\nEsc — resume\nR — restart',
+    paused: 'Paused\n\nWASD / arrows — move\nClick — kick snowball\nSpace — kick snowball\nE — build wall / snowman\nM — mute / unmute\n\nEsc / P — resume\nR — restart',
     skip: 'Skip',
     tapToContinue: 'Click to continue',
     comic1: 'Christmas night. The clock strikes midnight — everyone in the Stahlbaum house is asleep.',
@@ -115,20 +117,14 @@ const TEXTS = {
     statStrikes: 'Strikes',
     statBestCombo: 'Best combo',
     sec: 's',
+    musicCredit: 'Music: Kevin MacLeod (incompetech.com), CC BY 4.0',
   },
 };
 
-const LANGUAGES = Object.keys(TEXTS);
 let current = localStorage.getItem('lang') || 'ru';
 
 export function t(key) {
   return TEXTS[current][key] ?? key;
-}
-
-export function nextLanguage() {
-  const index = LANGUAGES.indexOf(current);
-  current = LANGUAGES[(index + 1) % LANGUAGES.length];
-  localStorage.setItem('lang', current);
 }
 
 export function getLanguage() {

@@ -47,7 +47,9 @@ export class Hud {
     };
 
     refresh();
-    scene.input.keyboard.on('keydown-M', toggle);
+    scene.input.keyboard.on('keydown-M', (event) => {
+      if (!event.repeat) toggle(); // зажатая M не щёлкает звук много раз
+    });
   }
 
   update(scene) {

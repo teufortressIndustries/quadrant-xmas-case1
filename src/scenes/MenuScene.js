@@ -137,6 +137,11 @@ export class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.tweens.add({ targets: hint, alpha: { from: 0.95, to: 0.55 }, duration: 1100, yoyo: true, repeat: -1 });
     this.input.keyboard.once('keydown-ENTER', () => this.startGame());
+
+    // Музыка по лицензии CC BY — автора обязательно указать в игре.
+    this.add.text(cx, 624, t('musicCredit'), {
+      fontFamily: TEXT_FONT, fontSize: '12px', color: '#8f9bb8', resolution: TEXT_RES,
+    }).setOrigin(0.5);
   }
 
   createMuteButton() {
@@ -157,7 +162,9 @@ export class MenuScene extends Phaser.Scene {
 
     refresh();
     bg.on('pointerdown', toggle);
-    this.input.keyboard.on('keydown-M', toggle);
+    this.input.keyboard.on('keydown-M', (event) => {
+      if (!event.repeat) toggle(); // зажатая M не щёлкает звук много раз
+    });
   }
 
   // Плавное затемнение перед сменой сцены; флаг защищает от двойного нажатия.

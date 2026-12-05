@@ -6,6 +6,8 @@ import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { addLivingRoomBg, addFallingSnow, addMagicSparks, setCrisp } from '../ui/Decor.js';
 import { Sound } from '../systems/Sound.js';
 
+const CARD_TEXT_WIDTH = 660; // карточка 700 px минус поля по краям
+
 export class ResultScene extends Phaser.Scene {
   constructor() {
     super('Result');
@@ -35,9 +37,11 @@ export class ResultScene extends Phaser.Scene {
     this.drawCard(cx);
 
     const top = this.win ? 68 : 152;
-    this.add.text(cx, top, t(this.win ? 'win' : 'lose'), {
+    const title = this.add.text(cx, top, t(this.win ? 'win' : 'lose'), {
       fontFamily: TITLE_FONT, fontSize: '46px', color: '#fdf3d0', stroke: '#3a0d14', strokeThickness: 6, resolution: TEXT_RES,
     }).setOrigin(0.5);
+    // Длинная фраза (например, на казахском) не должна вылезать за карточку шириной 700.
+    if (title.width > CARD_TEXT_WIDTH) title.setScale(CARD_TEXT_WIDTH / title.width);
     this.add.text(cx, top + 56, `${t('score')}: ${this.score}   ${t('best')}: ${best}`, {
       fontFamily: TEXT_FONT, fontSize: '26px', color: '#f4c95d', stroke: '#000000', strokeThickness: 4, resolution: TEXT_RES,
     }).setOrigin(0.5);
