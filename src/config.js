@@ -92,6 +92,11 @@ export const CONFIG = {
     fleeTreeZone: 110,    // если ком стоит прямо на ёлке, мыши не кружат вокруг него
     fleeStrength: 2.0,    // насколько широко мышь огибает ком вплотную
     fleeSpeedMult: 1.65,  // рывок при обгоне кома (всё равно вдвое медленнее героя и в 5 раз медленнее броска)
+    fleeGripMult: 1.8,    // при обгоне кома мышь резче меняет направление
+    spawnTopY: 90,        // мыши сверху выходят у плинтуса (высота верхней стены комнаты)
+    wallPad: 6,           // запас в пикселях вокруг стены при проверке пути
+    stuckMinMove: 12,     // сдвинулась меньше — считаем, что мышь застряла
+    kingSmashReach: 26,   // на каком расстоянии король достаёт стену при таране
   },
   // Анимация мышей: бег, появление, укус ёлки и выход короля.
   mouseAnim: {
@@ -116,6 +121,7 @@ export const CONFIG = {
   king: {
     speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300, wobble: 0.2,
     summonIntervalMs: 6000, summonCount: 2, summonOffset: 44,
+    maxActiveMice: 8, // король не зовёт помощников, если мышей уже столько
     bounceDistance: 130, bounceSpeed: 200, // отскок от ёлки после удара
     angryCrowns: 3, angrySpeed: 40, angrySummonIntervalMs: 3500,
     smashPerSecond: 6, // доп. урон стенам, когда король идёт напролом сквозь баррикаду
@@ -151,9 +157,9 @@ export const CONFIG = {
 
   // candleChance / fastChance / fatChance — доля мышей со свечками, быстрых и толстяков в волне.
   waves: [
-    { count: 5, intervalMs: 1700, candleChance: 0, fastChance: 0, fatChance: 0 },
-    { count: 8, intervalMs: 1400, candleChance: 0.3, fastChance: 0.25, fatChance: 0 },
-    { count: 12, intervalMs: 1100, candleChance: 0.5, fastChance: 0.25, fatChance: 0.15 },
+    { count: 8, intervalMs: 1700, candleChance: 0, fastChance: 0, fatChance: 0 },
+    { count: 12, intervalMs: 1400, candleChance: 0.3, fastChance: 0.25, fatChance: 0 },
+    { count: 18, intervalMs: 1100, candleChance: 0.5, fastChance: 0.25, fatChance: 0.15 },
   ],
   pauseBetweenWavesMs: 4000,
 };
