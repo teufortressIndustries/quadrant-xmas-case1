@@ -110,15 +110,28 @@ export class GameScene extends Phaser.Scene {
 
     this.carried = null;     // ком, который катит Щелкунчик
     this.balls = [];         // комы, которые катятся сами после удара
+    this.leopard = null;
     this.respawning = false;
     this.mice = this.physics.add.group();
-    this.structures = this.physics.add.staticGroup(); // стены, снеговики и барсы
+    this.structures = this.physics.add.staticGroup(); // стены и снеговики
   }
 
   setupCollisions() {
     this.physics.add.overlap(this.tree, this.mice, (tree, mouse) => this.onMouseReachTree(mouse));
     this.physics.add.collider(this.mice, this.structures, (mouse, wall) => {
       wall.damage(mouse.stats.gnawPerSecond * this.dt);
+    });
+  }
+
+  setupLeopardCollisions(leopard) {
+    const walls = this.physics.add.collider(leopard, this.structures);
+    const mice = this.physics.add.overlap(leopard, this.mice, (ally, mouse) => ally.hitMouse(mouse));
+    leopard.once('destroy', (ally, fromScene) => {
+      this.leopard = null;
+      // При закрытии сцены Arcade сам удаляет все коллайдеры.
+      if (fromScene) return;
+      walls.destroy();
+      mice.destroy();
     });
   }
 
@@ -186,6 +199,7 @@ export class GameScene extends Phaser.Scene {
       this.updateMouseShadow(mouse);
     });
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
+    if (this.hasLeopard()) this.leopard.update(this.dt, this.mice);
     this.checkBallHits();
 
     if (wantsBuild) this.buildFromBall();
@@ -212,6 +226,7 @@ export class GameScene extends Phaser.Scene {
     setDepth(this.tree);
     setDepth(this.player);
     setDepth(this.carried);
+    setDepth(this.leopard);
     this.balls.forEach(setDepth);
     this.mice.getChildren().forEach(setDepth);
     this.structures.getChildren().forEach(setDepth);
@@ -394,15 +409,18 @@ export class GameScene extends Phaser.Scene {
     this.kickBall(target.x, target.y);
   }
 
-  // Ком становится постройкой: чем больше ком, тем сильнее — стена, снеговик или снежный барс.
+  // Размер кома определяет, кого или что из него можно слепить.
   buildFromBall() {
     if (this.paused || this.frozenMs > 0) return;
     const ball = this.carried;
     if (!ball?.active || ball.size < CONFIG.build.wallMinSize) return;
 
     const building = this.makeBuilding(ball);
-    this.structures.add(building);
-    if (building instanceof SnowLeopard) this.effects.floatText(ball.x, ball.y, t('leopardBuilt'));
+    if (building === this.leopard) {
+      this.effects.floatText(ball.x, ball.y, t('leopardBuilt'));
+    } else {
+      this.structures.add(building);
+    }
     this.effects.puff(ball.x, ball.y, 16);
     ball.destroy();
     this.carried = null;
@@ -410,10 +428,14 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('built');
   }
 
-  // Самый большой ком — барс (только один на поле, иначе мыши не доходят), большой — снеговик, остальные — стена.
+  // Из самого большого кома лепим барса, пока на поле нет другого.
   makeBuilding(ball) {
     const { x, y, size } = ball;
-    if (size >= CONFIG.build.leopardMinSize && !this.hasLeopard()) return new SnowLeopard(this, x, y, size);
+    if (size >= CONFIG.build.leopardMinSize && !this.hasLeopard()) {
+      this.leopard = new SnowLeopard(this, x, y);
+      this.setupLeopardCollisions(this.leopard);
+      return this.leopard;
+    }
     if (size >= CONFIG.build.snowmanMinSize) return new Snowman(this, x, y, size);
 
     // Стена встаёт поперёк пути мышей к ёлке: сбоку от ёлки — вертикально, сверху/снизу — горизонтально.
@@ -422,7 +444,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   hasLeopard() {
-    return this.structures.getChildren().some((building) => building instanceof SnowLeopard && building.active);
+    return Boolean(this.leopard?.active);
   }
 
   checkBallHits() {
@@ -483,7 +505,7 @@ export class GameScene extends Phaser.Scene {
     if (this.combo >= 2) this.effects.floatText(x, y - 22, `x${multiplier}`, '#ff9f43');
   }
 
-  // Вызывают мыши со свечками: снег вокруг превращается в лёд, постройки тают.
+  // Свечки превращают снег в лёд, топят постройки и тратят запас барса.
   meltAround(x, y, radius, dt) {
     this.snow.melt(x, y, radius);
     this.structures.getChildren().slice().forEach((s) => {
@@ -491,6 +513,9 @@ export class GameScene extends Phaser.Scene {
         s.damage(CONFIG.candleMouse.meltPerSecond * dt);
       }
     });
+    if (this.hasLeopard() && this.distanceToBody(x, y, this.leopard.body) < radius) {
+      this.leopard.spendDashes(CONFIG.snowLeopard.meltPerSecond * dt);
+    }
   }
 
   // Расстояние до ближайшей точки тела: длинная стена тает с того края, к которому подошла свечка.
