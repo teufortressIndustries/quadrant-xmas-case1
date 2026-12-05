@@ -24,6 +24,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('wall', 'assets/sprites/snow-wall.png');
     this.load.image('snowman', 'assets/sprites/snowman.png');
     this.load.image('snowLeopard', 'assets/sprites/snow-leopard.png');
+    this.load.image('marie', 'assets/sprites/marie.png');
+    this.load.image('slipper', 'assets/sprites/slipper.png');
     this.load.image('tree', 'assets/sprites/christmas-tree.png');
     this.load.image('gifts', 'assets/sprites/gifts.png');
     this.load.image('mouseHole', 'assets/sprites/mouse-hole.png');

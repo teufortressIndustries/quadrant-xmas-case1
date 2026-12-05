@@ -1,4 +1,4 @@
-// Владелец: Участник 3. Управление для телефона: джойстик слева (ходьба), кнопки справа (толкнуть, построить, пауза).
+// Владелец: Участник 3. Управление для телефона: джойстик слева, кнопки действий и паузы справа.
 // Видно только на сенсорных экранах. Игра читает direction и получает нажатия кнопок через колбэки.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
@@ -11,7 +11,7 @@ const DEAD_ZONE = 0.2; // лёгкое касание не сдвигает ге
 const DEPTH = 15;
 
 export class TouchControls {
-  constructor(scene, { onKick, onBuild, onPause }) {
+  constructor(scene, { onKick, onBuild, onSlipper, onPause }) {
     this.direction = new Phaser.Math.Vector2(0, 0);
     this.stickPointer = null;
     this.enabled = scene.sys.game.device.input.touch;
@@ -23,7 +23,17 @@ export class TouchControls {
     this.createStick(scene);
     addRoundButton(scene, CONFIG.width - 90, CONFIG.height - 150, t('kick'), onKick);
     addRoundButton(scene, CONFIG.width - 200, CONFIG.height - 80, t('build'), onBuild);
+    this.slipperButton = addRoundButton(scene, CONFIG.width - 316, CONFIG.height - 80, t('slipper'), onSlipper);
+    this.setSlipperReady(false);
     addRoundButton(scene, CONFIG.width - 50, 50, '||', onPause, 30);
+  }
+
+  setSlipperReady(ready) {
+    if (!this.slipperButton) return;
+    const { circle, text } = this.slipperButton;
+    circle.setVisible(ready);
+    circle.input.enabled = ready;
+    text.setVisible(ready);
   }
 
   createStick(scene) {
@@ -61,6 +71,8 @@ export class TouchControls {
 
 function addRoundButton(scene, x, y, label, onPress, radius = 48) {
   const circle = scene.add.circle(x, y, radius, 0xb03a2e, 0.6).setDepth(DEPTH).setInteractive();
-  scene.add.text(x, y, label, { fontSize: '18px', color: '#ffffff', resolution: TEXT_RES }).setOrigin(0.5).setDepth(DEPTH);
+  const text = scene.add.text(x, y, label, { fontSize: '18px', color: '#ffffff', resolution: TEXT_RES })
+    .setOrigin(0.5).setDepth(DEPTH);
   circle.on('pointerdown', () => onPress());
+  return { circle, text };
 }

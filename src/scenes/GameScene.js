@@ -12,6 +12,7 @@ import { SnowBall } from '../objects/SnowBall.js';
 import { SnowWall } from '../objects/SnowWall.js';
 import { Snowman } from '../objects/Snowman.js';
 import { SnowLeopard } from '../objects/SnowLeopard.js';
+import { MarieHelp } from '../objects/MarieHelp.js';
 import { CandleMouse } from '../objects/CandleMouse.js';
 import { MouseKing } from '../objects/MouseKing.js';
 import { Hud } from '../ui/Hud.js';
@@ -73,9 +74,11 @@ export class GameScene extends Phaser.Scene {
     this.addVignette();
     this.hud = new Hud(this);
     this.tutorial = new Tutorial(this, () => this.waves.start());
+    this.marieHelp = new MarieHelp(this);
 
     this.setupControls();
     this.setupCollisions();
+    this.events.once('bossStarted', () => this.marieHelp.showReady());
     this.events.on('crownLost', (x, y) => {
       this.effects.puff(x, y, 24);
       this.freeze(CONFIG.effects.crownFreezeMs);
@@ -136,7 +139,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   setupControls() {
-    this.keys = this.input.keyboard.addKeys('E,ESC,P,R,SPACE');
+    this.keys = this.input.keyboard.addKeys('E,ESC,P,Q,R,SPACE');
     // На телефоне касание поля не толкает ком: для этого кнопка «Толкнуть» (иначе толкал бы и джойстик).
     this.input.on('pointerdown', (pointer) => {
       if (pointer.wasTouch) return;
@@ -160,6 +163,7 @@ export class GameScene extends Phaser.Scene {
     this.touch = new TouchControls(this, {
       onKick: () => this.kickForward(),
       onBuild: () => this.buildFromBall(),
+      onSlipper: () => this.marieHelp.tryUse(),
       onPause: () => this.togglePause(),
     });
   }
@@ -176,7 +180,8 @@ export class GameScene extends Phaser.Scene {
     if (escPressed || pPressed) this.togglePause();
     const wantsBuild = JustDown(this.keys.E);
     const wantsKick = JustDown(this.keys.SPACE); // пробел — толкнуть ком туда, куда смотрит герой
-    if (this.paused) return;
+    const wantsSlipper = JustDown(this.keys.Q);
+    if (this.paused || this.finished) return;
     this.playedMs += delta;
 
     if (this.frozenMs > 0) {
@@ -202,6 +207,10 @@ export class GameScene extends Phaser.Scene {
     if (this.hasLeopard()) this.leopard.update(this.dt, this.mice);
     this.checkBallHits();
 
+    if (this.frozenMs <= 0) {
+      this.marieHelp.update(delta);
+      if (wantsSlipper) this.marieHelp.tryUse();
+    }
     if (wantsBuild) this.buildFromBall();
     if (wantsKick) this.kickForward();
 
