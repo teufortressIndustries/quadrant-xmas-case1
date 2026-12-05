@@ -50,7 +50,7 @@ export class MarieHelp {
 
     this.hideReady();
     const x = scene.tree.x - 76;
-    this.groundY = scene.tree.y + 46;
+    this.groundY = scene.tree.y + 40;
     this.elapsedMs = 0;
     this.targetX = king.x;
     this.targetY = king.y;
@@ -95,8 +95,8 @@ export class MarieHelp {
 
   throwSlipper() {
     this.marie.setFrame(1);
-    this.launchX = this.marie.x + this.facing * 11;
-    this.launchY = this.groundY - 6;
+    this.launchX = this.marie.x + this.facing * 14;
+    this.launchY = this.groundY - 10;
     this.slipper = this.scene.add.image(this.launchX, this.launchY, 'slipper').setDepth(8);
   }
 

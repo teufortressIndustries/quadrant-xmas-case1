@@ -37,6 +37,7 @@ const PAUSE_MENU_GAP = 44; // кнопка «В меню» под надпись
 const PAUSE_LIFT = 40; // пауза выше центра — не закрывает подсказку обучения внизу
 // Цикл мерцания свечи длится около 565 мс. Точное значение сохраняет прежний ритм.
 const CANDLE_FLICKER = { amount: 0.1, periodMs: 565.4866776461628 };
+const CANDLE_FLAME = { x: 9, y: -3 }; // свеча у мыши впереди, свет — от пламени, а не от спины
 const SCENE_DECOR = {
   shadowWidth: 34,
   shadowHeight: 12,
@@ -310,7 +311,8 @@ export class GameScene extends Phaser.Scene {
     this.mice.getChildren().forEach((mouse, index) => {
       if (mouse instanceof CandleMouse) {
         const radius = light.candleRadius * (1 + pulse(time, CANDLE_FLICKER, index));
-        lights.push({ x: mouse.x, y: mouse.y, radius, color: candleColor });
+        const side = mouse.flipX ? -1 : 1;
+        lights.push({ x: mouse.x + side * CANDLE_FLAME.x, y: mouse.y + CANDLE_FLAME.y, radius, color: candleColor });
       }
       if (mouse instanceof MouseKing) {
         lights.push({ x: mouse.x, y: mouse.y, radius: light.kingRadius, color: kingColor });

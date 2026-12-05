@@ -17,6 +17,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('mouse', 'assets/sprites/mouse.png');
     this.load.spritesheet('mouseWalk', 'assets/sprites/mouse-walk.png', { frameWidth: 24, frameHeight: 24 });
     this.load.image('candleMouse', 'assets/sprites/candle-mouse.png');
+    this.load.spritesheet('candleMouseWalk', 'assets/sprites/candle-mouse-walk.png', { frameWidth: 28, frameHeight: 24 });
     this.load.image('fastMouse', 'assets/sprites/fast-mouse.png');
     this.load.spritesheet('fastMouseWalk', 'assets/sprites/fast-mouse-walk.png', { frameWidth: 24, frameHeight: 24 });
     this.load.image('fatMouse', 'assets/sprites/fat-mouse.png');
@@ -85,7 +86,7 @@ export class BootScene extends Phaser.Scene {
       frameWidth: 48, frameHeight: 32,
     });
     this.load.spritesheet('marieThrow', path + 'marie-sheet.png', {
-      frameWidth: 24, frameHeight: 32,
+      frameWidth: 32, frameHeight: 44,
     });
     for (const { art } of CONFIG.structures.wall) {
       this.load.image(art, path + art + '.png');
