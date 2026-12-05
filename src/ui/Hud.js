@@ -11,10 +11,13 @@ const SMALL_STYLE = { ...STYLE, fontSize: 16, color: '#efd18d' };
 const HP = {
   width: 124, height: 16, gap: 10, inset: 2, duration: 280, size: 13, borderWidth: 1, textStroke: 2,
   track: 0x19182a, border: 0xccad68, healthy: 0x419576, warning: 0xc59738, low: 0xc5484e,
-  warningRatio: 0.5, lowRatio: 0.25, hitText: '#ff9292',
+  warningRatio: 0.5, lowRatio: 0.25, hitText: '#ff9292', lowPulseAlpha: 0.45, lowPulseMs: 450,
 };
 const BALL = { width: 40, height: 6, offsetY: 34, track: 0x000000, trackAlpha: 0.5, fill: 0x85c1e9 };
-const BANNER = { y: 98, size: 36, stroke: '#231525', thickness: 5, hold: 1500, fade: 600 };
+const BANNER = {
+  y: 98, size: 36, stroke: '#231525', thickness: 5, hold: 1500, fade: 600,
+  popScale: 1.5, popMs: 250, bossColor: '#ff8a7a', strikeColor: '#ffd36b', angryColor: '#ff6b6b',
+};
 const MUTED_COLOR = '#b0bbcd';
 
 export class Hud {
@@ -34,15 +37,18 @@ export class Hud {
     }).setOrigin(0.5).setDepth(DEPTH);
     this.sizeBar = scene.add.graphics().setDepth(DEPTH);
     scene.events.on('waveStarted', (n) => this.showWave(`${t('wave')} ${n}/${CONFIG.waves.length}`));
-    scene.events.on('bossStarted', () => this.showWave(t('boss')));
-    scene.events.on('strike', () => this.showBanner(t('strike')));
+    scene.events.on('bossStarted', () => this.showWave(t('boss'), BANNER.bossColor));
+    scene.events.on('strike', () => this.showBanner(t('strike'), BANNER.strikeColor));
+    scene.events.on('kingAngry', () => this.showBanner(t('kingAngry'), BANNER.angryColor));
+    scene.events.on('crownLost', (x, y) => scene.effects?.floatText(x, y - 30, t('crownLost')));
   }
 
   createHpBar(x) {
     const scene = this.scene;
     const y = PANEL.topRow;
-    scene.add.rectangle(x, y, HP.width, HP.height, HP.track)
+    this.hpTrack = scene.add.rectangle(x, y, HP.width, HP.height, HP.track)
       .setOrigin(0, 0.5).setStrokeStyle(HP.borderWidth, HP.border).setDepth(DEPTH);
+    this.lowPulse = false;
     this.hpFill = scene.add.rectangle(x + HP.inset, y, HP.width - 2 * HP.inset, HP.height - 2 * HP.inset, HP.healthy)
       .setOrigin(0, 0.5).setDepth(DEPTH);
     this.lastTreeHp = scene.treeHp;
@@ -98,16 +104,23 @@ export class Hud {
       targets: this.hpFill, scaleX: ratio, duration: HP.duration, ease: 'Sine.easeOut',
       onComplete: () => this.treeLabel.setColor(STYLE.color),
     });
+    if (ratio <= HP.lowRatio && !this.lowPulse) {
+      this.lowPulse = true;
+      this.scene.tweens.add({
+        targets: this.hpTrack, alpha: HP.lowPulseAlpha, duration: HP.lowPulseMs, yoyo: true, repeat: -1,
+      });
+    }
   }
 
-  showWave(text) {
+  showWave(text, color = STYLE.color) {
     this.waveText.setText(text);
-    this.showBanner(text);
+    this.showBanner(text, color);
   }
 
-  showBanner(text) {
+  showBanner(text, color = STYLE.color) {
     this.scene.tweens.killTweensOf(this.banner);
-    this.banner.setText(text).setAlpha(1);
+    this.banner.setText(text).setColor(color).setAlpha(1).setScale(BANNER.popScale);
+    this.scene.tweens.add({ targets: this.banner, scale: 1, duration: BANNER.popMs, ease: 'Back.easeOut' });
     this.scene.tweens.add({ targets: this.banner, alpha: 0, delay: BANNER.hold, duration: BANNER.fade });
   }
 }

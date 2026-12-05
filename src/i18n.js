@@ -44,6 +44,8 @@ const TEXTS = {
     musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
     tutorialStep: 'Обучение',
     stepDone: 'Отлично!',
+    kingAngry: 'Король в ярости!',
+    crownLost: 'Корона сбита!',
   },
   kk: {
     title: 'Щелкунчик: Шырша жанындағы түн',
@@ -87,6 +89,8 @@ const TEXTS = {
     musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
     tutorialStep: 'Үйрену',
     stepDone: 'Керемет!',
+    kingAngry: 'Патша ашуланды!',
+    crownLost: 'Тәж құлады!',
   },
   en: {
     title: 'Nutcracker: Midnight by the Tree',
@@ -130,6 +134,8 @@ const TEXTS = {
     musicCredit: 'Music: Kevin MacLeod (incompetech.com), CC BY 4.0',
     tutorialStep: 'Tutorial',
     stepDone: 'Nice!',
+    kingAngry: 'The King is furious!',
+    crownLost: 'Crown down!',
   },
 };
 
