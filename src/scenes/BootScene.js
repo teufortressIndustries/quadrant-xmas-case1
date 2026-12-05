@@ -20,7 +20,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('fastMouse', 'assets/sprites/fast-mouse.png');
     this.load.spritesheet('fastMouseWalk', 'assets/sprites/fast-mouse-walk.png', { frameWidth: 24, frameHeight: 24 });
     this.load.image('fatMouse', 'assets/sprites/fat-mouse.png');
-    this.load.spritesheet('fatMouseWalk', 'assets/sprites/fat-mouse-walk.png', { frameWidth: 36, frameHeight: 32 });
+    this.load.spritesheet('fatMouseWalk', 'assets/sprites/fat-mouse-walk.png', { frameWidth: 36, frameHeight: 40 });
     this.load.image('king', 'assets/sprites/mouse-king.png');
     this.load.image('snowball', 'assets/sprites/snowball.png');
     this.load.image('flake', 'assets/sprites/flake.png');
