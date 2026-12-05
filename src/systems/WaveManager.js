@@ -76,7 +76,7 @@ export class WaveManager {
   }
 
   spawnTopY() {
-    return CONFIG.mouseMoves.spawnTopY ?? 90;
+    return CONFIG.mouseMoves.spawnTopY;
   }
 
   // Гарантирует хотя бы по одной мыши каждого вида из волны, сохраняя общие шансы.
@@ -161,7 +161,7 @@ export class WaveManager {
 
   // Помощники появляются по бокам от короля, чтобы не застревать сразу на его пути к ёлке.
   spawnSummons(x, y) {
-    const maxActive = CONFIG.king.maxActiveMice ?? 8;
+    const maxActive = CONFIG.king.maxActiveMice;
     const count = Math.min(CONFIG.king.summonCount, Math.max(0, maxActive - this.mice.countActive()));
     if (count <= 0) return;
 

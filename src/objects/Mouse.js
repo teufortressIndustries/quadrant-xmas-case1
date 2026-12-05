@@ -60,7 +60,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   }
 
   get playfieldMinY() {
-    return CONFIG.mouseMoves.spawnTopY ?? 90;
+    return CONFIG.mouseMoves.spawnTopY;
   }
 
   get playfieldPad() {
@@ -101,7 +101,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
     const dir = this.steerDirection(target, dt);
     const onIce = snowField.isIce(this.x, this.y);
-    const fleeGripMult = CONFIG.mouseMoves.fleeGripMult ?? 1.8;
+    const fleeGripMult = CONFIG.mouseMoves.fleeGripMult;
     const grip = onIce ? this.stats.iceGrip : this.stats.grip * (this.fleeing ? fleeGripMult : 1);
     const blend = 1 - Math.exp(-grip * dt);
     const velocity = this.body.velocity;
@@ -225,7 +225,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   }
 
   isPathClear(dir, lookDist, walls) {
-    const pad = CONFIG.mouseMoves.wallPad ?? 6;
+    const pad = CONFIG.mouseMoves.wallPad;
     const absX = Math.abs(dir.x);
     const absY = Math.abs(dir.y);
     for (const wall of walls) {
@@ -260,7 +260,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
   // Если мышь почти не продвинулась за stuckSeconds — прекращаем обход и идём ломать стену.
   updateStuck(dt) {
-    const minMove = CONFIG.mouseMoves.stuckMinMove ?? 12;
+    const minMove = CONFIG.mouseMoves.stuckMinMove;
     const moved = Phaser.Math.Distance.Between(this.x, this.y, this.lastPos.x, this.lastPos.y);
     if (moved > minMove) {
       this.lastPos.set(this.x, this.y);

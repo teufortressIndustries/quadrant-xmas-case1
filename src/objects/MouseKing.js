@@ -21,7 +21,7 @@ export class MouseKing extends Mouse {
 
   get playfieldMinY() {
     // Оставляем запас сверху под короны и высокий спрайт босса, чтобы он не наползал на стену.
-    return (CONFIG.mouseMoves.spawnTopY ?? 90) + 24;
+    return CONFIG.mouseMoves.spawnTopY + 24;
   }
 
   get playfieldPad() {
@@ -187,7 +187,7 @@ export class MouseKing extends Mouse {
   // Если стенок слишком много и обойти нельзя — король таранит и ломает преграды перед собой.
   smashBlockingWalls(dt) {
     if (this.breakThroughTimer <= 0) return;
-    const reachPad = CONFIG.king.smashReachPad ?? CONFIG.mouseMoves.kingSmashReach ?? 26;
+    const reachPad = CONFIG.mouseMoves.kingSmashReach;
     const reach = this.radius + reachPad;
     for (const wall of this.activeWalls().slice()) {
       if (!wall || !wall.active) continue;
@@ -296,7 +296,7 @@ export class MouseKing extends Mouse {
     const centerX = Phaser.Math.Clamp(this.x, 54, CONFIG.width - 54);
     const baseY = Math.max(32, this.y - 42);
     this.crownsGraphics.setPosition(centerX, baseY);
-    this.crownsGraphics.setVisible(this.y >= (CONFIG.mouseMoves.spawnTopY ?? 90) - 20);
+    this.crownsGraphics.setVisible(this.y >= CONFIG.mouseMoves.spawnTopY - 20);
   }
 
   drawCrown(g, cx, bottomY, alive) {
