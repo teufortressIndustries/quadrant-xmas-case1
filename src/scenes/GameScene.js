@@ -315,9 +315,37 @@ export class GameScene extends Phaser.Scene {
     // Наоборот нельзя: у удалённого кома уже нет сцены, и roll() упадёт с ошибкой — игра зависнет.
     this.balls = this.balls.filter((ball) => ball.active);
     this.balls.forEach((ball) => ball.roll(this.dt, this.snow));
+    this.hitStructures();
     this.mergeBalls();
     this.trimStoppedBalls();
     this.collectStoppedBalls();
+  }
+
+  // Катящийся ком налетел на стену или снеговика: быстрый разбивается, медленный отскакивает.
+  hitStructures() {
+    const buildings = this.structures.getChildren();
+    this.balls.forEach((ball) => {
+      if (!ball.active || !ball.rolling) return;
+      for (const building of buildings) {
+        const point = building.active && ball.touchPoint(building.body);
+        if (!point) continue;
+        if (ball.velocity.length() >= CONFIG.kick.shatterSpeed) this.shatterBall(ball);
+        else ball.bounceOff(point);
+        return;
+      }
+    });
+  }
+
+  // Ком разлетается о стену: облако снега, короткий стоп-кадр и тряска — чтобы удар чувствовался.
+  shatterBall(ball) {
+    const { shatterPuff, shatterFreezeMs, shatterShakeMs, shatterShake } = CONFIG.kick;
+    this.effects.puff(ball.x, ball.y, shatterPuff);
+    this.effects.ring(ball.x, ball.y, ball.radius, 0xffffff);
+    ball.scatterSnow();
+    this.sounds.play('hit');
+    this.freeze(shatterFreezeMs);
+    this.cameras.main.shake(shatterShakeMs, shatterShake);
+    ball.destroy();
   }
 
   // Когда катящийся ком налетает на другой (или лежащий) — они слипаются в один больший ком.

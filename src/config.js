@@ -18,7 +18,7 @@ export const CONFIG = {
   },
 
   // grip — как быстро персонаж набирает нужную скорость. На льду он маленький: скольжение.
-  player: { speed: 190, grip: 12, iceGrip: 1.2, walkFps: 8 },
+  player: { speed: 190, grip: 12, iceGrip: 1.2, moveThreshold: 20, walkFps: 8 },
 
   snow: {
     regenPerSecond: 0.05, // как быстро снег снова нападывает на голый пол
@@ -50,6 +50,12 @@ export const CONFIG = {
     snowFriction: 2.2, // по снегу ком быстро тормозит
     iceFriction: 0.25, // по льду почти не тормозит — «боулинг»
     stopSpeed: 25,
+    shatterSpeed: 260,     // быстрее этого ком разбивается о стену или снеговика, медленнее — отскакивает
+    bounceKeep: 0.55,      // какая доля скорости остаётся у кома после отскока
+    shatterPuff: 26,       // сколько снежинок разлетается при разбитии о стену
+    shatterFreezeMs: 60,   // короткий стоп-кадр, чтобы удар почувствовался
+    shatterShakeMs: 120,
+    shatterShake: 0.006,
     strikeCount: 3,    // столько мышей одним ударом — «Страйк!»
     strikeBonus: 50,
   },

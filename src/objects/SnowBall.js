@@ -215,6 +215,27 @@ export class SnowBall extends Phaser.GameObjects.Image {
     }
   }
 
+  // Ближайшая к центру кома точка постройки — если ком её касается, иначе null.
+  touchPoint(body) {
+    const point = new Phaser.Math.Vector2(
+      Phaser.Math.Clamp(this.x, body.left, body.right),
+      Phaser.Math.Clamp(this.y, body.top, body.bottom),
+    );
+    return Phaser.Math.Distance.BetweenPoints(this, point) < this.radius ? point : null;
+  }
+
+  // Медленный ком отскакивает: скорость отражается от стороны постройки и немного гасится.
+  bounceOff(point) {
+    const normal = new Phaser.Math.Vector2(this.x - point.x, this.y - point.y);
+    // Центр кома уже внутри постройки — отталкиваем назад, откуда он прилетел.
+    if (normal.lengthSq() === 0) normal.set(-this.velocity.x, -this.velocity.y);
+    normal.normalize();
+    const along = this.velocity.dot(normal);
+    if (along < 0) this.velocity.subtract(normal.clone().scale(2 * along));
+    this.velocity.scale(CONFIG.kick.bounceKeep);
+    this.moveTo(point.x + normal.x * (this.radius + 1), point.y + normal.y * (this.radius + 1));
+  }
+
   // Пока ком летит быстро, по бокам от него изредка разлетаются снежные брызги.
   emitSpray(dt) {
     const speed = this.velocity.length();
