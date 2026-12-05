@@ -28,16 +28,18 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.initWalkAnim(scene, texture, stats);
   }
 
-  // Настраивает ориентацию спрайта и покадровую походку (для толстяка оставляем свой спрайт).
+  // Настраивает ориентацию спрайта и покадровую походку, если для этого вида загружен лист бега.
   initWalkAnim(scene, texture, stats) {
-    // Обычная мышь нарисована ушками вверх — не переворачиваем её на угол, а зеркалим по X.
-    this.isUpright = texture === 'mouse';
-    this.hasWalkAnim = this.isUpright && stats !== CONFIG.fatMouse && scene.textures.exists('mouseWalk');
-    if (this.hasWalkAnim && !scene.anims.exists('mouseWalk')) {
+    // Обычная и новая толстая мышь нарисованы ушками вверх — зеркалим их по X вместо поворота.
+    this.isUpright = texture === 'mouse' || texture === 'fatMouse';
+    const walkKey = `${texture}Walk`;
+    const isFallbackMouse = texture === 'mouse' && stats !== CONFIG.mouse;
+    this.walkAnimKey = !isFallbackMouse && scene.textures.exists(walkKey) ? walkKey : null;
+    if (this.walkAnimKey && !scene.anims.exists(this.walkAnimKey)) {
       scene.anims.create({
-        key: 'mouseWalk',
-        frames: scene.anims.generateFrameNumbers('mouseWalk'),
-        frameRate: CONFIG.mouse.walkFps,
+        key: this.walkAnimKey,
+        frames: scene.anims.generateFrameNumbers(this.walkAnimKey),
+        frameRate: stats.walkFps || CONFIG.mouse.walkFps,
         repeat: -1,
       });
     }
@@ -145,8 +147,8 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     const v = this.body.velocity;
     const vx = v.lengthSq() > 4 ? v.x : dir.x;
     const vy = v.lengthSq() > 4 ? v.y : dir.y;
+    if (this.walkAnimKey) this.play(this.walkAnimKey, true);
     if (this.isUpright) {
-      if (this.hasWalkAnim) this.play('mouseWalk', true);
       if (Math.abs(vx) > 0.05) this.setFlipX(vx < 0);
       this.angle = wave * stepTilt;
     } else {
@@ -325,7 +327,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.scene.tweens.killTweensOf(this);
     if (this.body) this.body.enable = false;
     this.setVelocity(0, 0);
-    if (this.hasWalkAnim) this.stop();
+    if (this.walkAnimKey) this.stop();
     this.shadow?.setVisible(false);
     this.scene.mice?.remove(this, false, false);
 
@@ -377,7 +379,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.scene.tweens.killTweensOf(this);
     if (this.body) this.body.enable = false;
     this.setVelocity(0, 0);
-    if (this.hasWalkAnim) this.stop();
+    if (this.walkAnimKey) this.stop();
     this.shadow?.setVisible(false);
     this.scene.mice?.remove(this, false, false);
 
