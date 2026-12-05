@@ -353,7 +353,8 @@ export class GameScene extends Phaser.Scene {
     this.collectStoppedBalls();
   }
 
-  // Катящийся ком налетел на стену или снеговика: быстрый разбивается, медленный отскакивает.
+  // Катящийся ком налетел на стену или снеговика: о стену быстрый разбивается, от снеговика всегда отскакивает,
+  // чтобы случайный пинок не разбивал ком о своего же защитника.
   hitStructures() {
     const buildings = this.structures.getChildren();
     this.balls.forEach((ball) => {
@@ -361,7 +362,8 @@ export class GameScene extends Phaser.Scene {
       for (const building of buildings) {
         const point = building.active && ball.touchPoint(building.body);
         if (!point) continue;
-        this.ballHitsWall(ball, point);
+        if (building instanceof Snowman) ball.bounceOff(point);
+        else this.ballHitsWall(ball, point);
         return;
       }
     });
