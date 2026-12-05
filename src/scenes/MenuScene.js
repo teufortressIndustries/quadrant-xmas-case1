@@ -11,8 +11,15 @@ const PANEL = { top: 69, width: 540, height: 432 };
 const TITLE = {
   y: 224, size: 72, width: 492, height: 150, stroke: '#2c1012', thickness: 6,
   highlight: '#fff2bb', gold: '#f4c95d', amber: '#cc8e3a', midpoint: 0.55,
-  minAlpha: 0.88, shimmerMs: 1700,
+  minAlpha: 0.88, shimmerMs: 1700, enterScale: 0.85, enterMs: 600,
 };
+const GLOW = { color: '#ffd36b', scale: 1.04, minAlpha: 0.15, maxAlpha: 0.4 };
+const STAR = {
+  offsetY: 8, inner: 6, outer: 14, color: 0xffe27a,
+  haloRadius: 26, haloColor: 0xffd36b, haloAlpha: 0.35, haloMinAlpha: 0.15,
+  spinMs: 6000, pulseScale: 1.15, pulseMs: 1100,
+};
+const ENTER = { rise: 20, duration: 400, playDelay: 250, langDelay: 350 };
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -35,8 +42,10 @@ export class MenuScene extends Phaser.Scene {
     addFallingSnow(this);
 
     this.createTitle(cx);
-    makeButton(this, cx, 345, t('play'), () => this.startGame());
-    this.createLanguageSwitch(cx, 424);
+    const playBtn = makeButton(this, cx, 345, t('play'), () => this.startGame());
+    this.animateRise(playBtn, 345, ENTER.playDelay);
+    const langGroup = this.createLanguageSwitch(cx, 424);
+    this.animateRise(langGroup, 0, ENTER.langDelay);
     this.createBestAndHint(cx);
     this.createMuteButton();
 
@@ -47,7 +56,8 @@ export class MenuScene extends Phaser.Scene {
     this.add.circle(168, 425, 115, 0xffd36b, 0.22).setBlendMode(Phaser.BlendModes.ADD);
     ['tree', 'player', 'snowball', 'snowman', 'candleMouse'].forEach((k) => setCrisp(this, k));
 
-    this.add.image(168, 425, 'tree').setScale(2.6);
+    const tree = this.add.image(168, 425, 'tree').setScale(2.6);
+    this.addTreeStar(tree);
     const hero = this.add.image(256, 488, 'player').setScale(2.2);
     this.tweens.add({ targets: hero, y: 484, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.add.image(294, 510, 'snowball').setScale(0.9);
@@ -56,6 +66,22 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: snowman, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1 });
     this.add.image(735, 535, 'candleMouse').setScale(1.9).setFlipX(true);
     this.add.circle(735, 528, 34, 0xff9933, 0.28).setBlendMode(Phaser.BlendModes.ADD);
+  }
+
+  addTreeStar(tree) {
+    const starY = tree.y - tree.displayHeight / 2 + STAR.offsetY;
+    const halo = this.add.circle(tree.x, starY, STAR.haloRadius, STAR.haloColor, STAR.haloAlpha)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    const star = this.add.star(tree.x, starY, 5, STAR.inner, STAR.outer, STAR.color);
+    this.tweens.add({ targets: star, angle: 360, duration: STAR.spinMs, repeat: -1 });
+    this.tweens.add({ targets: star, scale: STAR.pulseScale, duration: STAR.pulseMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: halo, alpha: STAR.haloMinAlpha, duration: STAR.pulseMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  animateRise(target, targetY, delay) {
+    target.setAlpha(0);
+    target.y = targetY + ENTER.rise;
+    this.tweens.add({ targets: target, y: targetY, alpha: 1, duration: ENTER.duration, delay, ease: 'Power2' });
   }
 
   createTitle(cx) {
@@ -74,27 +100,37 @@ export class MenuScene extends Phaser.Scene {
   }
 
   createGoldTitle(cx) {
+    const style = { fontFamily: TITLE_FONT, fontSize: TITLE.size, resolution: TEXT_RES, align: 'center' };
+    const glow = this.add.text(cx, TITLE.y, t('titleBig'), { ...style, color: GLOW.color })
+      .setOrigin(0.5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     const title = this.add.text(cx, TITLE.y, t('titleBig'), {
-      fontFamily: TITLE_FONT,
-      fontSize: TITLE.size,
-      resolution: TEXT_RES,
-      stroke: TITLE.stroke,
-      strokeThickness: TITLE.thickness,
-      align: 'center',
+      ...style, stroke: TITLE.stroke, strokeThickness: TITLE.thickness,
     }).setOrigin(0.5);
-    title.setScale(Math.min(1, TITLE.width / title.width, TITLE.height / title.height));
+
+    const baseScale = Math.min(1, TITLE.width / title.width, TITLE.height / title.height);
     const gradient = title.context.createLinearGradient(0, 0, 0, title.height);
     gradient.addColorStop(0, TITLE.highlight);
     gradient.addColorStop(TITLE.midpoint, TITLE.gold);
     gradient.addColorStop(1, TITLE.amber);
-    title.setFill(gradient);
-    this.tweens.add({ targets: title, alpha: TITLE.minAlpha, duration: TITLE.shimmerMs, yoyo: true, repeat: -1 });
+    title.setFill(gradient).setScale(baseScale * TITLE.enterScale).setAlpha(0);
+    glow.setScale(baseScale * GLOW.scale);
+
+    this.tweens.add({
+      targets: title, scale: baseScale, alpha: 1, duration: TITLE.enterMs, ease: 'Back.easeOut',
+      onComplete: () => this.tweens.add({ targets: title, alpha: TITLE.minAlpha, duration: TITLE.shimmerMs, yoyo: true, repeat: -1 }),
+    });
+    this.tweens.add({
+      targets: glow, alpha: GLOW.maxAlpha, duration: TITLE.enterMs,
+      onComplete: () => this.tweens.add({ targets: glow, alpha: GLOW.minAlpha, duration: TITLE.shimmerMs, yoyo: true, repeat: -1 }),
+    });
   }
 
   createLanguageSwitch(cx, y) {
+    const group = this.add.container(0, 0);
     const pill = this.add.graphics();
     pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(cx - 125, y - 19, 250, 38, 8);
     pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(cx - 125, y - 19, 250, 38, 8);
+    group.add(pill);
 
     const active = getLanguage();
     LANGS.forEach((code, i) => {
@@ -103,17 +139,19 @@ export class MenuScene extends Phaser.Scene {
       const label = this.add.text(x, y, t('languageShort', code), {
         fontFamily: TEXT_FONT, fontSize: '20px', color: isCurrent ? '#f4c95d' : '#c0cbe0', resolution: TEXT_RES,
       }).setOrigin(0.5);
+      group.add(label);
 
       if (isCurrent) {
-        this.add.graphics().lineStyle(2, 0xf4c95d, 1).lineBetween(x - 16, y + 13, x + 16, y + 13);
+        group.add(this.add.graphics().lineStyle(2, 0xf4c95d, 1).lineBetween(x - 16, y + 13, x + 16, y + 13));
       } else {
         label.setInteractive({ useHandCursor: true });
         label.on('pointerover', () => label.setColor('#ffffff'));
         label.on('pointerout', () => label.setColor('#c0cbe0'));
         label.on('pointerdown', () => { setLanguage(code); this.scene.restart(); });
       }
-      if (i < 2) this.add.text(x + 40, y, '·', { fontFamily: TEXT_FONT, fontSize: '20px', color: '#5c6890', resolution: TEXT_RES }).setOrigin(0.5);
+      if (i < 2) group.add(this.add.text(x + 40, y, '·', { fontFamily: TEXT_FONT, fontSize: '20px', color: '#5c6890', resolution: TEXT_RES }).setOrigin(0.5));
     });
+    return group;
   }
 
   createBestAndHint(cx) {
