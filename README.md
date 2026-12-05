@@ -105,7 +105,7 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Комикс: Щелкунчик оживает (`assets/sprites/comic-nutcracker-awakes.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework); композиция команды | CC0 1.0 + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Снежок (`assets/sprites/snowball.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Снежинка (`assets/sprites/flake.png`) | Текстура частиц | Создано командой Quadrant для проекта | Собственная графика |
-| Камин (`assets/sprites/fireplace.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
+| Камин и анимация огня (`assets/sprites/fireplace.png`, `fireplace-sheet.png`) | Спрайт и спрайт-лист | Создано командой Quadrant для проекта | Собственная графика |
 | Быстрая мышь (`assets/sprites/fast-mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), шахтёрская каска добавлена командой | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Принц (`assets/sprites/prince.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), корона и плащ добавлены командой | CC0 1.0 |
 | Свет (`assets/sprites/light.png`) | Текстура освещения | Создано командой Quadrant для проекта | Собственная графика |
