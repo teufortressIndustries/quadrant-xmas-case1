@@ -13,11 +13,29 @@ export class Snowman extends SnowWall {
     const extraSize = Math.max(0, size - CONFIG.build.snowmanMinSize);
     this.shotRange = range + extraSize * rangePerSize;
     this.shotIntervalMs = cooldownMs / (1 + extraSize * cooldownPerSize);
+    this.baseArt = this.texture.key;
+    this.hpStage = 'full';
     // Снеговик пружинит от основания, а центр тела остаётся на месте кома.
     this.setOrigin(0.5, 0.9);
     this.y += this.height * 0.4;
     this.body.updateFromGameObject();
-    this.play(`${this.texture.key}-idle`);
+    this.play(`${this.baseArt}-idle`);
+  }
+
+  damage(amount) {
+    super.damage(amount);
+    if (!this.active) return;
+
+    const ratio = this.hp / this.maxHp;
+    const stage = ratio < 0.25 ? 'broken' : ratio <= 0.5 ? 'half' : 'full';
+    if (stage === this.hpStage) return;
+
+    this.hpStage = stage;
+    this.anims.stop();
+    this.setTexture(stage === 'broken' ? 'snowman-broken' : 'snowman-half');
+    this.setOrigin(0.5, 0.9).setAlpha(1);
+    this.squash();
+    this.scene.effects?.puff(this.x, this.y, 4);
   }
 
   update(dt, mice) {
@@ -34,8 +52,10 @@ export class Snowman extends SnowWall {
   // Снежок летит к мыши короткой анимацией, попадание засчитывается в конце полёта.
   throwAt(target) {
     this.setFlipX(target.x < this.x);
-    this.play(`${this.texture.key}-throw`);
-    this.anims.chain(`${this.texture.key}-idle`);
+    if (this.hpStage === 'full') {
+      this.play(`${this.baseArt}-throw`);
+      this.anims.chain(`${this.baseArt}-idle`);
+    }
     this.squash();
     const scene = this.scene; // снеговик могут растопить, пока снежок в полёте
     const handX = this.x + this.width * (this.flipX ? -0.41 : 0.41);

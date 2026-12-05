@@ -81,6 +81,8 @@ export class BootScene extends Phaser.Scene {
   loadAllies() {
     const path = 'assets/sprites/';
     this.load.image('snowman', path + 'snowman.png');
+    this.load.image('snowman-half', path + 'snowman-half.png');
+    this.load.image('snowman-broken', path + 'snowman-broken.png');
     this.load.image('snowLeopard', path + 'snow-leopard.png');
     this.load.image('marie', path + 'marie.png');
     this.load.spritesheet('snowLeopardWalk', path + 'snow-leopard-walk.png', {
