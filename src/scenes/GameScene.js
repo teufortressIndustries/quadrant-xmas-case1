@@ -88,6 +88,7 @@ export class GameScene extends Phaser.Scene {
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
     this.tree.setScale(CONFIG.room.treeScale);
     this.tree.refreshBody();
+    this.gifts = this.add.image(CONFIG.tree.x - 44, CONFIG.tree.y + 125, 'gifts');
     this.fireplace = this.add.image(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace');
     this.treeHp = CONFIG.tree.hp;
     this.player = new Player(this, CONFIG.tree.x, CONFIG.tree.y + 110);

@@ -11,8 +11,8 @@ export const CONFIG = {
 
   // Масштабы героя, снега и теней.
   room: {
-    treeScale: 1.6,
-    playerScale: 1.3,
+    treeScale: 1.68,
+    playerScale: 1.5,
     snowAlphaMax: 0.78,
     iceAlpha: 0.64,
     shadowAlpha: 0.32,
@@ -101,6 +101,7 @@ export const CONFIG = {
   fatMouse: { speed: 35, grip: 6, iceGrip: 0.8, toughness: 1.8, damage: 2, gnawPerSecond: 3, score: 40, wobble: 0.1 },
   // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
   king: {
+    scale: 1.15,
     speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300, wobble: 0.2,
     summonIntervalMs: 6000, summonCount: 2, summonOffset: 44,
     bounceDistance: 130, bounceSpeed: 200, // отскок от ёлки после удара

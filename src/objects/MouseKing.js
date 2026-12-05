@@ -6,6 +6,7 @@ import { Mouse } from './Mouse.js';
 export class MouseKing extends Mouse {
   constructor(scene, x, y) {
     super(scene, x, y, 'king', CONFIG.king);
+    this.setBaseScale(CONFIG.king.scale);
     this.crowns = CONFIG.king.crowns;
     this.angry = false;
     this.summonCooldownMs = this.stats.summonIntervalMs;

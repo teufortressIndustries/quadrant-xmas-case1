@@ -43,8 +43,23 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     drawSprites(this);
+    this.createPlayerWalkAnimations();
 
     this.scene.start('Menu');
+  }
+
+  createPlayerWalkAnimations() {
+    const directions = ['down', 'left', 'right', 'up'];
+    directions.forEach((direction, row) => {
+      const key = `player-walk-${direction}`;
+      if (this.anims.exists(key)) return;
+      this.anims.create({
+        key,
+        frames: this.anims.generateFrameNumbers('playerWalk', { start: row * 4, end: row * 4 + 3 }),
+        frameRate: 10,
+        repeat: -1,
+      });
+    });
   }
 }
 

@@ -87,20 +87,20 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Шрифт PT Serif (`assets/fonts/PTSerif-*.ttf`) | Шрифт | ParaType, [Google Fonts](https://fonts.google.com/specimen/PT+Serif) | [SIL OFL 1.1](./assets/fonts/OFL-PTSerif.txt) |
 | Шрифт Yeseva One (`assets/fonts/YesevaOne-Regular.ttf`) | Шрифт | Jovanny Lemonad, [Google Fonts](https://fonts.google.com/specimen/Yeseva+One) | [SIL OFL 1.1](./assets/fonts/OFL-YesevaOne.txt) |
 | Щелкунчик (`assets/sprites/nutcracker.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
-| Кадры бега Щелкунчика (`assets/sprites/nutcracker-walk.png`) | Спрайт-лист | Создано командой Quadrant для проекта | Собственная графика |
+| Ходьба Щелкунчика (`assets/sprites/nutcracker-walk.png`) | Спрайт-лист: 4 направления × 4 кадра | Боковые кадры команды; виды спереди и сзади нарисованы командой по тому же референсу | Собственная графика |
 | Мышь (`assets/sprites/mouse.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Кадры бега мыши (`assets/sprites/mouse-walk.png`) | Спрайт-лист | Создано командой Quadrant для проекта | Собственная графика |
 | Мышь со свечой (`assets/sprites/candle-mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), кадр изменён, свеча добавлена командой | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Мышиный король (`assets/sprites/mouse-king.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), выбран кадр, размер подогнан | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Ёлка (`assets/sprites/christmas-tree.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
-| Подарки (`assets/sprites/gifts.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
+| Ёлка (`assets/sprites/christmas-tree.png`) | Спрайт | Создано командой Quadrant по референсу команды; сохранён пышный силуэт, адаптированы игрушки и гирлянда | Собственная графика |
+| Подарки (`assets/sprites/gifts.png`) | Спрайт, три коробки с объёмом и бантами | Создано командой Quadrant по референсу команды | Собственная графика |
 | Норка мышей (`assets/sprites/mouse-hole.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Снеговик (`assets/sprites/snowman.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), размер подогнан | CC0 1.0 |
 | Снежная стена (`assets/sprites/snow-wall.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Фон гостиной (`assets/sprites/living-room.png`) | Фон | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack) (паркет, ковёр, диван); террикон и композиция созданы командой | CC0 1.0 |
-| Комикс: полночь (`assets/sprites/comic-midnight.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); композиция команды | CC0 1.0 |
-| Комикс: мыши идут к ёлке (`assets/sprites/comic-mice-approach.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework) | CC0 1.0 + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Комикс: Щелкунчик оживает (`assets/sprites/comic-nutcracker-awakes.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework); композиция команды | CC0 1.0 + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Комикс: полночь (`assets/sprites/comic-midnight.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); ёлка и композиция — команда Quadrant | CC0 1.0 + собственная графика |
+| Комикс: мыши идут к ёлке (`assets/sprites/comic-mice-approach.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); ёлка — команда Quadrant; мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework) | CC0 1.0 + собственная графика + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Комикс: Щелкунчик оживает (`assets/sprites/comic-nutcracker-awakes.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); Щелкунчик и ёлка — команда Quadrant; мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework) | CC0 1.0 + собственная графика + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Снежок (`assets/sprites/snowball.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Снежинка (`assets/sprites/flake.png`) | Текстура частиц | Создано командой Quadrant для проекта | Собственная графика |
 | Камин (`assets/sprites/fireplace.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
