@@ -126,15 +126,13 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  // Барс перепрыгивает свои стены и снеговиков, поэтому коллайдера со structures нет — только удары по мышам.
   setupLeopardCollisions(leopard) {
-    const walls = this.physics.add.collider(leopard, this.structures);
     const mice = this.physics.add.overlap(leopard, this.mice, (ally, mouse) => ally.hitMouse(mouse));
     leopard.once('destroy', (ally, fromScene) => {
       this.leopard = null;
       // При закрытии сцены Arcade сам удаляет все коллайдеры.
-      if (fromScene) return;
-      walls.destroy();
-      mice.destroy();
+      if (!fromScene) mice.destroy();
     });
   }
 

@@ -82,7 +82,7 @@ export class SnowLeopard extends Phaser.Physics.Arcade.Image {
     if (direction.x !== 0) this.setFlipX(direction.x < 0);
   }
 
-  // Рывок даёт начальный толчок, дальше скорость гасит покрытие пола или стена.
+  // Рывок даёт начальный толчок, дальше скорость гасит покрытие пола: на льду дольше.
   slide(dt) {
     const { snowFriction, iceFriction, stopSpeed, dashCooldownMs } = CONFIG.snowLeopard;
     const friction = this.scene.snow.isIce(this.x, this.y) ? iceFriction : snowFriction;
