@@ -18,8 +18,8 @@ const FURNITURE = [
   { key: 'clock', x: 671, y: 18, depth: WALL_DEPTH },
 ];
 
-// Центр стекла окна — для подсветки, луна на картинке окна и подоконник, откуда луч падает на пол.
-const WINDOW = { x: 520, y: 43, moonX: 590, moonY: 28, sillY: 72 };
+// Центр стекла окна — для подсветки, и подоконник, откуда лунный луч падает на пол.
+const WINDOW = { x: 520, y: 43, sillY: 72 };
 
 const GARLAND = {
   start: 245, end: 710, bulbs: 12, colors: [0xff5b55, 0xffd45e, 0x65e59a, 0x70baff],
@@ -31,8 +31,7 @@ export class Room {
   constructor(scene) {
     this.scene = scene;
     this.windowCenter = { x: WINDOW.x, y: WINDOW.y };
-    this.moon = { x: WINDOW.moonX, y: WINDOW.moonY };
-    this.moonbeamStartY = WINDOW.sillY;
+    this.moonbeamOrigin = { x: WINDOW.x, y: WINDOW.sillY };
     this.drawRoom();
     this.drawFloorDecor();
     this.drawGarland();
