@@ -3,6 +3,7 @@ import { BUTTON_FONT, TEXT_RES } from './Fonts.js';
 import { Sound } from '../systems/Sound.js';
 
 const HOVER = { fill: 0xa82034, glow: 0.35, scale: 1.04, duration: 120 };
+const GLINT = { width: 18, angle: 15, alpha: 0.25, margin: 14, duration: 350 };
 const REST_FILL = 0x7c1626;
 const PRESS_SCALE = 0.97;
 const CLICK_VOLUME = 0.16;
@@ -22,12 +23,15 @@ export function makeButton(scene, x, y, label, onClick, { compact = false } = {}
 
   const width = Math.max(minW, text.width + (compact ? 44 : 72));
   const plate = scene.add.graphics();
-  const button = scene.add.container(x, y, [plate, text]).setSize(width, height).setInteractive({ useHandCursor: true });
+  const glint = scene.add.rectangle(0, 0, GLINT.width, height - 12, 0xffffff, GLINT.alpha)
+    .setAngle(GLINT.angle).setVisible(false);
+  const button = scene.add.container(x, y, [plate, glint, text]).setSize(width, height).setInteractive({ useHandCursor: true });
   drawPlate(plate, width, height, REST_FILL, 0);
   const hover = (active) => {
     drawPlate(plate, width, height, active ? HOVER.fill : REST_FILL, active ? HOVER.glow : 0);
     scene.tweens.killTweensOf(button);
     scene.tweens.add({ targets: button, scale: active ? HOVER.scale : 1, duration: HOVER.duration, ease: 'Power2' });
+    sweepGlint(scene, glint, width, active);
   };
   button.on('pointerover', () => hover(true));
   button.on('pointerout', () => hover(false));
@@ -38,6 +42,20 @@ export function makeButton(scene, x, y, label, onClick, { compact = false } = {}
     onClick();
   });
   return button;
+}
+
+function sweepGlint(scene, glint, width, active) {
+  scene.tweens.killTweensOf(glint);
+  if (!active) {
+    glint.setVisible(false);
+    return;
+  }
+  const edge = width / 2 - GLINT.margin;
+  glint.setPosition(-edge, 0).setAlpha(GLINT.alpha).setVisible(true);
+  scene.tweens.add({
+    targets: glint, x: edge, alpha: 0, duration: GLINT.duration, ease: 'Sine.easeOut',
+    onComplete: () => glint.setVisible(false),
+  });
 }
 
 // Глубокая тень, внешняя тёмная окантовка, верхний блик и чёткая золотая рамка.
