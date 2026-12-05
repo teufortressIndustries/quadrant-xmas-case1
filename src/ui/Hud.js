@@ -1,100 +1,113 @@
-// Владелец: Участник 3. Надписи поверх игры: полоска здоровья ёлки, очки, волна N/M, размер кома.
+// Владелец: Участник 3. Здоровье ёлки, счёт, волна и размер снежного кома.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
-import { TEXT_RES } from './Fonts.js';
+import { addPanel } from './Decor.js';
+import { TEXT_FONT, TEXT_RES } from './Fonts.js';
 
-const HP_BAR_W = 136;
-const HP_BAR_H = 16;
+const DEPTH = 10;
+const PANEL = { x: 10, y: 8, width: 400, height: 68, inset: 14, topRow: 29, bottomRow: 56 };
+const STYLE = { fontFamily: TEXT_FONT, fontSize: 20, color: '#fff2d5', resolution: TEXT_RES };
+const SMALL_STYLE = { ...STYLE, fontSize: 16, color: '#efd18d' };
+const HP = {
+  width: 124, height: 16, gap: 10, inset: 2, duration: 280, size: 13, borderWidth: 1, textStroke: 2,
+  track: 0x19182a, border: 0xccad68, healthy: 0x419576, warning: 0xc59738, low: 0xc5484e,
+  warningRatio: 0.5, lowRatio: 0.25, hitText: '#ff9292',
+};
+const BALL = { width: 40, height: 6, offsetY: 34, track: 0x000000, trackAlpha: 0.5, fill: 0x85c1e9 };
+const BANNER = { y: 98, size: 36, stroke: '#231525', thickness: 5, hold: 1500, fade: 600 };
+const MUTED_COLOR = '#b0bbcd';
 
 export class Hud {
   constructor(scene) {
     this.scene = scene;
-    this.lastTreeHp = CONFIG.tree.hp;
-    this.damaged = false;
+    const left = PANEL.x + PANEL.inset;
+    const right = PANEL.x + PANEL.width - PANEL.inset;
+    addPanel(scene, PANEL.x, PANEL.y, PANEL.width, PANEL.height).setDepth(DEPTH);
+    this.treeLabel = scene.add.text(left, PANEL.topRow, t('tree'), STYLE).setOrigin(0, 0.5).setDepth(DEPTH);
+    this.createHpBar(left + this.treeLabel.width + HP.gap);
+    this.scoreText = scene.add.text(right, PANEL.topRow, '', STYLE).setOrigin(1, 0.5).setDepth(DEPTH);
+    this.waveText = scene.add.text(right, PANEL.bottomRow, '', SMALL_STYLE).setOrigin(1, 0.5).setDepth(DEPTH);
+    this.setupMute(scene, left);
 
-    const style = { fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 4, resolution: TEXT_RES };
-    this.treeLabel = scene.add.text(16, 12, t('tree'), style).setDepth(10);
-    this.hpBarX = this.treeLabel.x + this.treeLabel.width + 10;
-    this.hpBar = scene.add.graphics().setDepth(10);
-    this.hpText = scene.add.text(this.hpBarX + HP_BAR_W / 2, 22, '', {
-      fontSize: '13px', color: '#ffffff', stroke: '#000000', strokeThickness: 3, resolution: TEXT_RES,
-    }).setOrigin(0.5).setDepth(10);
-    this.scoreText = scene.add.text(this.hpBarX + HP_BAR_W + 20, 12, '', style).setDepth(10);
-
-    this.banner = scene.add.text(CONFIG.width / 2, 80, '', { ...style, fontSize: '36px' }).setOrigin(0.5).setDepth(10);
-    this.sizeBar = scene.add.graphics().setDepth(10);
-
-    scene.events.on('waveStarted', (n) => this.showBanner(scene, `${t('wave')} ${n}/${CONFIG.waves.length}`));
-    scene.events.on('bossStarted', () => this.showBanner(scene, t('boss')));
-    scene.events.on('strike', () => this.showBanner(scene, t('strike')));
-    this.setupMute(scene);
+    this.banner = scene.add.text(CONFIG.width / 2, BANNER.y, '', {
+      ...STYLE, fontSize: BANNER.size, stroke: BANNER.stroke, strokeThickness: BANNER.thickness,
+    }).setOrigin(0.5).setDepth(DEPTH);
+    this.sizeBar = scene.add.graphics().setDepth(DEPTH);
+    scene.events.on('waveStarted', (n) => this.showWave(`${t('wave')} ${n}/${CONFIG.waves.length}`));
+    scene.events.on('bossStarted', () => this.showWave(t('boss')));
+    scene.events.on('strike', () => this.showBanner(t('strike')));
   }
 
-  setupMute(scene) {
-    scene.sound.mute = localStorage.getItem('muted') === '1';
-    const label = scene.add.text(16, 40, '', {
-      fontSize: '16px', color: '#f4c95d', stroke: '#000000', strokeThickness: 3, resolution: TEXT_RES,
-    }).setDepth(10);
+  createHpBar(x) {
+    const scene = this.scene;
+    const y = PANEL.topRow;
+    scene.add.rectangle(x, y, HP.width, HP.height, HP.track)
+      .setOrigin(0, 0.5).setStrokeStyle(HP.borderWidth, HP.border).setDepth(DEPTH);
+    this.hpFill = scene.add.rectangle(x + HP.inset, y, HP.width - 2 * HP.inset, HP.height - 2 * HP.inset, HP.healthy)
+      .setOrigin(0, 0.5).setDepth(DEPTH);
+    this.lastTreeHp = scene.treeHp;
+    this.hpText = scene.add.text(x + HP.width / 2, y, `${scene.treeHp}/${CONFIG.tree.hp}`, {
+      ...STYLE, fontSize: HP.size, stroke: BANNER.stroke, strokeThickness: HP.textStroke,
+    }).setOrigin(0.5).setDepth(DEPTH);
+  }
 
+  setupMute(scene, x) {
+    let muted = localStorage.getItem('muted') === '1';
+    const label = scene.add.text(x, PANEL.bottomRow, '', SMALL_STYLE).setOrigin(0, 0.5).setDepth(DEPTH);
     const refresh = () => {
-      label.setText(scene.sound.mute ? '♪× M' : '♪ M');
-      label.setColor(scene.sound.mute ? '#888888' : '#f4c95d');
+      scene.sound.mute = muted;
+      label.setText(t(muted ? 'soundOff' : 'soundOn'));
+      label.setColor(muted ? MUTED_COLOR : SMALL_STYLE.color);
     };
-    const toggle = () => {
-      scene.sound.mute = !scene.sound.mute;
-      localStorage.setItem('muted', scene.sound.mute ? '1' : '0');
-      refresh();
-    };
-
     refresh();
     scene.input.keyboard.on('keydown-M', (event) => {
-      if (!event.repeat) toggle(); // зажатая M не щёлкает звук много раз
+      if (event.repeat) return;
+      muted = !muted;
+      localStorage.setItem('muted', muted ? '1' : '0');
+      refresh();
     });
   }
 
   update(scene) {
-    if (scene.treeHp < this.lastTreeHp) this.flashTreeDamage();
-    this.lastTreeHp = scene.treeHp;
-
-    this.drawTreeHp(Math.max(0, scene.treeHp));
-    this.scoreText.setText(`${t('score')}: ${scene.score}`);
-
-    // Полоска над Щелкунчиком показывает размер кома.
-    const p = scene.player;
-    const filled = scene.carried ? scene.carried.size / CONFIG.ball.maxSize : 0;
-    this.sizeBar.clear();
-    this.sizeBar.fillStyle(0x000000, 0.5).fillRect(p.x - 20, p.y - 34, 40, 6);
-    this.sizeBar.fillStyle(0x85c1e9).fillRect(p.x - 20, p.y - 34, 40 * filled, 6);
-  }
-
-  drawTreeHp(hp) {
-    const ratio = Phaser.Math.Clamp(hp / CONFIG.tree.hp, 0, 1);
-    const color = ratio > 0.5 ? 0x2ecc71 : ratio > 0.25 ? 0xf1c40f : 0xe74c3c;
-    const border = this.damaged ? 0xff4d4d : 0xffffff;
-
-    this.hpBar.clear();
-    this.hpBar.fillStyle(0x000000, 0.65).fillRoundedRect(this.hpBarX, 14, HP_BAR_W, HP_BAR_H, 4);
-    if (ratio > 0) {
-      this.hpBar.fillStyle(color, 1).fillRoundedRect(this.hpBarX + 2, 16, (HP_BAR_W - 4) * ratio, HP_BAR_H - 4, 3);
+    const hp = Math.max(0, scene.treeHp);
+    if (hp !== this.lastTreeHp) this.updateHp(hp);
+    if (this.lastScore !== scene.score) {
+      this.scoreText.setText(`${t('score')}: ${scene.score}`);
+      this.lastScore = scene.score;
     }
-    this.hpBar.lineStyle(1.5, border, this.damaged ? 1 : 0.7).strokeRoundedRect(this.hpBarX, 14, HP_BAR_W, HP_BAR_H, 4);
-    this.hpText.setText(`${hp}/${CONFIG.tree.hp}`);
+
+    const filled = scene.carried ? scene.carried.size / CONFIG.ball.maxSize : 0;
+    const x = scene.player.x - BALL.width / 2;
+    const y = scene.player.y - BALL.offsetY;
+    this.sizeBar.clear();
+    this.sizeBar.fillStyle(BALL.track, BALL.trackAlpha).fillRect(x, y, BALL.width, BALL.height);
+    this.sizeBar.fillStyle(BALL.fill).fillRect(x, y, BALL.width * filled, BALL.height);
   }
 
-  // При ударе по ёлке надпись и рамка полоски коротко мигают красным.
-  flashTreeDamage() {
-    this.damaged = true;
-    this.treeLabel.setColor('#ff4d4d');
-    this.scene.time.delayedCall(280, () => {
-      if (!this.treeLabel.scene) return;
-      this.damaged = false;
-      this.treeLabel.setColor('#ffffff');
+  updateHp(hp) {
+    const ratio = Phaser.Math.Clamp(hp / CONFIG.tree.hp, 0, 1);
+    const color = ratio <= HP.lowRatio ? HP.low : ratio <= HP.warningRatio ? HP.warning : HP.healthy;
+    this.hpFill.setFillStyle(color);
+    this.hpText.setText(`${hp}/${CONFIG.tree.hp}`);
+    if (hp < this.lastTreeHp) this.treeLabel.setColor(HP.hitText);
+    this.lastTreeHp = hp;
+
+    // При следующем ударе продолжаем с той ширины, которую сейчас видит игрок.
+    this.scene.tweens.killTweensOf(this.hpFill);
+    this.scene.tweens.add({
+      targets: this.hpFill, scaleX: ratio, duration: HP.duration, ease: 'Sine.easeOut',
+      onComplete: () => this.treeLabel.setColor(STYLE.color),
     });
   }
 
-  showBanner(scene, text) {
+  showWave(text) {
+    this.waveText.setText(text);
+    this.showBanner(text);
+  }
+
+  showBanner(text) {
+    this.scene.tweens.killTweensOf(this.banner);
     this.banner.setText(text).setAlpha(1);
-    scene.tweens.killTweensOf(this.banner);
-    scene.tweens.add({ targets: this.banner, alpha: 0, delay: 1500, duration: 600 });
+    this.scene.tweens.add({ targets: this.banner, alpha: 0, delay: BANNER.hold, duration: BANNER.fade });
   }
 }

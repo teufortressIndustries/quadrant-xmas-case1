@@ -6,6 +6,9 @@ const TEXTS = {
     title: 'Щелкунчик: Полночь у ёлки',
     play: 'Играть',
     language: 'Язык: Русский',
+    languageShort: 'РУС',
+    soundOn: 'M · Звук включён',
+    soundOff: 'M · Звук выключен',
     hintMove: 'WASD или стрелки — ходить',
     hintRoll: 'Катай ком по снегу — он растёт',
     hintKick: 'Клик мышью — толкнуть ком в сторону курсора',
@@ -32,19 +35,21 @@ const TEXTS = {
     kick: 'Толкнуть',
     build: 'Построить',
     titleSmall: 'Щелкунчик',
-    titleBig: 'Полночь у ёлки',
+    titleBig: 'Полночь\nу ёлки',
     pressEnter: 'Enter — начать',
     statTime: 'Время',
     statKills: 'Мышей сбито',
     statStrikes: 'Страйков',
     statBestCombo: 'Лучшая серия',
-    sec: 'с',
     musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
   },
   kk: {
     title: 'Щелкунчик: Шырша жанындағы түн',
     play: 'Ойнау',
     language: 'Тіл: Қазақша',
+    languageShort: 'ҚАЗ',
+    soundOn: 'M · Дыбыс қосулы',
+    soundOff: 'M · Дыбыс өшірулі',
     hintMove: 'WASD немесе бағыттар — жүру',
     hintRoll: 'Қар кесегін қармен домалат — ол үлкейеді',
     hintKick: 'Тінтуірді бас — кесекті курсорға қарай итер',
@@ -71,19 +76,21 @@ const TEXTS = {
     kick: 'Итеру',
     build: 'Салу',
     titleSmall: 'Щелкунчик',
-    titleBig: 'Шырша жанындағы түн',
+    titleBig: 'Шырша\nжанындағы түн',
     pressEnter: 'Enter — бастау',
     statTime: 'Уақыт',
     statKills: 'Құлатылған тышқан',
     statStrikes: 'Страйк',
     statBestCombo: 'Үздік серия',
-    sec: 'с',
     musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
   },
   en: {
     title: 'Nutcracker: Midnight by the Tree',
     play: 'Play',
     language: 'Language: English',
+    languageShort: 'ENG',
+    soundOn: 'M · Sound on',
+    soundOff: 'M · Sound off',
     hintMove: 'WASD or arrows — move',
     hintRoll: 'Roll the snowball over snow — it grows',
     hintKick: 'Click — kick the snowball toward the cursor',
@@ -110,21 +117,20 @@ const TEXTS = {
     kick: 'Kick',
     build: 'Build',
     titleSmall: 'The Nutcracker',
-    titleBig: 'Midnight by the Tree',
+    titleBig: 'Midnight\nby the Tree',
     pressEnter: 'Press Enter to start',
     statTime: 'Time',
     statKills: 'Mice hit',
     statStrikes: 'Strikes',
     statBestCombo: 'Best combo',
-    sec: 's',
     musicCredit: 'Music: Kevin MacLeod (incompetech.com), CC BY 4.0',
   },
 };
 
 let current = localStorage.getItem('lang') || 'ru';
 
-export function t(key) {
-  return TEXTS[current][key] ?? key;
+export function t(key, language = current) {
+  return TEXTS[language][key] ?? key;
 }
 
 export function getLanguage() {

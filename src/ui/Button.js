@@ -1,5 +1,11 @@
 // Владелец: Участник 3. Кнопка в стиле 16-bit RPG: бордовая плашка с двойной рамкой, бликом и золотым свечением.
 import { BUTTON_FONT, TEXT_RES } from './Fonts.js';
+import { Sound } from '../systems/Sound.js';
+
+const HOVER = { fill: 0xa82034, glow: 0.35, scale: 1.04, duration: 120 };
+const REST_FILL = 0x7c1626;
+const PRESS_SCALE = 0.97;
+const CLICK_VOLUME = 0.16;
 
 export function makeButton(scene, x, y, label, onClick, { compact = false } = {}) {
   const minW = compact ? 150 : 250;
@@ -16,19 +22,19 @@ export function makeButton(scene, x, y, label, onClick, { compact = false } = {}
 
   const width = Math.max(minW, text.width + (compact ? 44 : 72));
   const plate = scene.add.graphics();
-  drawPlate(plate, width, height, 0x7c1626, 0);
-
   const button = scene.add.container(x, y, [plate, text]).setSize(width, height).setInteractive({ useHandCursor: true });
-  button.on('pointerover', () => {
-    drawPlate(plate, width, height, 0xa82034, 0.35);
-    scene.tweens.add({ targets: button, scale: 1.04, duration: 120, ease: 'Power2' });
-  });
-  button.on('pointerout', () => {
-    drawPlate(plate, width, height, 0x7c1626, 0);
-    scene.tweens.add({ targets: button, scale: 1, duration: 120, ease: 'Power2' });
-  });
+  drawPlate(plate, width, height, REST_FILL, 0);
+  const hover = (active) => {
+    drawPlate(plate, width, height, active ? HOVER.fill : REST_FILL, active ? HOVER.glow : 0);
+    scene.tweens.killTweensOf(button);
+    scene.tweens.add({ targets: button, scale: active ? HOVER.scale : 1, duration: HOVER.duration, ease: 'Power2' });
+  };
+  button.on('pointerover', () => hover(true));
+  button.on('pointerout', () => hover(false));
   button.on('pointerdown', () => {
-    button.setScale(0.97);
+    scene.tweens.killTweensOf(button);
+    button.setScale(PRESS_SCALE);
+    new Sound(scene).play('build', CLICK_VOLUME);
     onClick();
   });
   return button;

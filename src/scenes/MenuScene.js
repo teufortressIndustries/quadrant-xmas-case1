@@ -1,16 +1,18 @@
 // Владелец: Участник 3. Стартовый экран: живая пиксель-арт диорама в гостиной, заголовок, кнопка игры, языки и звук.
 import { CONFIG } from '../config.js';
 import { t, getLanguage, setLanguage } from '../i18n.js';
-import { addLivingRoomBg, addFallingSnow, addMagicSparks, setCrisp } from '../ui/Decor.js';
+import { addLivingRoomBg, addFallingSnow, addMagicSparks, addPanel, setCrisp } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
 import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { Sound } from '../systems/Sound.js';
 
-const LANGS = [
-  { code: 'ru', label: 'РУС' },
-  { code: 'kk', label: 'ҚАЗ' },
-  { code: 'en', label: 'ENG' },
-];
+const LANGS = ['ru', 'kk', 'en'];
+const PANEL = { top: 69, width: 540, height: 432 };
+const TITLE = {
+  y: 224, size: 72, width: 492, height: 150, stroke: '#2c1012', thickness: 6,
+  highlight: '#fff2bb', gold: '#f4c95d', amber: '#cc8e3a', midpoint: 0.55,
+  minAlpha: 0.88, shimmerMs: 1700,
+};
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -23,17 +25,14 @@ export class MenuScene extends Phaser.Scene {
 
   create() {
     const cx = CONFIG.width / 2;
-    this.sound.mute = localStorage.getItem('muted') === '1';
     this.leaving = false;
     this.cameras.main.fadeIn(450, 0, 0, 0);
 
     addLivingRoomBg(this, { darkness: 0.56 });
+    addPanel(this, cx - PANEL.width / 2, PANEL.top, PANEL.width, PANEL.height);
     this.createDiorama();
     addMagicSparks(this, 85, 250);
     addFallingSnow(this);
-
-    // Мягкий тёмный акцент по центру, чтобы заголовок и кнопки читались поверх ковра.
-    this.add.graphics().fillStyle(0x070a14, 0.44).fillRoundedRect(cx - 260, 74, 520, 445, 28);
 
     this.createTitle(cx);
     makeButton(this, cx, 345, t('play'), () => this.startGame());
@@ -71,24 +70,25 @@ export class MenuScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.lineStyle(1.5, 0xf4c95d, 0.8).lineBetween(cx - 140, 132, cx - 20, 132).lineBetween(cx + 20, 132, cx + 140, 132);
     g.fillStyle(0xf4c95d, 0.95).fillPoints([{ x: cx, y: 125 }, { x: cx + 7, y: 132 }, { x: cx, y: 139 }, { x: cx - 7, y: 132 }], true);
+    this.createGoldTitle(cx);
+  }
 
-    const bigText = t('titleBig');
-    const title = this.add.text(cx, 205, bigText, {
+  createGoldTitle(cx) {
+    const title = this.add.text(cx, TITLE.y, t('titleBig'), {
       fontFamily: TITLE_FONT,
-      fontSize: bigText.length > 16 ? '48px' : '60px',
+      fontSize: TITLE.size,
       resolution: TEXT_RES,
-      stroke: '#260b10',
-      strokeThickness: 5,
+      stroke: TITLE.stroke,
+      strokeThickness: TITLE.thickness,
       align: 'center',
-      wordWrap: { width: 560 },
-      shadow: { offsetX: 0, offsetY: 6, color: '#000000', blur: 16, fill: true, stroke: true },
     }).setOrigin(0.5);
-
+    title.setScale(Math.min(1, TITLE.width / title.width, TITLE.height / title.height));
     const gradient = title.context.createLinearGradient(0, 0, 0, title.height);
-    gradient.addColorStop(0, '#fff9e6');
-    gradient.addColorStop(0.55, '#f4c95d');
-    gradient.addColorStop(1, '#c88628');
+    gradient.addColorStop(0, TITLE.highlight);
+    gradient.addColorStop(TITLE.midpoint, TITLE.gold);
+    gradient.addColorStop(1, TITLE.amber);
     title.setFill(gradient);
+    this.tweens.add({ targets: title, alpha: TITLE.minAlpha, duration: TITLE.shimmerMs, yoyo: true, repeat: -1 });
   }
 
   createLanguageSwitch(cx, y) {
@@ -97,10 +97,10 @@ export class MenuScene extends Phaser.Scene {
     pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(cx - 125, y - 19, 250, 38, 8);
 
     const active = getLanguage();
-    LANGS.forEach((item, i) => {
+    LANGS.forEach((code, i) => {
       const x = cx - 80 + i * 80;
-      const isCurrent = item.code === active;
-      const label = this.add.text(x, y, item.label, {
+      const isCurrent = code === active;
+      const label = this.add.text(x, y, t('languageShort', code), {
         fontFamily: TEXT_FONT, fontSize: '20px', color: isCurrent ? '#f4c95d' : '#c0cbe0', resolution: TEXT_RES,
       }).setOrigin(0.5);
 
@@ -110,7 +110,7 @@ export class MenuScene extends Phaser.Scene {
         label.setInteractive({ useHandCursor: true });
         label.on('pointerover', () => label.setColor('#ffffff'));
         label.on('pointerout', () => label.setColor('#c0cbe0'));
-        label.on('pointerdown', () => { setLanguage(item.code); this.scene.restart(); });
+        label.on('pointerdown', () => { setLanguage(code); this.scene.restart(); });
       }
       if (i < 2) this.add.text(x + 40, y, '·', { fontFamily: TEXT_FONT, fontSize: '20px', color: '#5c6890', resolution: TEXT_RES }).setOrigin(0.5);
     });
@@ -150,13 +150,15 @@ export class MenuScene extends Phaser.Scene {
     const icon = this.add.text(x, y, '♪', { fontFamily: TEXT_FONT, fontSize: '22px', color: '#f4c95d', resolution: TEXT_RES }).setOrigin(0.5);
     const slash = this.add.graphics().lineStyle(2.5, 0xe74c3c, 1).lineBetween(x - 10, y + 10, x + 10, y - 10);
 
+    let muted = localStorage.getItem('muted') === '1';
     const refresh = () => {
-      icon.setColor(this.sound.mute ? '#7b879e' : '#f4c95d');
-      slash.setVisible(this.sound.mute);
+      this.sound.mute = muted;
+      icon.setColor(muted ? '#7b879e' : '#f4c95d');
+      slash.setVisible(muted);
     };
     const toggle = () => {
-      this.sound.mute = !this.sound.mute;
-      localStorage.setItem('muted', this.sound.mute ? '1' : '0');
+      muted = !muted;
+      localStorage.setItem('muted', muted ? '1' : '0');
       refresh();
     };
 

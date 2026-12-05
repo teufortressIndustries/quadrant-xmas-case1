@@ -4,6 +4,14 @@ import { CONFIG } from '../config.js';
 const PAGE_BG = 0x090b16;
 const PAGE_BG_HEX = '#090b16';
 const GARLAND_COLORS = [0xff4d4d, 0xffd34d, 0x4de088];
+const PANEL = { fill: 0x090d1e, alpha: 0.86, gold: 0xf4c95d, edgeAlpha: 0.72, border: 1.5, radius: 10 };
+
+export function addPanel(scene, x, y, width, height) {
+  const panel = scene.add.graphics();
+  panel.fillStyle(PANEL.fill, PANEL.alpha).fillRoundedRect(x, y, width, height, PANEL.radius);
+  panel.lineStyle(PANEL.border, PANEL.gold, PANEL.edgeAlpha).strokeRoundedRect(x, y, width, height, PANEL.radius);
+  return panel;
+}
 
 // Выключает сглаживание, чтобы пиксель-арт при увеличении оставался чётким.
 export function setCrisp(scene, key) {
@@ -12,7 +20,7 @@ export function setCrisp(scene, key) {
   }
 }
 
-export function addLivingRoomBg(scene, { darkness = 0.62 } = {}) {
+export function addLivingRoomBg(scene, { darkness = 0.62, lights = true, shade = 0x090d22 } = {}) {
   setPageBackground();
   if (scene.textures.exists('livingRoomBg')) {
     setCrisp(scene, 'livingRoomBg');
@@ -22,8 +30,8 @@ export function addLivingRoomBg(scene, { darkness = 0.62 } = {}) {
     scene.add.graphics().fillGradientStyle(PAGE_BG, PAGE_BG, 0x1a2244, 0x1a2244, 1).fillRect(0, 0, CONFIG.width, CONFIG.height);
   }
 
-  scene.add.graphics().fillStyle(0x090d22, darkness).fillRect(0, 0, CONFIG.width, CONFIG.height);
-  addRoomLights(scene);
+  scene.add.graphics().fillStyle(shade, darkness).fillRect(0, 0, CONFIG.width, CONFIG.height);
+  if (lights) addRoomLights(scene);
   drawEdgeFade(scene);
 }
 
