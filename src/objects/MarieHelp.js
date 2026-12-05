@@ -4,10 +4,8 @@ import { t } from '../i18n.js';
 import { TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 
 const APPEAR_MS = 180;
-const WINDUP_MS = 320;
 const FADE_MS = 180;
 const RISE = 6;
-const LEAN = 14;
 const UI_DEPTH = 11;
 const LABEL_STYLE = { fontFamily: TEXT_FONT, fontSize: 18, color: '#fff2d5', resolution: TEXT_RES };
 
@@ -57,7 +55,7 @@ export class MarieHelp {
     this.targetX = king.x;
     this.targetY = king.y;
     this.facing = king.x < x ? -1 : 1;
-    this.marie = scene.add.image(x, this.groundY + RISE, 'marie')
+    this.marie = scene.add.image(x, this.groundY + RISE, 'marieThrow', 0)
       .setDepth(4).setAlpha(0).setFlipX(this.facing < 0);
   }
 
@@ -67,7 +65,8 @@ export class MarieHelp {
 
     const previousMs = this.elapsedMs;
     this.elapsedMs += delta;
-    if (previousMs < WINDUP_MS && this.elapsedMs >= WINDUP_MS && this.marie?.active) {
+    const { windupMs } = CONFIG.marie;
+    if (previousMs < windupMs && this.elapsedMs >= windupMs && this.marie?.active) {
       this.throwSlipper();
     }
     if (this.marie?.active) this.updateMarie();
@@ -75,25 +74,28 @@ export class MarieHelp {
   }
 
   updateMarie() {
-    if (this.elapsedMs < WINDUP_MS) {
+    const { windupMs, throwFps, stayMs } = CONFIG.marie;
+    if (this.elapsedMs < windupMs) {
       const rise = Math.min(1, this.elapsedMs / APPEAR_MS);
       this.marie.setAlpha(rise).setY(this.groundY + RISE * (1 - rise));
-      this.marie.setAngle(-this.facing * LEAN * this.elapsedMs / WINDUP_MS);
       return;
     }
 
-    const sinceThrow = this.elapsedMs - WINDUP_MS;
-    const lean = Math.max(0, 1 - sinceThrow / APPEAR_MS);
-    const fade = Math.max(0, sinceThrow - CONFIG.marie.stayMs) / FADE_MS;
+    const sinceThrow = this.elapsedMs - windupMs;
+    if (sinceThrow >= 1000 / throwFps && this.marie.texture.key !== 'marie') {
+      this.marie.setTexture('marie');
+    }
+    const fade = Math.max(0, sinceThrow - stayMs) / FADE_MS;
     if (fade >= 1) {
       this.marie.destroy();
       return;
     }
-    this.marie.setY(this.groundY).setAngle(this.facing * LEAN * lean).setAlpha(1 - fade);
+    this.marie.setY(this.groundY).setAlpha(1 - fade);
   }
 
   throwSlipper() {
-    this.launchX = this.marie.x + this.facing * 9;
+    this.marie.setFrame(1);
+    this.launchX = this.marie.x + this.facing * 11;
     this.launchY = this.groundY - 6;
     this.slipper = this.scene.add.image(this.launchX, this.launchY, 'slipper').setDepth(8);
   }
@@ -105,8 +107,8 @@ export class MarieHelp {
       this.targetX = king.x;
       this.targetY = king.y;
     }
-    const { flyMs, arcHeight, spinTurns } = CONFIG.marie;
-    const progress = Math.min(1, (this.elapsedMs - WINDUP_MS) / flyMs);
+    const { flyMs, arcHeight, spinTurns, windupMs } = CONFIG.marie;
+    const progress = Math.min(1, (this.elapsedMs - windupMs) / flyMs);
     const lift = 4 * arcHeight * progress * (1 - progress);
     this.slipper.setPosition(
       Phaser.Math.Linear(this.launchX, this.targetX, progress),

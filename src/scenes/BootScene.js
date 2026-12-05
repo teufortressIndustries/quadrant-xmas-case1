@@ -3,6 +3,8 @@
 
 import { drawSprites } from '../art/SpriteArt.js';
 import { loadFonts } from '../ui/Fonts.js';
+import { setCrisp } from '../ui/Decor.js';
+import { CONFIG } from '../config.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -21,10 +23,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('king', 'assets/sprites/mouse-king.png');
     this.load.image('snowball', 'assets/sprites/snowball.png');
     this.load.image('flake', 'assets/sprites/flake.png');
-    this.load.image('wall', 'assets/sprites/snow-wall.png');
-    this.load.image('snowman', 'assets/sprites/snowman.png');
-    this.load.image('snowLeopard', 'assets/sprites/snow-leopard.png');
-    this.load.image('marie', 'assets/sprites/marie.png');
+    this.loadAllies();
     this.load.image('slipper', 'assets/sprites/slipper.png');
     this.load.image('tree', 'assets/sprites/christmas-tree.png');
     this.load.image('gifts', 'assets/sprites/gifts.png');
@@ -47,8 +46,55 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     drawSprites(this);
-
+    this.createAllyAnimations();
     this.scene.start('Menu');
+  }
+
+  loadAllies() {
+    const path = 'assets/sprites/';
+    this.load.image('snowman', path + 'snowman.png');
+    this.load.image('snowLeopard', path + 'snow-leopard.png');
+    this.load.image('marie', path + 'marie.png');
+    this.load.spritesheet('snowLeopardWalk', path + 'snow-leopard-walk.png', {
+      frameWidth: 48, frameHeight: 32,
+    });
+    this.load.spritesheet('marieThrow', path + 'marie-sheet.png', {
+      frameWidth: 24, frameHeight: 32,
+    });
+    for (const { art } of CONFIG.structures.wall) {
+      this.load.image(art, path + art + '.png');
+      this.load.image(art + '-vertical', path + art + '-vertical.png');
+    }
+    for (const { art, width, height } of CONFIG.structures.snowman) {
+      this.load.spritesheet(art, path + art + '-sheet.png', {
+        frameWidth: width, frameHeight: height,
+      });
+    }
+  }
+
+  createAllyAnimations() {
+    const { idleFps, throwFps } = CONFIG.snowman;
+    for (const { art } of CONFIG.structures.snowman) {
+      this.anims.create({
+        key: art + '-idle', frames: this.anims.generateFrameNumbers(art, { frames: [0, 1] }),
+        frameRate: idleFps, repeat: -1,
+      });
+      this.anims.create({
+        key: art + '-throw', frames: this.anims.generateFrameNumbers(art, { frames: [2] }),
+        frameRate: throwFps,
+      });
+      setCrisp(this, art);
+    }
+    for (const { art } of CONFIG.structures.wall) {
+      setCrisp(this, art);
+      setCrisp(this, art + '-vertical');
+    }
+    this.anims.create({
+      key: 'snowLeopardRun',
+      frames: this.anims.generateFrameNumbers('snowLeopardWalk', { start: 0, end: 3 }),
+      frameRate: CONFIG.snowLeopard.runFps, repeat: -1,
+    });
+    ['snowLeopard', 'snowLeopardWalk', 'marie', 'marieThrow'].forEach((key) => setCrisp(this, key));
   }
 }
 

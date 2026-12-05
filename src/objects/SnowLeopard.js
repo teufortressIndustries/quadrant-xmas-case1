@@ -1,11 +1,9 @@
 // Владелец: Участник 1. Снежный барс — союзник из самого большого кома.
 import { CONFIG } from '../config.js';
 
-const STEP_SPEED = 14;
-const STEP_TILT = 3;
 const REST_TOLERANCE = 4;
 
-export class SnowLeopard extends Phaser.Physics.Arcade.Image {
+export class SnowLeopard extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y) {
     super(scene, x, y, 'snowLeopard');
     scene.add.existing(this);
@@ -17,7 +15,11 @@ export class SnowLeopard extends Phaser.Physics.Arcade.Image {
     this.dashing = false;
     this.hitMice = new Set();
     this.dashKills = 0;
-    this.stepTime = 0;
+  }
+
+  preUpdate(time, delta) {
+    if (this.scene.paused || this.scene.frozenMs > 0) return;
+    super.preUpdate(time, delta);
   }
 
   update(dt, mice) {
@@ -40,7 +42,8 @@ export class SnowLeopard extends Phaser.Physics.Arcade.Image {
       this.startDash(direction, dashSpeed);
     } else if (!target && distance <= REST_TOLERANCE) {
       this.setVelocity(0, 0);
-      this.setAngle(0);
+      this.anims.stop();
+      this.setTexture('snowLeopard');
     } else {
       this.run(dt, direction, target ? runSpeed : returnSpeed);
     }
@@ -61,7 +64,7 @@ export class SnowLeopard extends Phaser.Physics.Arcade.Image {
   }
 
   run(dt, direction, speed) {
-    const { grip, runSpeed } = CONFIG.snowLeopard;
+    const { grip } = CONFIG.snowLeopard;
     const blend = 1 - Math.exp(-grip * dt);
     const velocity = this.body.velocity;
     this.setVelocity(
@@ -70,14 +73,14 @@ export class SnowLeopard extends Phaser.Physics.Arcade.Image {
     );
 
     if (Math.abs(velocity.x) > 0.05) this.setFlipX(velocity.x < 0);
-    this.stepTime += dt * STEP_SPEED;
-    this.setAngle(Math.sin(this.stepTime) * STEP_TILT * velocity.length() / runSpeed);
+    this.play('snowLeopardRun', true);
   }
 
   startDash(direction, speed) {
     this.dashing = true;
     this.dashKills = 0;
-    this.setAngle(0);
+    this.anims.stop();
+    this.setTexture('snowLeopardWalk', 4);
     this.setVelocity(direction.x * speed, direction.y * speed);
     if (direction.x !== 0) this.setFlipX(direction.x < 0);
   }

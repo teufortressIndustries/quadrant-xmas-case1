@@ -96,7 +96,7 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Подарки (`assets/sprites/gifts.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Норка мышей (`assets/sprites/mouse-hole.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Снеговик (`assets/sprites/snowman.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), размер подогнан | CC0 1.0 |
-| Снежная стена (`assets/sprites/snow-wall.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
+| Снежные стены, игровые снеговики, кадры барса и Мари (`assets/sprites/`) | Спрайты и спрайт-листы | Нарисовано командой | Собственная графика |
 | Фон гостиной (`assets/sprites/living-room.png`) | Фон | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack) (паркет, ковёр, диван); террикон и композиция созданы командой | CC0 1.0 |
 | Комикс: полночь (`assets/sprites/comic-midnight.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); композиция команды | CC0 1.0 |
 | Комикс: мыши идут к ёлке (`assets/sprites/comic-mice-approach.png`) | Кадр | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack); мыши: Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework) | CC0 1.0 + [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

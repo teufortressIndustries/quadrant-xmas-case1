@@ -64,12 +64,28 @@ export const CONFIG = {
   particles: { dustMaxAlive: 256, trailMaxAlive: 128 },
 
   build: { wallMinSize: 1, snowmanMinSize: 2.2, leopardMinSize: 3.2, wallHpPerSize: 3 },
+  structures: {
+    // Пороги идут от большего к меньшему, чтобы выбрать первый подходящий спрайт.
+    wall: [
+      { minSize: 1.75, art: 'snow-wall-large' },
+      { minSize: 1.35, art: 'snow-wall' },
+      { minSize: 0, art: 'snow-wall-small' },
+    ],
+    snowman: [
+      { minSize: 3.4, art: 'snowman-large', width: 59, height: 80 },
+      { minSize: 2.7, art: 'snowman-medium', width: 51, height: 70 },
+      { minSize: 0, art: 'snowman-small', width: 43, height: 60 },
+    ],
+    squashMs: 150,
+  },
   snowman: {
     range: 220, cooldownMs: 1200, shotPower: 1,
+    idleFps: 2, throwFps: 6,
     rangePerSize: 48, // пиксели дальности за единицу размера сверх порога постройки
     cooldownPerSize: 0.34, // прибавка к частоте бросков за ту же единицу размера
   },
   snowLeopard: {
+    runFps: 10,
     runSpeed: 125,        // скорость погони: быстрее любой мыши, медленнее героя
     returnSpeed: 90,      // бег к ёлке, когда целей нет
     grip: 12,            // как быстро меняет скорость и направление на бегу
@@ -85,6 +101,8 @@ export const CONFIG = {
   },
 
   marie: {
+    windupMs: 320,
+    throwFps: 6,
     flyMs: 680,    // время полёта туфельки
     arcHeight: 72, // подъём над прямой от Мари до короля, в пикселях
     spinTurns: 3,  // полные обороты за бросок

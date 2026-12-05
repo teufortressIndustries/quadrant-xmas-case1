@@ -4,7 +4,6 @@ import { CONFIG } from '../config.js';
 import { SnowWall } from './SnowWall.js';
 
 const SHOT_DEPTH = 5; // снежок летит над спрайтами, под снежной пылью и темнотой
-const IDLE = { speed: 3.5, tilt: 5.5, squash: 0.05 };
 
 export class Snowman extends SnowWall {
   constructor(scene, x, y, size) {
@@ -14,17 +13,14 @@ export class Snowman extends SnowWall {
     const extraSize = Math.max(0, size - CONFIG.build.snowmanMinSize);
     this.shotRange = range + extraSize * rangePerSize;
     this.shotIntervalMs = cooldownMs / (1 + extraSize * cooldownPerSize);
-    this.baseScale = this.scaleX;
-    // Смещаем точку опоры к основанию, чтобы снеговик качался «от ног», как растения в PvZ.
+    // Снеговик пружинит от основания, а центр тела остаётся на месте кома.
     this.setOrigin(0.5, 0.9);
-    this.y += this.displayHeight * 0.4;
+    this.y += this.height * 0.4;
     this.body.updateFromGameObject();
-    this.idleTime = Math.random() * Math.PI * 2;
-    this.throwKick = 0;
+    this.play(`${this.texture.key}-idle`);
   }
 
   update(dt, mice) {
-    this.animateIdle(dt);
     this.cooldownMs -= dt * 1000;
     if (this.cooldownMs > 0) return;
 
@@ -35,21 +31,15 @@ export class Snowman extends SnowWall {
     this.throwAt(target);
   }
 
-  // Покачивание влево-вправо и двойное «подпрыгивание» за цикл, как в PvZ, плюс рывок при броске.
-  animateIdle(dt) {
-    this.idleTime += dt * IDLE.speed;
-    this.throwKick = Math.max(0, this.throwKick - dt * 5);
-    const sway = Math.sin(this.idleTime);
-    const bounce = Math.sin(this.idleTime * 2) * IDLE.squash - this.throwKick * 0.12;
-    this.angle = sway * IDLE.tilt;
-    this.setScale(this.baseScale * (1 - bounce), this.baseScale * (1 + bounce));
-  }
-
   // Снежок летит к мыши короткой анимацией, попадание засчитывается в конце полёта.
   throwAt(target) {
-    this.throwKick = 1;
+    this.setFlipX(target.x < this.x);
+    this.play(`${this.texture.key}-throw`);
+    this.anims.chain(`${this.texture.key}-idle`);
+    this.squash();
     const scene = this.scene; // снеговик могут растопить, пока снежок в полёте
-    const shot = scene.add.image(this.x, this.y - this.displayHeight * 0.45, 'snowball')
+    const handX = this.x + this.width * (this.flipX ? -0.41 : 0.41);
+    const shot = scene.add.image(handX, this.y - this.height * 0.45, 'snowball')
       .setScale(0.35).setDepth(SHOT_DEPTH);
     scene.tweens.add({
       targets: shot,

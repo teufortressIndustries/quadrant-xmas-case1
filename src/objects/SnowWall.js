@@ -2,12 +2,6 @@
 // свечки её топят. Чем больше был ком, тем прочнее стена.
 import { CONFIG } from '../config.js';
 
-const STRUCTURE_SCALE = {
-  base: 0.5,
-  perSize: 0.35,
-  wallExtraWidthPerSize: 0.35,
-};
-
 const WALL_DAMAGE = {
   minAlpha: 0.78,
   minTint: 0x88, // минимальная яркость каждого канала серого оттенка
@@ -18,25 +12,38 @@ const WALL_DAMAGE = {
   shakeCycles: 2,
 };
 
-export class SnowWall extends Phaser.Physics.Arcade.Image {
+export class SnowWall extends Phaser.Physics.Arcade.Sprite {
   // sideways — ком сбоку от ёлки: стена встаёт вертикально, поперёк пути мышей.
   constructor(scene, x, y, size, texture = 'wall', sideways = false) {
-    super(scene, x, y, texture);
+    const { art } = CONFIG.structures[texture].find(({ minSize }) => size >= minSize);
+    const key = sideways ? `${art}-vertical` : art;
+    super(scene, x, y, key, texture === 'snowman' ? 0 : undefined);
     scene.add.existing(this);
-    const scale = STRUCTURE_SCALE.base + size * STRUCTURE_SCALE.perSize;
     this.isWall = texture === 'wall';
-    const extraWidth = this.isWall ? size * STRUCTURE_SCALE.wallExtraWidthPerSize : 0;
-    this.setScale(scale + extraWidth, scale);
-    this.baseAngle = this.isWall && sideways ? 90 : 0;
-    this.setAngle(this.baseAngle);
-    scene.physics.add.existing(this, true); // true — неподвижное тело; создаём после масштаба
-    // Тело физики не поворачивается вместе с картинкой — для вертикальной стены меняем ширину и высоту местами.
-    if (this.baseAngle) this.body.setSize(this.displayHeight, this.displayWidth);
+    scene.physics.add.existing(this, true);
+    this.squash();
 
     this.maxHp = size * CONFIG.build.wallHpPerSize;
     this.hp = this.maxHp;
     this.nextHitEffectAt = 0;
     this.shakeMs = 0;
+  }
+
+  preUpdate(time, delta) {
+    if (this.scene.paused || this.scene.frozenMs > 0) return;
+    super.preUpdate(time, delta);
+  }
+
+  // Пружинка меняет только картинку, неподвижное тело остаётся на месте.
+  squash() {
+    this.squashTween?.stop();
+    this.squashTween = this.scene.tweens.add({
+      targets: this,
+      scaleX: { from: 1.12, to: 1 },
+      scaleY: { from: 0.88, to: 1 },
+      duration: CONFIG.structures.squashMs,
+      ease: 'Quad.out',
+    });
   }
 
   damage(amount) {
@@ -70,6 +77,6 @@ export class SnowWall extends Phaser.Physics.Arcade.Image {
     this.shakeMs = Math.max(0, this.shakeMs - dt * 1000);
     const remaining = this.shakeMs / shakeMs;
     const phase = (1 - remaining) * Math.PI * 2 * shakeCycles;
-    this.setAngle(this.baseAngle + Math.sin(phase) * remaining * shakeAngle);
+    this.setAngle(Math.sin(phase) * remaining * shakeAngle);
   }
 }
