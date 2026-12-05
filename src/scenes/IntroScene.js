@@ -5,6 +5,10 @@ import { addNightBackdrop, setCrisp } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
 import { TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 
+const ZOOM = { scale: 1.05, duration: 6000 };
+const FADE_MS = 350;
+const TYPE_DELAY_MS = 25;
+
 // Если Участник 4 ещё не нарисовал кадр — показываем заглушку из готовых спрайтов.
 const FRAMES = [
   { image: 'comic1', placeholder: 'tree', text: 'comic1' },
@@ -22,6 +26,8 @@ export class IntroScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400, 0, 0, 0);
     this.index = 0;
     this.starting = false;
+    this.typing = null;
+    this.fullText = '';
 
     addNightBackdrop(this);
     this.drawFramesLayout(cx);
@@ -73,17 +79,48 @@ export class IntroScene extends Phaser.Scene {
     const key = this.textures.exists(frame.image) ? frame.image : frame.placeholder;
     setCrisp(this, key);
     this.picture.setTexture(key);
-    this.picture.setScale(Math.min(664 / this.picture.width, 366 / this.picture.height));
-    this.caption.setText(t(frame.text));
+
+    const baseScale = Math.min(664 / this.picture.width, 366 / this.picture.height);
+    this.tweens.killTweensOf([this.picture, this.caption]);
+    this.picture.setScale(baseScale).setAlpha(0);
+    this.caption.setAlpha(0);
+    this.tweens.add({ targets: [this.picture, this.caption], alpha: 1, duration: FADE_MS });
+    this.tweens.add({ targets: this.picture, scale: baseScale * ZOOM.scale, duration: ZOOM.duration, ease: 'Sine.easeInOut' });
 
     this.dots.forEach((dot, i) => dot.setFillStyle(i === this.index ? 0xf4c95d : 0x4c5675));
+    this.typeCaption(t(frame.text));
+  }
 
-    this.picture.setAlpha(0);
-    this.caption.setAlpha(0);
-    this.tweens.add({ targets: [this.picture, this.caption], alpha: 1, duration: 350 });
+  typeCaption(text) {
+    if (this.typing) this.typing.remove();
+    this.fullText = text;
+    this.caption.setText('');
+    if (!text) {
+      this.typing = null;
+      return;
+    }
+    let shown = 0;
+    this.typing = this.time.addEvent({
+      delay: TYPE_DELAY_MS,
+      repeat: text.length - 1,
+      callback: () => {
+        shown++;
+        this.caption.setText(text.slice(0, shown));
+        if (shown >= text.length) this.typing = null;
+      },
+    });
+  }
+
+  finishTyping() {
+    if (!this.typing) return false;
+    this.typing.remove();
+    this.typing = null;
+    this.caption.setText(this.fullText);
+    return true;
   }
 
   nextFrame() {
+    if (this.finishTyping()) return;
     this.index++;
     if (this.index >= FRAMES.length) this.startGame();
     else this.showFrame();
