@@ -122,9 +122,10 @@ export const CONFIG = {
 
   // toughness — какой силы нужен удар (размер кома), чтобы победить мышь.
   // wobble — насколько мышь виляет по пути (0 — идёт прямо).
-  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10, wobble: 0.2, walkFps: 10 },
+  // scale — во сколько раз мышь крупнее своей картинки; радиус удара растёт вместе с ней.
+  mouse: { speed: 55, grip: 6, iceGrip: 0.8, toughness: 0.6, damage: 1, gnawPerSecond: 1, score: 10, wobble: 0.2, walkFps: 10, scale: 1.5 },
   candleMouse: {
-    speed: 45, grip: 6, iceGrip: 0.8, toughness: 1.2, damage: 2, gnawPerSecond: 1, score: 25, wobble: 0.2,
+    speed: 45, grip: 6, iceGrip: 0.8, toughness: 1.2, damage: 2, gnawPerSecond: 1, score: 25, wobble: 0.2, scale: 1.5,
     meltRadius: 40,     // радиус, в котором свечка топит снег
     meltPerSecond: 1.5, // как быстро свечка топит стены и снеговиков
   },
@@ -163,8 +164,8 @@ export const CONFIG = {
     kingLandShakeIntensity: 0.012,
     kingLandPuff: 30,
   },
-  fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3 },
-  fatMouse: { speed: 35, grip: 6, iceGrip: 0.8, toughness: 1.8, damage: 2, gnawPerSecond: 3, score: 40, wobble: 0.1, walkFps: 6 }, // толстяк переставляет лапы медленнее
+  fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3, scale: 1.35 },
+  fatMouse: { speed: 35, grip: 6, iceGrip: 0.8, toughness: 1.8, damage: 2, gnawPerSecond: 3, score: 40, wobble: 0.1, walkFps: 6, scale: 1.25 }, // толстяк переставляет лапы медленнее
   // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
   king: {
     speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300, wobble: 0.2,

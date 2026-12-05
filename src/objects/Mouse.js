@@ -16,7 +16,7 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.spawning = false;
     this.fleeing = false;
     this.baseTint = null;
-    this.baseScale = 1;
+    this.setBaseScale(stats.scale ?? 1); // картинки мышей мелкие, на полу их рисуем крупнее
     this.speedMult = 1;
     this.stepTime = Math.random() * Math.PI * 2;
     this.wobbleTime = 0;

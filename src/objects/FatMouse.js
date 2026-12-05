@@ -7,8 +7,8 @@ export class FatMouse extends Mouse {
     const hasTex = scene.textures.exists('fatMouse');
     super(scene, x, y, hasTex ? 'fatMouse' : 'mouse', CONFIG.fatMouse);
 
-    // Свой спрайт fatMouse (36×32) рисуется в масштаб 1; пока его нет — увеличиваем и красим обычную мышь.
-    this.setBaseScale(hasTex ? 1 : 1.6);
+    // Пока своего спрайта нет — увеличиваем и красим обычную мышь.
+    if (!hasTex) this.setBaseScale(1.6);
     if (!hasTex) {
       this.baseTint = 0xc39bd3;
       this.setTint(this.baseTint);
