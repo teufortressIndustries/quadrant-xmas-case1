@@ -9,10 +9,10 @@ const SPOT = { size: 256, alpha: 0.9 };
 // Луч от луны сквозь окно: края — прямые из луны через нижние углы стекла, поэтому у окна он шириной со стекло.
 const MOONBEAM = {
   color: 0xb9d8ff,
-  length: 230,     // на сколько пикселей ниже окна луч доходит по полу
-  edgeSoft: 0.12,  // ширина мягкого края в радианах угла от луны
-  fadeIn: 0.12, fadeOut: 0.42, // длина затухания у окна и на полу в долях высоты
-  eraseAlpha: 0.46, glowAlpha: 0.34,
+  length: 210,     // сколько пикселей свет проходит от окна вдоль каждой прямой из луны
+  edgeSoft: 0.2,   // ширина мягкого края в радианах угла от луны
+  fadeIn: 0.1, fadeOut: 0.75, // длина затухания у окна и к концу луча в долях длины
+  eraseAlpha: 0.28, glowAlpha: 0.16, // лунный свет тусклый: чуть разгоняет темноту и слегка голубит
 };
 
 export const LIGHT_SOURCES = {
@@ -132,7 +132,8 @@ function makeMoonbeamTexture(scene, moon, windowBottom) {
   makeTexture(scene, MOONBEAM_KEY, CONFIG.width, length, color, (x, y) => {
     const angle = angleTo(x, windowBottom.y + y);
     const inside = smoothstep(Math.min(angle - rightEdge, leftEdge - angle) / edgeSoft);
-    const along = y / length;
+    // Путь света от низа окна до точки вдоль прямой из луны — пологие лучи слева гаснут так же быстро, как отвесные.
+    const along = y / Math.sin(angle) / length;
     return inside * smoothstep(along / fadeIn) * smoothstep((1 - along) / fadeOut);
   });
 }
