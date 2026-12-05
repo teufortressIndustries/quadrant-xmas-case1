@@ -1,4 +1,4 @@
-// Владелец: Участник 1. Фон комнаты (обои и пол), предметы на нём, декор пола и гирлянда.
+// Владелец: Участник 1. Бальный зал: фон (стена с окнами и паркет), предметы на нём, декор пола и гирлянда.
 import { CONFIG } from '../config.js';
 
 export const FLOOR_TOP = 90; // где кончается верхняя стена и начинается пол
@@ -13,13 +13,22 @@ const TOP_HOLE_Y = FLOOR_TOP - 8;
 // Предметы комнаты — отдельные картинки, чтобы любую можно было заменить, не трогая room.png.
 // x, y — левый верхний угол картинки.
 const FURNITURE = [
-  { key: 'rug', x: 305, y: 350, depth: RUG_DEPTH },
-  { key: 'window', x: 415, y: 7, depth: WALL_DEPTH },
-  { key: 'clock', x: 666, y: 12, depth: WALL_DEPTH, anim: 'clock-swing' }, // ножки ровно на FLOOR_TOP
+  { key: 'rug', x: 263, y: 238, depth: RUG_DEPTH }, // центр ковра — под подставкой ёлки
+  { key: 'clock', x: 666, y: 12, depth: WALL_DEPTH, anim: 'clock-swing' }, // напольные: ножки ровно на FLOOR_TOP
 ];
 
-// Центр стекла окна — для подсветки; луна на картинке окна и нижние углы стекла — для лунного луча.
-const WINDOW = { x: 520, y: 43, moonX: 593, moonY: 24, glassLeft: 425, glassRight: 615, glassBottom: 71 };
+// Окна нарисованы в room.png. Здесь — их стекло для лунного света: центр по x, ширина, верх и низ стекла
+// (верх — начало арки) и высоты горизонтальных перекладин рамы.
+const GLASS_TOP = 11;
+const GLASS_BOTTOM = 65;
+const WINDOWS = [
+  { x: 122, width: 40, top: GLASS_TOP, bottom: GLASS_BOTTOM, bars: [31, 43, 55] },
+  { x: 300, width: 40, top: GLASS_TOP, bottom: GLASS_BOTTOM, bars: [31, 43, 55] },
+  { x: 480, width: 92, top: GLASS_TOP, bottom: GLASS_BOTTOM, bars: [34] }, // большое окно с луной и терриконами
+];
+const BIG_WINDOW = WINDOWS[2];
+// Подсвечники на стене (нарисованы в room.png): ночью от них тёплый свет.
+const SCONCES = [166, 256, 382, 578, 900].map((x) => ({ x, y: 40 }));
 
 const CLOCK_STRIKE = { shakeX: 1, shakeMs: 70, repeats: 9 }; // часы дрожат, пока бьют
 
@@ -32,16 +41,16 @@ const GARLAND = {
 export class Room {
   constructor(scene) {
     this.scene = scene;
-    this.windowCenter = { x: WINDOW.x, y: WINDOW.y };
-    this.moon = { x: WINDOW.moonX, y: WINDOW.moonY };
-    this.windowBottom = { left: WINDOW.glassLeft, right: WINDOW.glassRight, y: WINDOW.glassBottom };
+    this.windows = WINDOWS;
+    this.sconces = SCONCES;
+    this.windowCenter = { x: BIG_WINDOW.x, y: (BIG_WINDOW.top + BIG_WINDOW.bottom) / 2 };
     this.drawRoom();
     this.drawFloorDecor();
     this.drawGarland();
   }
 
   // Пол лежит под снегом (-3), а верхняя стена — поверх снега (-0.5),
-  // чтобы снег не засыпал обои, плинтус и окно.
+  // чтобы снег не засыпал обои, плинтус и окна.
   drawRoom() {
     if (!this.scene.textures.exists('room')) return;
     this.scene.add.image(0, 0, 'room').setOrigin(0).setDepth(FLOOR_DEPTH);

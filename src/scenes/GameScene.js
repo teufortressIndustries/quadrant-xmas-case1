@@ -331,6 +331,10 @@ export class GameScene extends Phaser.Scene {
         lights.push({ x: mouse.x, y: mouse.y, radius: light.kingRadius, color: kingColor });
       }
     });
+    this.room.sconces.forEach((sconce, index) => {
+      const radius = light.sconceRadius * (1 + pulse(time, CANDLE_FLICKER, index));
+      lights.push({ x: sconce.x, y: sconce.y, radius, color: candleColor });
+    });
     return lights;
   }
 

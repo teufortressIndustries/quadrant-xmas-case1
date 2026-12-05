@@ -208,11 +208,12 @@ export const CONFIG = {
     windowRadius: 195,
     playerRadius: 150,
     candleRadius: 95,
+    sconceRadius: 48,     // подсвечники на стене зала
     kingRadius: 120,
   },
 
   // Камин в углу гостиной: светит и топит снег рядом с собой — там всегда лёд.
-  fireplace: { x: 780, y: 64, meltRadius: 60, fps: 8 }, // стоит на полу, как часы; x — не под кнопкой паузы на телефоне
+  fireplace: { x: 780, y: 60, meltRadius: 60, fps: 8 }, // мраморный камин стоит на полу у стены, очаг чуть заходит на паркет; x — не под кнопкой паузы на телефоне
 
   // candleChance / fastChance / fatChance — доля мышей со свечками, быстрых и толстяков в волне.
   waves: [

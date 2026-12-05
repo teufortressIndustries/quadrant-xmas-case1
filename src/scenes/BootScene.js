@@ -32,9 +32,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('mouseHole', 'assets/sprites/mouse-hole.png');
     this.load.image('room', 'assets/sprites/room.png');
     this.load.image('rug', 'assets/sprites/rug.png');
-    this.load.image('window', 'assets/sprites/window.png');
     this.load.spritesheet('clock', 'assets/sprites/clock-sheet.png', { frameWidth: 36, frameHeight: 78 });
-    this.load.spritesheet('fireplace', 'assets/sprites/fireplace-sheet.png', { frameWidth: 72, frameHeight: 52 });
+    this.load.spritesheet('fireplace', 'assets/sprites/fireplace-sheet.png', { frameWidth: 96, frameHeight: 72 });
     this.load.image('light', 'assets/sprites/light.png');
     this.load.image('prince', 'assets/sprites/prince.png');
     this.load.image('comic1', 'assets/sprites/comic-midnight.png');

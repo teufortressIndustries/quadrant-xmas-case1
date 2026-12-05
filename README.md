@@ -95,8 +95,8 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Ёлка (`assets/sprites/christmas-tree.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Подарки (`assets/sprites/gifts.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Норка мышей (`assets/sprites/mouse-hole.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
-| Комната гостиной (ssets/sprites/room.png) и её предметы: окно с терриконами, часы, ковёр (window.png, clock.png, ug.png) | Фон уровня | Создано командой Quadrant для проекта | Собственная графика |
-| Толстая мышь и её шаг (ssets/sprites/fat-mouse.png, at-mouse-walk.png) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
+| Бальный зал (`assets/sprites/room.png`) и его предметы: окна с терриконами Караганды на стене, напольные часы, ковёр, мраморный камин (огонь — кадры камина Джони) (`room.png`, `rug.png`, `fireplace-sheet.png`, `clock-sheet.png`) | Фон уровня | Создано командой Quadrant для проекта | Собственная графика |
+| Толстая мышь и её шаг (`assets/sprites/fat-mouse.png`, `fat-mouse-walk.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Снеговик (`assets/sprites/snowman.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), размер подогнан | CC0 1.0 |
 | Снежные стены, игровые снеговики, кадры барса и Мари (`assets/sprites/`) | Спрайты и спрайт-листы | Нарисовано командой | Собственная графика |
 | Фон гостиной (`assets/sprites/living-room.png`) | Фон | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack) (паркет, ковёр, диван); террикон и композиция созданы командой | CC0 1.0 |

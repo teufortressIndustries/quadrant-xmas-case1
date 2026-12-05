@@ -1,18 +1,24 @@
 // Владелец: Участник 1. Ночное освещение: гостиная в темноте, светят ёлка, камин, герой и свечки мышей.
 // Только картинка — на правила игры свет не влияет.
 import { CONFIG } from '../config.js';
+import { FLOOR_TOP } from './Room.js';
 
 const SPOT_KEY = 'lightingSpot';
-const MOONBEAM_KEY = 'moonbeam';
+const MOONLIGHT_KEY = 'moonlight';
 
 const SPOT = { size: 256, alpha: 0.9 };
-// Луч от луны сквозь окно: края — прямые из луны через нижние углы стекла, поэтому у окна он шириной со стекло.
-const MOONBEAM = {
+// Лунный свет — проекция окон на пол. Луна далеко, лучи параллельны: точка пола светлая, если луч от неё к луне
+// проходит сквозь стекло. Высота на стене h переходит в расстояние от стены h * stretch, поэтому пятно повторяет
+// окно (арку и раму), вытянутое от стены, и начинается не у самого плинтуса.
+const MOONLIGHT = {
   color: 0xb9d8ff,
-  length: 210,     // сколько пикселей свет проходит от окна вдоль каждой прямой из луны
-  edgeSoft: 0.2,   // ширина мягкого края в радианах угла от луны
-  fadeIn: 0.1, fadeOut: 0.75, // длина затухания у окна и к концу луча в долях длины
-  eraseAlpha: 0.28, glowAlpha: 0.16, // лунный свет тусклый: чуть разгоняет темноту и слегка голубит
+  stretch: 2,        // насколько вытягивается проекция окна по полу
+  slant: -0.1,       // луна чуть правее центра — пятна немного уходят влево
+  softNear: 0.8,     // размытие края у стены и вдали, в пикселях стены
+  softFar: 3,
+  softDistance: 160, // на каком расстоянии от стены край становится самым мягким
+  fade: 0.45,        // насколько слабее свет у дальнего края пятна
+  eraseAlpha: 0.42, glowAlpha: 0.22, // лунный свет тусклый: чуть разгоняет темноту и слегка голубит
 };
 
 export const LIGHT_SOURCES = {
@@ -27,7 +33,7 @@ export const LIGHT_SOURCES = {
   fireplaceGlow: {
     color: 0xff8c3a,
     yOffset: 68, // пятно света на полу перед камином
-    hearthYOffset: 10, hearthRadius: 52, // сам огонь в топке, на 10 px ниже центра картинки (сказал Джони)
+    hearthYOffset: 10, hearthRadius: 52, // сам огонь в топке, на 10 px ниже центра картинки камина
     squashY: 0.44,
     flicker: { amount: 0.11, periodMs: 460 },
     flutter: { amount: 0.06, periodMs: 870, phase: 2 }, // второе колебание огня
@@ -41,9 +47,8 @@ export class Lighting {
   constructor(scene) {
     this.scene = scene;
     makeSpotTextures(scene);
-    const { moon, windowBottom } = scene.room;
-    makeMoonbeamTexture(scene, moon, windowBottom);
-    this.moonbeam = scene.make.image({ x: 0, y: windowBottom.y, key: MOONBEAM_KEY, add: false }).setOrigin(0);
+    makeMoonlightTexture(scene, scene.room.windows);
+    this.moonlight = scene.make.image({ x: 0, y: FLOOR_TOP, key: MOONLIGHT_KEY, add: false }).setOrigin(0);
     // Штампы нужны только для рисования в текстуры, сами на экран не выводятся.
     this.stamps = [];
 
@@ -61,9 +66,9 @@ export class Lighting {
     this.darkness.clear().fill(nightColor, darkness);
     this.glow.clear();
 
-    this.moonbeam.setAlpha(MOONBEAM.eraseAlpha);
-    const masks = [this.moonbeam];
-    const glows = [this.moonbeam];
+    this.moonlight.setAlpha(MOONLIGHT.eraseAlpha);
+    const masks = [this.moonlight];
+    const glows = [this.moonlight];
     lights.forEach((light, index) => {
       const stamp = this.prepareStamp(light, index);
       masks.push(stamp);
@@ -71,7 +76,7 @@ export class Lighting {
     });
     // Рисуем по одному пакету на слой, чтобы не переключать его для каждого пятна.
     this.darkness.erase(masks);
-    this.moonbeam.setAlpha(MOONBEAM.glowAlpha);
+    this.moonlight.setAlpha(MOONLIGHT.glowAlpha);
     this.glow.draw(glows);
   }
 
@@ -122,21 +127,36 @@ function makeSpotTextures(scene) {
   }
 }
 
-// Точка светится, если угол от луны до неё лежит между углами на правый и левый нижние углы стекла.
-// Текстура во всю ширину экрана, от низа окна вниз на длину луча.
-function makeMoonbeamTexture(scene, moon, windowBottom) {
-  if (scene.textures.exists(MOONBEAM_KEY)) return;
-  const { length, edgeSoft, fadeIn, fadeOut, color } = MOONBEAM;
-  const angleTo = (x, y) => Math.atan2(y - moon.y, x - moon.x);
-  const rightEdge = angleTo(windowBottom.right, windowBottom.y);
-  const leftEdge = angleTo(windowBottom.left, windowBottom.y);
-  makeTexture(scene, MOONBEAM_KEY, CONFIG.width, length, color, (x, y) => {
-    const angle = angleTo(x, windowBottom.y + y);
-    const inside = smoothstep(Math.min(angle - rightEdge, leftEdge - angle) / edgeSoft);
-    // Путь света от низа окна до точки вдоль прямой из луны — пологие лучи слева гаснут так же быстро, как отвесные.
-    const along = y / Math.sin(angle) / length;
-    return inside * smoothstep(along / fadeIn) * smoothstep((1 - along) / fadeOut);
+// Текстура во всю ширину пола: для каждой точки ищем, через какое место стены прошёл луч, и смотрим, стекло ли там.
+// Считается один раз при старте сцены.
+function makeMoonlightTexture(scene, windows) {
+  if (scene.textures.exists(MOONLIGHT_KEY)) return;
+  const { stretch, slant, softNear, softFar, softDistance, fade, color } = MOONLIGHT;
+  const highest = FLOOR_TOP - Math.min(...windows.map((win) => win.top));
+  makeTexture(scene, MOONLIGHT_KEY, CONFIG.width, CONFIG.height - FLOOR_TOP, color, (x, y) => {
+    const height = y / stretch;
+    const wallX = x - slant * y;
+    const wallY = FLOOR_TOP - height;
+    const soft = softNear + (softFar - softNear) * Math.min(1, y / softDistance);
+    const lit = Math.max(...windows.map((win) => glassLight(win, wallX, wallY, soft)));
+    return lit * (1 - fade * Math.min(1, height / highest));
   });
+}
+
+// Сколько света пропускает окно в точке стены: 1 — стекло, 0 — стена или рама, на краях плавно.
+function glassLight(win, x, y, soft) {
+  const half = win.width / 2;
+  const dx = Math.abs(x - win.x);
+  const archCenterY = win.top + half;
+  // Расстояние до края стекла внутрь: стороны, низ и арка сверху.
+  let inside = Math.min(half - dx, win.bottom - y);
+  if (y < archCenterY) inside = Math.min(inside, half - Math.hypot(dx, y - archCenterY));
+  let light = smoothstep(inside / soft + 0.5);
+  if (light === 0) return 0;
+  // Тени рамы: вертикальная перекладина по центру и горизонтальные.
+  light *= smoothstep((dx - 1) / soft + 0.5);
+  for (const barY of win.bars) light *= smoothstep((Math.abs(y - barY) - 1) / soft + 0.5);
+  return light;
 }
 
 function makeTexture(scene, key, width, height, color, alphaAt) {
