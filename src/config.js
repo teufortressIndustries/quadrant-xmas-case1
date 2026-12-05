@@ -160,6 +160,7 @@ export const CONFIG = {
     { count: 8, intervalMs: 1700, candleChance: 0, fastChance: 0, fatChance: 0 },
     { count: 12, intervalMs: 1400, candleChance: 0.3, fastChance: 0.25, fatChance: 0 },
     { count: 18, intervalMs: 1100, candleChance: 0.5, fastChance: 0.25, fatChance: 0.15 },
+    { count: 20, intervalMs: 1000, candleChance: 0.35, fastChance: 0.3, fatChance: 0.2 },
   ],
-  pauseBetweenWavesMs: 4000,
+  pauseBetweenWavesMs: 5000, // успеть скатать ком и построить стену до следующей волны
 };
