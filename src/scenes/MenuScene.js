@@ -56,15 +56,15 @@ export class MenuScene extends Phaser.Scene {
     this.add.circle(168, 425, 115, 0xffd36b, 0.22).setBlendMode(Phaser.BlendModes.ADD);
     ['tree', 'player', 'snowball', 'snowman', 'candleMouse'].forEach((k) => setCrisp(this, k));
 
-    const tree = this.add.image(168, 425, 'tree').setScale(2.6);
+    const tree = this.add.image(168, 425, 'tree').setScale(3);
     this.addTreeStar(tree);
-    const hero = this.add.image(256, 488, 'player').setScale(2.2);
+    const hero = this.add.image(256, 488, 'player').setScale(2);
     this.tweens.add({ targets: hero, y: 484, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.add.image(294, 510, 'snowball').setScale(0.9);
+    this.add.image(294, 510, 'snowball').setScale(1);
 
-    const snowman = this.add.image(795, 455, 'snowman').setScale(2.1);
+    const snowman = this.add.image(795, 455, 'snowman').setScale(2);
     this.tweens.add({ targets: snowman, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1 });
-    this.add.image(735, 535, 'candleMouse').setScale(1.9).setFlipX(true);
+    this.add.image(735, 535, 'candleMouse').setScale(2).setFlipX(true);
     this.add.circle(735, 528, 34, 0xff9933, 0.28).setBlendMode(Phaser.BlendModes.ADD);
   }
 
