@@ -64,7 +64,7 @@ src/systems/           SnowField (снежное поле), WaveManager (вол�
 src/ui/                Hud (надписи), Tutorial (обучение)
 ```
 
-Как команда работает с кодом и ИИ-помощниками — [TEAM.md](./TEAM.md) и [AGENTS.md](./AGENTS.md).
+Как команда работает с кодом — [TEAM.md](./TEAM.md) и [AGENTS.md](./AGENTS.md).
 
 ---
 
