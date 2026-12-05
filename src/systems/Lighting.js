@@ -6,12 +6,11 @@ const SPOT_KEY = 'lightingSpot';
 const MOONBEAM_KEY = 'moonbeam';
 
 const SPOT = { size: 256, alpha: 0.9 };
-// Луч падает из окна на пол: у подоконника шириной со стекло, чуть расширяется и уходит влево — луна справа.
+// Луч от луны сквозь окно: края — прямые из луны через нижние углы стекла, поэтому у окна он шириной со стекло.
 const MOONBEAM = {
   color: 0xb9d8ff,
-  startWidth: 190, endWidth: 240,
-  height: 190, drift: -70, // длина луча и сдвиг его конца влево
-  edgeFade: 0.35, // доля полуширины, на которой боковые края затухают
+  length: 230,     // на сколько пикселей ниже окна луч доходит по полу
+  edgeSoft: 0.12,  // ширина мягкого края в радианах угла от луны
   fadeIn: 0.12, fadeOut: 0.42, // длина затухания у окна и на полу в долях высоты
   eraseAlpha: 0.46, glowAlpha: 0.34,
 };
@@ -41,9 +40,9 @@ export class Lighting {
   constructor(scene) {
     this.scene = scene;
     makeSpotTextures(scene);
-    const originX = makeMoonbeamTexture(scene);
-    const { x, y } = scene.room.moonbeamOrigin;
-    this.moonbeam = scene.make.image({ x, y, key: MOONBEAM_KEY, add: false }).setOrigin(originX, 0);
+    const { moon, windowBottom } = scene.room;
+    makeMoonbeamTexture(scene, moon, windowBottom);
+    this.moonbeam = scene.make.image({ x: 0, y: windowBottom.y, key: MOONBEAM_KEY, add: false }).setOrigin(0);
     // Штампы нужны только для рисования в текстуры, сами на экран не выводятся.
     this.stamps = [];
 
@@ -122,22 +121,20 @@ function makeSpotTextures(scene) {
   }
 }
 
-// Центр трапеции уходит в сторону, а ширина растёт по мере удаления от окна.
-function makeMoonbeamTexture(scene) {
-  const beam = MOONBEAM;
-  const widest = Math.max(beam.startWidth, beam.endWidth);
-  const width = widest + Math.abs(beam.drift);
-  const startX = widest / 2 + Math.max(0, -beam.drift);
-  if (!scene.textures.exists(MOONBEAM_KEY)) {
-    makeTexture(scene, MOONBEAM_KEY, width, beam.height, beam.color, (x, y) => {
-      const along = y / beam.height;
-      const centerX = startX + beam.drift * along;
-      const halfWidth = Phaser.Math.Linear(beam.startWidth, beam.endWidth, along) / 2;
-      const edge = smoothstep((1 - Math.abs(x - centerX) / halfWidth) / beam.edgeFade);
-      return edge * smoothstep(along / beam.fadeIn) * smoothstep((1 - along) / beam.fadeOut);
-    });
-  }
-  return startX / width;
+// Точка светится, если угол от луны до неё лежит между углами на правый и левый нижние углы стекла.
+// Текстура во всю ширину экрана, от низа окна вниз на длину луча.
+function makeMoonbeamTexture(scene, moon, windowBottom) {
+  if (scene.textures.exists(MOONBEAM_KEY)) return;
+  const { length, edgeSoft, fadeIn, fadeOut, color } = MOONBEAM;
+  const angleTo = (x, y) => Math.atan2(y - moon.y, x - moon.x);
+  const rightEdge = angleTo(windowBottom.right, windowBottom.y);
+  const leftEdge = angleTo(windowBottom.left, windowBottom.y);
+  makeTexture(scene, MOONBEAM_KEY, CONFIG.width, length, color, (x, y) => {
+    const angle = angleTo(x, windowBottom.y + y);
+    const inside = smoothstep(Math.min(angle - rightEdge, leftEdge - angle) / edgeSoft);
+    const along = y / length;
+    return inside * smoothstep(along / fadeIn) * smoothstep((1 - along) / fadeOut);
+  });
 }
 
 function makeTexture(scene, key, width, height, color, alphaAt) {
