@@ -3,11 +3,12 @@ import { CONFIG } from '../config.js';
 import { t, getLanguage, setLanguage } from '../i18n.js';
 import { addLivingRoomBg, addFallingSnow, addMagicSparks, addPanel, setCrisp } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
+import { Leaderboard } from '../ui/Leaderboard.js';
 import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { Sound } from '../systems/Sound.js';
 
 const LANGS = ['ru', 'kk', 'en'];
-const PANEL = { top: 69, width: 540, height: 432 };
+const PANEL = { top: 69, width: 540, height: 468 };
 const TITLE = {
   y: 224, size: 72, width: 492, height: 150, stroke: '#2c1012', thickness: 6,
   highlight: '#fff2bb', gold: '#f4c95d', amber: '#cc8e3a', midpoint: 0.55,
@@ -28,11 +29,13 @@ export class MenuScene extends Phaser.Scene {
 
   preload() {
     if (!this.textures.exists('livingRoomBg')) this.load.image('livingRoomBg', 'assets/sprites/living-room.png');
+    if (!this.cache.audio.exists('clockBell')) this.load.audio('clockBell', 'assets/audio/clockBell.wav');
   }
 
   create() {
     const cx = CONFIG.width / 2;
     this.leaving = false;
+    this.board = null;
     this.cameras.main.fadeIn(450, 0, 0, 0);
 
     addLivingRoomBg(this, { darkness: 0.56 });
@@ -42,14 +45,31 @@ export class MenuScene extends Phaser.Scene {
     addFallingSnow(this);
 
     this.createTitle(cx);
-    const playBtn = makeButton(this, cx, 345, t('play'), () => this.startGame());
-    this.animateRise(playBtn, 345, ENTER.playDelay);
-    const langGroup = this.createLanguageSwitch(cx, 424);
+    const playBtn = makeButton(this, cx, 334, t('play'), () => this.startGame());
+    this.animateRise(playBtn, 334, ENTER.playDelay);
+    this.createModeButtons(cx, 398);
+    const langGroup = this.createLanguageSwitch(cx, 454);
     this.animateRise(langGroup, 0, ENTER.langDelay);
     this.createBestAndHint(cx);
     this.createMuteButton();
 
     new Sound(this).music('music');
+  }
+
+  createModeButtons(cx, y) {
+    const endlessBtn = makeButton(this, cx, y, t('endlessMode'), () => this.startGame(true), { compact: true });
+    const recordsBtn = makeButton(this, cx, y, t('leaderboardBtn'), () => this.openLeaderboard(), { compact: true });
+    const gap = 16;
+    const totalW = endlessBtn.width + gap + recordsBtn.width;
+    endlessBtn.x = cx - totalW / 2 + endlessBtn.width / 2;
+    recordsBtn.x = cx + totalW / 2 - recordsBtn.width / 2;
+    this.animateRise(endlessBtn, y, ENTER.playDelay + 60);
+    this.animateRise(recordsBtn, y, ENTER.playDelay + 60);
+  }
+
+  openLeaderboard() {
+    if (this.board || this.leaving) return;
+    this.board = new Leaderboard(this, { readOnly: true, onClose: () => { this.board = null; } });
   }
 
   createDiorama() {
@@ -157,13 +177,13 @@ export class MenuScene extends Phaser.Scene {
   createBestAndHint(cx) {
     const best = Number(localStorage.getItem('best') || 0);
     if (best > 0) {
-      const text = this.add.text(cx, 480, `${t('best')}: ${best}`, {
+      const text = this.add.text(cx, 506, `${t('best')}: ${best}`, {
         fontFamily: TEXT_FONT, fontSize: '18px', color: '#f4e6c8', resolution: TEXT_RES,
       }).setOrigin(0.5).setDepth(2);
       const pw = text.width + 32;
       const pill = this.add.graphics().setDepth(1);
-      pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(cx - pw / 2, 464, pw, 32, 8);
-      pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(cx - pw / 2, 464, pw, 32, 8);
+      pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(cx - pw / 2, 490, pw, 32, 8);
+      pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(cx - pw / 2, 490, pw, 32, 8);
     }
 
     const hint = this.add.text(cx, 594, t('pressEnter'), {
@@ -174,7 +194,9 @@ export class MenuScene extends Phaser.Scene {
       shadow: { offsetX: 0, offsetY: 2, color: '#000000', blur: 4, fill: true },
     }).setOrigin(0.5);
     this.tweens.add({ targets: hint, alpha: { from: 0.95, to: 0.55 }, duration: 1100, yoyo: true, repeat: -1 });
-    this.input.keyboard.once('keydown-ENTER', () => this.startGame());
+    this.input.keyboard.on('keydown-ENTER', () => {
+      if (!this.board) this.startGame();
+    });
 
     // Музыка по лицензии CC BY — автора обязательно указать в игре.
     this.add.text(cx, 624, t('musicCredit'), {
@@ -208,12 +230,14 @@ export class MenuScene extends Phaser.Scene {
   }
 
   // Плавное затемнение перед сменой сцены; флаг защищает от двойного нажатия.
-  startGame() {
+  startGame(endless = false) {
     if (this.leaving) return;
     this.leaving = true;
-    // Комикс показываем, если тимлид уже добавил IntroScene в main.js; иначе сразу в бой.
-    const next = this.scene.get('Intro') ? 'Intro' : 'Game';
+    // Бесконечный режим сразу запускает уровень; обычный — сначала комикс, если он есть.
+    const next = !endless && this.scene.get('Intro') ? 'Intro' : 'Game';
     this.cameras.main.fadeOut(400, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(next));
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.start(next, endless ? { endless: true } : undefined);
+    });
   }
 }

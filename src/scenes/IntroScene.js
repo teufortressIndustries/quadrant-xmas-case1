@@ -63,13 +63,11 @@ export class IntroScene extends Phaser.Scene {
 
   drawFramesLayout(cx) {
     const g = this.add.graphics();
-    // Рамка для иллюстрации комикса.
     g.fillStyle(0x000000, 0.5).fillRoundedRect(cx - 336, 59, 680, 382, 8);
     g.fillStyle(0x0d1122, 1).fillRoundedRect(cx - 340, 57, 680, 382, 8);
     g.lineStyle(2, 0xf4c95d, 0.9).strokeRoundedRect(cx - 340, 57, 680, 382, 8);
     g.lineStyle(1, 0x5c4218, 0.9).strokeRoundedRect(cx - 334, 63, 668, 370, 6);
 
-    // Плашка для подписи под кадром.
     g.fillStyle(0x0e1326, 0.9).fillRoundedRect(cx - 380, 485, 760, 78, 8);
     g.lineStyle(1.5, 0xf4c95d, 0.65).strokeRoundedRect(cx - 380, 485, 760, 78, 8);
   }

@@ -36,7 +36,10 @@ export class Hud {
       ...STYLE, fontSize: BANNER.size, stroke: BANNER.stroke, strokeThickness: BANNER.thickness,
     }).setOrigin(0.5).setDepth(DEPTH);
     this.sizeBar = scene.add.graphics().setDepth(DEPTH);
-    scene.events.on('waveStarted', (n) => this.showWave(`${t('wave')} ${n}/${CONFIG.waves.length}`));
+    scene.events.on('waveStarted', (n) => {
+      const label = scene.endless || n > CONFIG.waves.length ? `${t('wave')} ${n}` : `${t('wave')} ${n}/${CONFIG.waves.length}`;
+      this.showWave(label);
+    });
     scene.events.on('bossStarted', () => this.showWave(t('boss'), BANNER.bossColor));
     scene.events.on('strike', () => this.showBanner(t('strike'), BANNER.strikeColor));
     scene.events.on('kingAngry', () => this.showBanner(t('kingAngry'), BANNER.angryColor));

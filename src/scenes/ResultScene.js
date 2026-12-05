@@ -1,7 +1,8 @@
-// Владелец: Участник 3. Экран результата: победа/поражение, очки, рекорд, финал с принцем, перезапуск.
+// Владелец: Участник 3. Экран результата: победа/поражение, очки, таблица рекордов, финал с балом, перезапуск.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { makeButton } from '../ui/Button.js';
+import { Leaderboard } from '../ui/Leaderboard.js';
 import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { addLivingRoomBg, addPanel, setCrisp } from '../ui/Decor.js';
 import { Sound } from '../systems/Sound.js';
@@ -10,8 +11,8 @@ const CARD = { width: 700, top: 18, height: 442, innerWidth: 652 };
 const TITLE = { y: 65, size: 54, stroke: '#241522', thickness: 6 };
 const SCORE = { y: 119, size: 25, color: '#fff1d1', countMs: 900 };
 const BADGE = { y: 153, size: 18, scale: 1.06, pulseMs: 800 };
-const PORTRAIT = { y: 230, offset: 228, height: 104, halo: 62, haloAlpha: 0.2, revealMs: 800 };
-const STORY = { offset: 76, width: 448, size: 20, color: '#fdebd0' };
+const PORTRAIT = { y: 228, offset: 192, width: 208, height: 117, revealMs: 700 };
+const STORY = { offset: 102, width: 350, size: 19, color: '#fdebd0' };
 const STATS = {
   top: 298, width: 510, rowHeight: 36, inset: 14, size: 21, color: '#dce6f3',
   slideX: 12, revealMs: 320, stepDelayMs: 120,
@@ -46,9 +47,15 @@ export class ResultScene extends Phaser.Scene {
     super('Result');
   }
 
+  preload() {
+    if (!this.textures.exists('endingBall')) this.load.image('endingBall', 'assets/sprites/ending-ball.png');
+  }
+
   init(data) {
     this.win = data.win;
     this.score = data.score;
+    this.wave = data.wave ?? 0;
+    this.endless = Boolean(data.endless);
     this.timeMs = data.timeMs ?? 0;
     this.kills = data.kills ?? 0;
     this.strikes = data.strikes ?? 0;
@@ -57,6 +64,7 @@ export class ResultScene extends Phaser.Scene {
 
   create() {
     const cx = CONFIG.width / 2;
+    this.board = null;
     this.theme = this.win ? VICTORY : DEFEAT;
     this.cameras.main.fadeIn(FADE_MS);
     const oldBest = Number(localStorage.getItem('best') || 0);
@@ -67,14 +75,33 @@ export class ResultScene extends Phaser.Scene {
     new Sound(this).play(this.win ? 'win' : 'lose');
     addPanel(this, cx - CARD.width / 2, CARD.top, CARD.width, CARD.height);
     this.showHeading(cx, best, this.score > oldBest);
-    if (this.win) this.showPrince(cx);
+    if (this.win) this.showVictoryBall(cx);
     else {
-      const tree = this.add.image(cx, PORTRAIT.y, 'tree').setTint(TREE_TINT);
-      tree.setScale(PORTRAIT.height / tree.height);
+      this.add.image(cx, PORTRAIT.y, 'tree').setTint(TREE_TINT).setScale(1);
     }
     this.showStats(cx);
-    makeButton(this, cx, ACTIONS.retryY, t('again'), () => this.scene.start('Game'));
-    makeButton(this, cx, ACTIONS.menuY, t('menu'), () => this.scene.start('Menu'));
+    makeButton(this, cx, ACTIONS.retryY, t('again'), () => this.scene.start('Game', { endless: this.endless }));
+    this.createBottomButtons(cx);
+    if (Leaderboard.qualifies(this.score, this.endless)) {
+      this.openLeaderboard(false);
+    }
+  }
+
+  createBottomButtons(cx) {
+    const recordsBtn = makeButton(this, cx, ACTIONS.menuY, t('leaderboardBtn'), () => this.openLeaderboard(true), { compact: true });
+    const menuBtn = makeButton(this, cx, ACTIONS.menuY, t('menu'), () => this.scene.start('Menu'), { compact: true });
+    const gap = 20;
+    const totalW = recordsBtn.width + gap + menuBtn.width;
+    recordsBtn.x = cx - totalW / 2 + recordsBtn.width / 2;
+    menuBtn.x = cx + totalW / 2 - menuBtn.width / 2;
+  }
+
+  openLeaderboard(readOnly) {
+    if (this.board) return;
+    const opts = readOnly
+      ? { readOnly: true, endless: this.endless }
+      : { score: this.score, wave: this.wave, timeMs: this.timeMs, endless: this.endless };
+    this.board = new Leaderboard(this, { ...opts, onClose: () => { this.board = null; } });
   }
 
   drawBackdrop() {
@@ -123,18 +150,21 @@ export class ResultScene extends Phaser.Scene {
     this.tweens.add({ targets: badge, scale: BADGE.scale, duration: BADGE.pulseMs, yoyo: true, repeat: -1 });
   }
 
-  showPrince(cx) {
-    const key = this.textures.exists('prince') ? 'prince' : 'player';
+  showVictoryBall(cx) {
+    const key = this.textures.exists('endingBall') ? 'endingBall' : 'tree';
     setCrisp(this, key);
     const x = cx - PORTRAIT.offset;
-    this.add.circle(x, PORTRAIT.y, PORTRAIT.halo, HALO_COLOR, PORTRAIT.haloAlpha);
+    const frame = this.add.graphics().setAlpha(0);
+    frame.fillStyle(0x0d1122, 1).fillRoundedRect(x - PORTRAIT.width / 2 - 4, PORTRAIT.y - PORTRAIT.height / 2 - 4, PORTRAIT.width + 8, PORTRAIT.height + 8, 6);
+    frame.lineStyle(2, HALO_COLOR, 0.9).strokeRoundedRect(x - PORTRAIT.width / 2 - 4, PORTRAIT.y - PORTRAIT.height / 2 - 4, PORTRAIT.width + 8, PORTRAIT.height + 8, 6);
 
-    const img = this.add.image(x, PORTRAIT.y, key).setAlpha(0).setScale(0);
-    this.tweens.add({
-      targets: img, alpha: 1, scale: PORTRAIT.height / img.height, duration: PORTRAIT.revealMs, ease: 'Back.easeOut',
-    });
+    const img = this.add.image(x, PORTRAIT.y, key).setAlpha(0);
+    const scale = Math.min(PORTRAIT.width / img.width, PORTRAIT.height / img.height);
+    img.setScale(scale * 0.9);
+    this.tweens.add({ targets: [img, frame], alpha: 1, duration: PORTRAIT.revealMs, ease: 'Power2' });
+    this.tweens.add({ targets: img, scale, duration: PORTRAIT.revealMs, ease: 'Back.easeOut' });
 
-    this.add.text(cx + STORY.offset, PORTRAIT.y, t('princeStory'), {
+    this.add.text(cx + STORY.offset, PORTRAIT.y, t('endingBallStory'), {
       ...TEXT_STYLE, fontSize: STORY.size, color: STORY.color, align: 'center', wordWrap: { width: STORY.width },
     }).setOrigin(0.5);
   }
