@@ -54,6 +54,11 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
+  // Из меню или с экрана итогов приходит { endless: true } — WaveManager читает this.endless.
+  init(data) {
+    this.endless = Boolean(data?.endless);
+  }
+
   create() {
     this.score = 0;
     this.combo = 0;
@@ -82,6 +87,7 @@ export class GameScene extends Phaser.Scene {
     this.setupControls();
     this.setupCollisions();
     this.events.once('bossStarted', () => this.marieHelp.showReady());
+    this.events.on('bossStarted', () => this.room.strikeClock()); // в бесконечном режиме король выходит не раз
     this.events.on('crownLost', (x, y) => {
       this.effects.puff(x, y, 24);
       this.freeze(CONFIG.effects.crownFreezeMs);
@@ -107,7 +113,7 @@ export class GameScene extends Phaser.Scene {
     this.tree.setScale(CONFIG.room.treeScale);
     this.tree.refreshBody();
     this.setTreeBase();
-    this.fireplace = this.add.image(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace');
+    this.fireplace = this.add.sprite(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace').play('fireplace-burn');
     this.treeHp = CONFIG.tree.hp;
     this.player = new Player(this, CONFIG.tree.x, CONFIG.tree.y + 110);
     this.playerShadow = this.add.ellipse(
@@ -186,7 +192,7 @@ export class GameScene extends Phaser.Scene {
   update(time, delta) {
     if (Phaser.Input.Keyboard.JustDown(this.keys.R)) {
       if (this.paused) this.togglePause(); // звук и время на паузе общие для игры — снять паузу до рестарта
-      this.scene.restart();
+      this.scene.restart({ endless: this.endless }); // иначе R сбросит бесконечный режим в сюжет
       return;
     }
     const JustDown = Phaser.Input.Keyboard.JustDown;
@@ -300,6 +306,10 @@ export class GameScene extends Phaser.Scene {
       {
         x: this.fireplace.x, y: this.fireplace.y + fire.yOffset,
         radius: light.fireplaceRadius * fireScale, squashY: fire.squashY, color: fire.color,
+      },
+      {
+        x: this.fireplace.x, y: this.fireplace.y + fire.hearthYOffset,
+        radius: fire.hearthRadius * fireScale, color: fire.color,
       },
       { x: this.player.x, y: this.player.y, radius: light.playerRadius },
     ];
@@ -648,7 +658,10 @@ export class GameScene extends Phaser.Scene {
   finish(win) {
     if (this.finished) return;
     this.finished = true;
-    this.scene.start('Result', { win, score: this.score, timeMs: this.playedMs, ...this.stats });
+    const wave = !this.endless && this.waves.bossSpawned ? 'boss' : this.waves.waveNumber;
+    this.scene.start('Result', {
+      win, score: this.score, timeMs: this.playedMs, endless: this.endless, wave, ...this.stats,
+    });
   }
 }
 

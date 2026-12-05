@@ -33,8 +33,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('room', 'assets/sprites/room.png');
     this.load.image('rug', 'assets/sprites/rug.png');
     this.load.image('window', 'assets/sprites/window.png');
-    this.load.image('clock', 'assets/sprites/clock.png');
-    this.load.image('fireplace', 'assets/sprites/fireplace.png');
+    this.load.spritesheet('clock', 'assets/sprites/clock-sheet.png', { frameWidth: 36, frameHeight: 78 });
+    this.load.spritesheet('fireplace', 'assets/sprites/fireplace-sheet.png', { frameWidth: 72, frameHeight: 52 });
     this.load.image('light', 'assets/sprites/light.png');
     this.load.image('prince', 'assets/sprites/prince.png');
     this.load.image('comic1', 'assets/sprites/comic-midnight.png');
@@ -54,6 +54,7 @@ export class BootScene extends Phaser.Scene {
     this.makeSpritesCrisp();
     this.createPlayerAnimations();
     this.createAllyAnimations();
+    this.createRoomAnimations();
     this.scene.start('Menu');
   }
 
@@ -115,6 +116,18 @@ export class BootScene extends Phaser.Scene {
       key: 'snowLeopardRun',
       frames: this.anims.generateFrameNumbers('snowLeopardWalk', { start: 0, end: 3 }),
       frameRate: CONFIG.snowLeopard.runFps, repeat: -1,
+    });
+  }
+
+  // Огонь в камине и маятник часов — крутятся всю игру.
+  createRoomAnimations() {
+    this.anims.create({
+      key: 'fireplace-burn', frames: this.anims.generateFrameNumbers('fireplace'),
+      frameRate: CONFIG.fireplace.fps, repeat: -1,
+    });
+    this.anims.create({
+      key: 'clock-swing', frames: this.anims.generateFrameNumbers('clock'),
+      frameRate: CONFIG.room.clockFps, repeat: -1,
     });
   }
 }

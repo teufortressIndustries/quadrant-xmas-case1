@@ -15,11 +15,13 @@ const TOP_HOLE_Y = FLOOR_TOP - 8;
 const FURNITURE = [
   { key: 'rug', x: 305, y: 350, depth: RUG_DEPTH },
   { key: 'window', x: 415, y: 7, depth: WALL_DEPTH },
-  { key: 'clock', x: 671, y: 18, depth: WALL_DEPTH },
+  { key: 'clock', x: 666, y: 12, depth: WALL_DEPTH, anim: 'clock-swing' }, // ножки ровно на FLOOR_TOP
 ];
 
 // Центр стекла окна — для подсветки; луна на картинке окна и нижние углы стекла — для лунного луча.
 const WINDOW = { x: 520, y: 43, moonX: 593, moonY: 24, glassLeft: 425, glassRight: 615, glassBottom: 71 };
+
+const CLOCK_STRIKE = { shakeX: 1, shakeMs: 70, repeats: 9 }; // часы дрожат, пока бьют
 
 const GARLAND = {
   start: 245, end: 710, bulbs: 12, colors: [0xff5b55, 0xffd45e, 0x65e59a, 0x70baff],
@@ -47,10 +49,21 @@ export class Room {
       .setCrop(0, 0, CONFIG.width, FLOOR_TOP)
       .setDepth(WALL_DEPTH);
     for (const item of FURNITURE) {
-      if (this.scene.textures.exists(item.key)) {
-        this.scene.add.image(item.x, item.y, item.key).setOrigin(0).setDepth(item.depth);
-      }
+      if (!this.scene.textures.exists(item.key)) continue;
+      const sprite = this.scene.add.sprite(item.x, item.y, item.key).setOrigin(0).setDepth(item.depth);
+      if (item.anim) sprite.play(item.anim);
+      if (item.key === 'clock') this.clock = sprite;
     }
+  }
+
+  // Король вышел — часы бьют полночь: звон и короткая дрожь корпуса.
+  strikeClock() {
+    this.scene.sounds.play('clockBell');
+    if (!this.clock) return;
+    this.scene.tweens.add({
+      targets: this.clock, x: this.clock.x + CLOCK_STRIKE.shakeX,
+      duration: CLOCK_STRIKE.shakeMs, yoyo: true, repeat: CLOCK_STRIKE.repeats,
+    });
   }
 
   // Подарки под ёлкой и мышиные норки — откуда, по сказке, выбегают мыши.

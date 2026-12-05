@@ -26,7 +26,8 @@ export const LIGHT_SOURCES = {
   ],
   fireplaceGlow: {
     color: 0xff8c3a,
-    yOffset: 92, // центр светового пятна ниже камина
+    yOffset: 68, // пятно света на полу перед камином
+    hearthYOffset: 10, hearthRadius: 52, // сам огонь в топке, на 10 px ниже центра картинки (сказал Джони)
     squashY: 0.44,
     flicker: { amount: 0.11, periodMs: 460 },
     flutter: { amount: 0.06, periodMs: 870, phase: 2 }, // второе колебание огня
