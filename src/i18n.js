@@ -42,6 +42,8 @@ const TEXTS = {
     statStrikes: 'Страйков',
     statBestCombo: 'Лучшая серия',
     musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
+    tutorialStep: 'Обучение',
+    stepDone: 'Отлично!',
   },
   kk: {
     title: 'Щелкунчик: Шырша жанындағы түн',
@@ -83,6 +85,8 @@ const TEXTS = {
     statStrikes: 'Страйк',
     statBestCombo: 'Үздік серия',
     musicCredit: 'Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0',
+    tutorialStep: 'Үйрену',
+    stepDone: 'Керемет!',
   },
   en: {
     title: 'Nutcracker: Midnight by the Tree',
@@ -124,6 +128,8 @@ const TEXTS = {
     statStrikes: 'Strikes',
     statBestCombo: 'Best combo',
     musicCredit: 'Music: Kevin MacLeod (incompetech.com), CC BY 4.0',
+    tutorialStep: 'Tutorial',
+    stepDone: 'Nice!',
   },
 };
 
