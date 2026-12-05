@@ -1,18 +1,25 @@
-// Владелец: Участник 1. Фон комнаты из одной картинки, декор пола и гирлянда.
+// Владелец: Участник 1. Фон комнаты (обои и пол), предметы на нём, декор пола и гирлянда.
 import { CONFIG } from '../config.js';
 
 export const FLOOR_TOP = 90; // где кончается верхняя стена и начинается пол
 
 const FLOOR_DEPTH = -3;
+const RUG_DEPTH = -2.9; // ковёр лежит на полу, снег засыпает его сверху
 const WALL_DEPTH = -0.5;
 const GIFT_TREE_OFFSET = 10;
 const TOP_HOLE_X = [120, 480, 840];
 const TOP_HOLE_Y = FLOOR_TOP - 8;
-const SIDE_HOLE_INSET = 16;
-const SIDE_HOLE_Y = 365;
 
-// Координаты окна в assets/sprites/room.png — для лунного луча и его подсветки.
-const WINDOW = { x: 520, y: 43, height: 58 };
+// Предметы комнаты — отдельные картинки, чтобы любую можно было заменить, не трогая room.png.
+// x, y — левый верхний угол картинки.
+const FURNITURE = [
+  { key: 'rug', x: 305, y: 350, depth: RUG_DEPTH },
+  { key: 'window', x: 415, y: 7, depth: WALL_DEPTH },
+  { key: 'clock', x: 671, y: 18, depth: WALL_DEPTH },
+];
+
+// Центр стекла окна — для подсветки, луна на картинке окна и подоконник, откуда луч падает на пол.
+const WINDOW = { x: 520, y: 43, moonX: 590, moonY: 28, sillY: 72 };
 
 const GARLAND = {
   start: 245, end: 710, bulbs: 12, colors: [0xff5b55, 0xffd45e, 0x65e59a, 0x70baff],
@@ -24,7 +31,8 @@ export class Room {
   constructor(scene) {
     this.scene = scene;
     this.windowCenter = { x: WINDOW.x, y: WINDOW.y };
-    this.moonbeamOrigin = { x: WINDOW.x, y: WINDOW.y + WINDOW.height / 2 };
+    this.moon = { x: WINDOW.moonX, y: WINDOW.moonY };
+    this.moonbeamStartY = WINDOW.sillY;
     this.drawRoom();
     this.drawFloorDecor();
     this.drawGarland();
@@ -38,6 +46,11 @@ export class Room {
     this.scene.add.image(0, 0, 'room').setOrigin(0)
       .setCrop(0, 0, CONFIG.width, FLOOR_TOP)
       .setDepth(WALL_DEPTH);
+    for (const item of FURNITURE) {
+      if (this.scene.textures.exists(item.key)) {
+        this.scene.add.image(item.x, item.y, item.key).setOrigin(0).setDepth(item.depth);
+      }
+    }
   }
 
   // Подарки под ёлкой и мышиные норки — откуда, по сказке, выбегают мыши.
@@ -53,8 +66,6 @@ export class Room {
       for (const x of TOP_HOLE_X) {
         add.image(x, TOP_HOLE_Y, 'mouseHole').setDepth(WALL_DEPTH);
       }
-      add.image(SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(WALL_DEPTH);
-      add.image(CONFIG.width - SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(WALL_DEPTH);
     }
   }
 

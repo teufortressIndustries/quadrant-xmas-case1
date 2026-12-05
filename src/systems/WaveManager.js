@@ -7,8 +7,6 @@ import { CandleMouse } from '../objects/CandleMouse.js';
 import { MouseKing } from '../objects/MouseKing.js';
 
 const TOP_HOLE_X = [120, 480, 840];
-const SIDE_HOLE_INSET = 16;
-const SIDE_HOLE_Y = 365;
 const HOLE_SPAWN_CHANCE = 0.5;
 const BOSS_SPAWN_PAD = 44;
 const BOSS_TOP_OFFSET = 30;
@@ -130,7 +128,7 @@ export class WaveManager {
     }
 
     if (Math.random() < HOLE_SPAWN_CHANCE) {
-      const hole = this.pickHolePosition(width, topY);
+      const hole = this.pickHolePosition(topY);
       this.spawnAt(mouse, hole.x, hole.y);
       return;
     }
@@ -141,13 +139,9 @@ export class WaveManager {
     this.spawnAt(mouse, x, y);
   }
 
-  pickHolePosition(width, topY) {
-    const holes = [
-      ...TOP_HOLE_X.map((x) => ({ x, y: topY })),
-      { x: SIDE_HOLE_INSET, y: SIDE_HOLE_Y },
-      { x: width - SIDE_HOLE_INSET, y: SIDE_HOLE_Y },
-    ];
-    return holes[Phaser.Math.Between(0, holes.length - 1)];
+  // Мышь выходит из одной из трёх норок в плинтусе верхней стены.
+  pickHolePosition(topY) {
+    return { x: Phaser.Utils.Array.GetRandom(TOP_HOLE_X), y: topY };
   }
 
   spawnAt(mouse, x, y) {
