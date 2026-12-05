@@ -391,8 +391,8 @@ export class GameScene extends Phaser.Scene {
     const ball = this.carried;
     if (!ball?.active || ball.size < CONFIG.build.wallMinSize) return;
 
-    const facing = this.player.facing;
-    const sideways = Math.abs(facing.x) > Math.abs(facing.y);
+    // Стена встаёт поперёк пути мышей к ёлке: сбоку от ёлки — вертикально, сверху/снизу — горизонтально.
+    const sideways = Math.abs(ball.x - CONFIG.tree.x) > Math.abs(ball.y - CONFIG.tree.y);
     const building = ball.size >= CONFIG.build.snowmanMinSize
       ? new Snowman(this, ball.x, ball.y, ball.size)
       : new SnowWall(this, ball.x, ball.y, ball.size, 'wall', sideways);
