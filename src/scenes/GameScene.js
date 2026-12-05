@@ -17,7 +17,8 @@ import { Hud } from '../ui/Hud.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { TouchControls } from '../ui/TouchControls.js';
 import { t } from '../i18n.js';
-import { TEXT_RES } from '../ui/Fonts.js';
+import { TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
+import { makeButton } from '../ui/Button.js';
 
 const SCENE_EVENTS = [
   'waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost', 'kingAngry', 'kingSummons',
@@ -28,6 +29,7 @@ const DEPTH_SCALE = CONFIG.height;
 const TREE_TRUNK_INSET = 6 / 128; // основание ствола чуть выше края спрайта
 const TREE_REFLECTION_ALPHA = 0.48;
 const TREE_REFLECTION_PULSE = 0.32;
+const PAUSE_MENU_GAP = 44; // кнопка «В меню» под надписью паузы
 // Цикл мерцания свечи длится около 565 мс. Точное значение сохраняет прежний ритм.
 const CANDLE_FLICKER = { amount: 0.1, periodMs: 565.4866776461628 };
 const SCENE_DECOR = {
@@ -128,10 +130,15 @@ export class GameScene extends Phaser.Scene {
 
     this.pauseLabel = this.add
       .text(CONFIG.width / 2, CONFIG.height / 2, t('paused'), {
-        fontSize: '32px', color: '#ffffff', backgroundColor: '#000000cc', padding: { x: 24, y: 16 }, align: 'center',
+        fontFamily: TEXT_FONT, fontSize: '28px', color: '#fff2d5', backgroundColor: '#090d1ee0', padding: { x: 28, y: 18 },
+        align: 'center', lineSpacing: 4,
         resolution: TEXT_RES,
       })
       .setOrigin(0.5)
+      .setDepth(20)
+      .setVisible(false);
+    const menuY = CONFIG.height / 2 + this.pauseLabel.height / 2 + PAUSE_MENU_GAP;
+    this.menuButton = makeButton(this, CONFIG.width / 2, menuY, t('menu'), () => this.leaveToMenu(), { compact: true })
       .setDepth(20)
       .setVisible(false);
 
@@ -501,9 +508,16 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
   }
 
+  // Выход в меню из паузы: время, звук и физика общие для игры — паузу снимаем перед уходом.
+  leaveToMenu() {
+    this.togglePause();
+    this.scene.start('Menu');
+  }
+
   togglePause() {
     this.paused = !this.paused;
     this.pauseLabel.setVisible(this.paused);
+    this.menuButton.setVisible(this.paused);
     this.time.paused = this.paused; // таймеры волн тоже стоят
     if (this.paused) {
       this.physics.pause();
