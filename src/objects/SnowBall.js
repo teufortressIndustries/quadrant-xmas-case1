@@ -2,9 +2,10 @@
 // Пока Щелкунчик катит ком по снегу, ком собирает снег и растёт.
 // После удара ком катится сам: по снегу быстро тормозит, по льду летит далеко.
 import { CONFIG } from '../config.js';
+import { SnowBallSurface } from './SnowBallSurface.js';
 
 const PIXELS_PER_SIZE = 10; // радиус кома в пикселях при размере 1
-const TEXTURE_RADIUS = 16;  // радиус картинки 'snowball'
+const TEXTURE_RADIUS = 16;  // радиус картинки кома (SnowBallSurface рисует её 32×32)
 
 const GROW_PULSE_STEP = 0.25; // каждые +0.25 размера ком делает короткую «пружинку»
 const PULSE_SCALE = 1.12;     // во сколько раз ком раздувается на пике «пружинки»
@@ -24,6 +25,8 @@ export class SnowBall extends Phaser.GameObjects.Image {
   constructor(scene, x, y) {
     super(scene, x, y, 'snowball');
     scene.add.existing(this);
+    this.surface = new SnowBallSurface(scene);
+    this.setTexture(this.surface.key);
 
     this.size = CONFIG.ball.minSize;
     this.velocity = new Phaser.Math.Vector2(0, 0);
@@ -94,10 +97,9 @@ export class SnowBall extends Phaser.GameObjects.Image {
     if (player.isMoving()) this.gather(dt, snowField);
   }
 
-  // Двигает ком и поворачивает картинку: за один оборот ком проходит длину своей окружности.
+  // Двигает ком и прокатывает его поверхность в ту же сторону: за оборот — длина окружности.
   moveTo(x, y) {
-    const distance = Phaser.Math.Distance.Between(this.x, this.y, x, y);
-    this.rotation += distance / this.radius;
+    this.surface.roll(x - this.x, y - this.y, this.radius);
     this.setPosition(x, y);
   }
 
@@ -270,5 +272,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
       this.pulseTween = null;
     }
     super.destroy(fromScene);
+    this.surface.destroy(); // картинка кома своя у каждого — убираем её после самого кома
   }
 }
