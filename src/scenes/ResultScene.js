@@ -8,11 +8,20 @@ import { Sound } from '../systems/Sound.js';
 
 const CARD = { width: 700, top: 18, height: 442, innerWidth: 652 };
 const TITLE = { y: 65, size: 54, stroke: '#241522', thickness: 6 };
-const SCORE = { y: 119, size: 25, color: '#fff1d1' };
+const SCORE = { y: 119, size: 25, color: '#fff1d1', countMs: 900 };
 const BADGE = { y: 153, size: 18, scale: 1.06, pulseMs: 800 };
 const PORTRAIT = { y: 230, offset: 228, height: 104, halo: 62, haloAlpha: 0.2, revealMs: 800 };
 const STORY = { offset: 76, width: 448, size: 20, color: '#fdebd0' };
-const STATS = { top: 298, width: 510, rowHeight: 36, inset: 14, size: 21, color: '#dce6f3' };
+const STATS = {
+  top: 298, width: 510, rowHeight: 36, inset: 14, size: 21, color: '#dce6f3',
+  slideX: 12, revealMs: 320, stepDelayMs: 120,
+};
+const FIREWORKS = {
+  speed: { min: 90, max: 220 }, lifespan: 1100, gravityY: 140,
+  scale: { start: 0.7, end: 0 }, alpha: { start: 1, end: 0 },
+  tints: [0xffd36b, 0xff6b6b, 0x7be0a4, 0x9ecbff],
+  delayMs: 900, count: 36, leftX: [110, 170], rightX: [790, 850], y: [60, 220],
+};
 const ACTIONS = { retryY: 500, menuY: 573 };
 const VICTORY = {
   title: '#ffe29a', shade: 0x331d19, darkness: 0.48, spark: 0xffd16b,
@@ -74,6 +83,21 @@ export class ResultScene extends Phaser.Scene {
     this.add.particles(0, 0, 'flake', {
       ...FLAKES, x: { min: 0, max: CONFIG.width }, tint: spark, speedY, lifespan, frequency,
     });
+    if (this.win) this.addFireworks();
+  }
+
+  addFireworks() {
+    const emitter = this.add.particles(0, 0, 'flake', {
+      speed: FIREWORKS.speed, lifespan: FIREWORKS.lifespan, gravityY: FIREWORKS.gravityY,
+      scale: FIREWORKS.scale, alpha: FIREWORKS.alpha, tint: FIREWORKS.tints,
+      blendMode: 'ADD', emitting: false,
+    });
+    const burst = () => {
+      const range = Phaser.Math.Between(0, 1) === 0 ? FIREWORKS.leftX : FIREWORKS.rightX;
+      emitter.explode(FIREWORKS.count, Phaser.Math.Between(range[0], range[1]), Phaser.Math.Between(FIREWORKS.y[0], FIREWORKS.y[1]));
+    };
+    burst();
+    this.time.addEvent({ delay: FIREWORKS.delayMs, loop: true, callback: burst });
   }
 
   showHeading(cx, best, isRecord) {
@@ -82,10 +106,16 @@ export class ResultScene extends Phaser.Scene {
       stroke: TITLE.stroke, strokeThickness: TITLE.thickness,
     }).setOrigin(0.5);
     title.setScale(Math.min(1, CARD.innerWidth / title.width));
-    const score = `${t('score')}: ${this.score}     ${t('best')}: ${best}`;
-    this.add.text(cx, SCORE.y, score, {
+    const formatScore = (val) => `${t('score')}: ${val}     ${t('best')}: ${best}`;
+    const scoreText = this.add.text(cx, SCORE.y, formatScore(0), {
       ...TEXT_STYLE, fontSize: SCORE.size, color: SCORE.color,
     }).setOrigin(0.5);
+    if (this.score > 0) {
+      this.tweens.addCounter({
+        from: 0, to: this.score, duration: SCORE.countMs, ease: 'Sine.easeOut',
+        onUpdate: (tw) => scoreText.setText(formatScore(Math.round(tw.getValue()))),
+      });
+    }
     if (!isRecord) return;
     const badge = this.add.text(cx, BADGE.y, t('newBest'), {
       ...TEXT_STYLE, fontSize: BADGE.size, color: this.theme.title,
@@ -124,8 +154,14 @@ export class ResultScene extends Phaser.Scene {
       const top = STATS.top + index * STATS.rowHeight;
       const y = top + STATS.rowHeight / 2;
       rules.lineBetween(left, top, right, top);
-      this.add.text(left + STATS.inset, y, t(key), style).setOrigin(0, 0.5);
-      this.add.text(right - STATS.inset, y, String(value), { ...style, color: this.theme.title }).setOrigin(1, 0.5);
+      const labelX = left + STATS.inset;
+      const valueX = right - STATS.inset;
+      const label = this.add.text(labelX - STATS.slideX, y, t(key), style).setOrigin(0, 0.5).setAlpha(0);
+      const val = this.add.text(valueX - STATS.slideX, y, String(value), { ...style, color: this.theme.title })
+        .setOrigin(1, 0.5).setAlpha(0);
+      const delay = index * STATS.stepDelayMs;
+      this.tweens.add({ targets: label, x: labelX, alpha: 1, duration: STATS.revealMs, delay, ease: 'Power2' });
+      this.tweens.add({ targets: val, x: valueX, alpha: 1, duration: STATS.revealMs, delay, ease: 'Power2' });
     });
   }
 }
