@@ -255,17 +255,20 @@ export class MouseKing extends Mouse {
   // Король ударил ёлку и отскочил назад — его можно победить только комом.
   onReachTree(tree) {
     if (this.dying || !this.body) return;
-    const away = new Phaser.Math.Vector2(this.x - tree.x, this.y - tree.y);
+    const aim = this.targetPoint(tree);
+    const away = new Phaser.Math.Vector2(this.x - aim.x, this.y - aim.y);
     if (away.lengthSq() < 1) away.set(1, 0);
     else away.normalize();
 
     const { bounceDistance, bounceSpeed } = this.stats;
-    // Учитываем реальный размер ёлки и короля, чтобы после отскока хитбоксы точно не пересекались.
-    const minSafe = Math.hypot(tree.displayWidth / 2, tree.displayHeight / 2) + this.radius + 30;
+    // Учитываем реальный размер хитбокса ёлки и короля, чтобы после отскока они не пересекались.
+    const hw = tree.body ? tree.body.halfWidth : tree.displayWidth / 2;
+    const hh = tree.body ? tree.body.halfHeight : tree.displayHeight / 2;
+    const minSafe = Math.hypot(hw, hh) + this.radius + 30;
     const dist = Math.max(bounceDistance, minSafe);
     const pad = this.playfieldPad;
-    const tx = Phaser.Math.Clamp(tree.x + away.x * dist, pad, CONFIG.width - pad);
-    const ty = Phaser.Math.Clamp(tree.y + away.y * dist, this.playfieldMinY, CONFIG.height - pad);
+    const tx = Phaser.Math.Clamp(aim.x + away.x * dist, pad, CONFIG.width - pad);
+    const ty = Phaser.Math.Clamp(aim.y + away.y * dist, this.playfieldMinY, CONFIG.height - pad);
     this.body.reset(tx, ty);
     this.setVelocity(away.x * bounceSpeed, away.y * bounceSpeed);
   }

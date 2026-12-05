@@ -146,14 +146,22 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.angle = wave * stepTilt;
   }
 
+  // Берём центр реального хитбокса ёлки, чтобы мыши шли, кусали и обходили ком вокруг основания.
+  targetPoint(target = this.scene?.tree) {
+    const body = target?.body;
+    if (body) return { x: (body.left + body.right) / 2, y: (body.top + body.bottom) / 2 };
+    return target || CONFIG.tree;
+  }
+
   // Направляет к ёлке: заранее обходит стены по одной стороне; если прохода нет — идёт напролом.
   steerDirection(target, dt) {
-    const toTarget = new Phaser.Math.Vector2(target.x - this.x, target.y - this.y);
+    const aim = this.targetPoint(target);
+    const toTarget = new Phaser.Math.Vector2(aim.x - this.x, aim.y - this.y);
     const dist = toTarget.length();
     if (dist < 1) return new Phaser.Math.Vector2(0, 0);
 
     const dir = toTarget.scale(1 / dist);
-    const flank = this.flankBallDirection(dir);
+    const flank = this.flankBallDirection(dir, aim);
     this.fleeing = Boolean(flank);
     if (flank) {
       this.avoidSide = 0;
@@ -272,12 +280,12 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   }
 
   // Оббегает ком в руках Щелкунчика по касательной к ёлке — даже если герой стоит на месте.
-  flankBallDirection(dir) {
+  flankBallDirection(dir, aim = this.targetPoint()) {
     if (!this.canFlee) return null;
     const { carried } = this.scene;
     const { fleeBallSize, fleeRadius, fleeTreeZone, fleeStrength } = CONFIG.mouseMoves;
     if (!carried?.active || carried.size < fleeBallSize) return null;
-    if (Phaser.Math.Distance.Between(carried.x, carried.y, CONFIG.tree.x, CONFIG.tree.y) < fleeTreeZone) return null;
+    if (Phaser.Math.Distance.Between(carried.x, carried.y, aim.x, aim.y) < fleeTreeZone) return null;
 
     const away = new Phaser.Math.Vector2(this.x - carried.x, this.y - carried.y);
     const dist = away.length();
@@ -343,7 +351,8 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     if (this.body?.velocity.lengthSq() > 0) {
       return new Phaser.Math.Vector2(-this.body.velocity.x, -this.body.velocity.y).normalize();
     }
-    const away = new Phaser.Math.Vector2(this.x - CONFIG.tree.x, this.y - CONFIG.tree.y);
+    const aim = this.targetPoint();
+    const away = new Phaser.Math.Vector2(this.x - aim.x, this.y - aim.y);
     return away.lengthSq() > 0 ? away.normalize() : new Phaser.Math.Vector2(1, 0);
   }
 
@@ -372,7 +381,8 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
     this.shadow?.setVisible(false);
     this.scene.mice?.remove(this, false, false);
 
-    const toTree = new Phaser.Math.Vector2(tree.x - this.x, tree.y - this.y);
+    const aim = this.targetPoint(tree);
+    const toTree = new Phaser.Math.Vector2(aim.x - this.x, aim.y - this.y);
     const dir = toTree.lengthSq() > 0 ? toTree.normalize() : new Phaser.Math.Vector2(0, 0);
     const { biteDistance, biteScale, biteMs, biteFadeMs } = CONFIG.mouseAnim;
 

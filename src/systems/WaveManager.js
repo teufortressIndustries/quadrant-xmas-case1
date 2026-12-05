@@ -160,7 +160,10 @@ export class WaveManager {
     if (count <= 0) return;
 
     const offset = CONFIG.king.summonOffset;
-    const toTree = Math.atan2(CONFIG.tree.y - y, CONFIG.tree.x - x);
+    const body = this.scene.tree?.body;
+    const treeX = body ? (body.left + body.right) / 2 : CONFIG.tree.x;
+    const treeY = body ? (body.top + body.bottom) / 2 : CONFIG.tree.y;
+    const toTree = Math.atan2(treeY - y, treeX - x);
     const pad = 16;
     const minY = this.spawnTopY();
 
