@@ -1,4 +1,4 @@
-// Владелец: Участник 2. Аркадная таблица рекордов (топ-10, ввод 3 букв, localStorage).
+// Владелец: Участник 2. Аркадная таблица рекордов (топ-10 по режимам, ввод 3 букв, localStorage).
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { addPanel } from './Decor.js';
@@ -6,40 +6,46 @@ import { makeButton } from './Button.js';
 import { TITLE_FONT, TEXT_FONT, BUTTON_FONT, TEXT_RES } from './Fonts.js';
 import { Sound } from '../systems/Sound.js';
 
-const STORAGE_KEY = 'nutcracker_leaderboard_v1';
+const STORAGE_KEYS = {
+  story: 'nutcracker_leaderboard_v1',
+  endless: 'nutcracker_leaderboard_endless_v1',
+};
 const INITIALS_KEY = 'nutcracker_initials';
 const MAX_ENTRIES = 10;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const DEPTH = 30;
-const PANEL = { width: 580, height: 490, innerWidth: 520 };
+const PANEL = { width: 600, height: 520, innerWidth: 536 };
 const RANK_COLORS = ['#ffd55a', '#dce6f5', '#e09c66'];
 const BASE_STYLE = { fontFamily: TEXT_FONT, resolution: TEXT_RES };
-const SLOT = { spacing: 96, width: 74, height: 86, y: 284, arrowOffset: 62 };
-const TABLE = { headerY: 152, ruleY: 166, startY: 184, rowHeight: 29 };
+const SLOT = { spacing: 96, width: 74, height: 86, y: 282, arrowOffset: 62 };
+const TABLE = { tabY: 132, headerY: 166, ruleY: 180, startY: 197, rowHeight: 28 };
 
 export class Leaderboard {
-  constructor(scene, { score = 0, wave = 0, readOnly = false, onClose = null } = {}) {
+  constructor(scene, { score = 0, wave = 0, timeMs = 0, endless = false, readOnly = false, onClose = null } = {}) {
     this.scene = scene;
     this.score = Math.max(0, Math.floor(Number(score) || 0));
+    this.endless = Boolean(endless);
     this.wave = normalizeWave(wave);
+    this.timeMs = Math.max(0, Math.floor(Number(timeMs) || 0));
     this.onClose = onClose;
     this.closed = false;
     this.viewItems = [];
     this.slots = [];
     this.highlightIndex = -1;
-    this.mode = !readOnly && Leaderboard.qualifies(this.score) ? 'entry' : 'table';
+    this.activeTab = this.endless ? 'endless' : 'story';
+    this.mode = !readOnly && Leaderboard.qualifies(this.score, this.endless) ? 'entry' : 'table';
     this.letters = loadInitials().split('');
     this.cursor = 0;
 
     this.createBackdrop();
     this.bindKeys();
     if (this.mode === 'entry') this.showEntry();
-    else this.showTable(Leaderboard.load());
+    else this.showTable();
   }
 
-  static load() {
+  static load(endless = false) {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      const raw = JSON.parse(localStorage.getItem(storageKey(endless)) || '[]');
       if (!Array.isArray(raw)) return [];
       return raw.map(normalizeEntry)
         .filter((entry) => entry.score > 0)
@@ -50,31 +56,31 @@ export class Leaderboard {
     }
   }
 
-  static save(entries) {
+  static save(entries, endless = false) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_ENTRIES)));
+      localStorage.setItem(storageKey(endless), JSON.stringify(entries.slice(0, MAX_ENTRIES)));
     } catch {
       // Игнорируем отказ хранилища (приватный режим или переполненная квота).
     }
   }
 
-  static qualifies(score) {
+  static qualifies(score, endless = false) {
     const value = Math.floor(Number(score) || 0);
     if (value <= 0) return false;
-    const entries = Leaderboard.load();
+    const entries = Leaderboard.load(endless);
     return entries.length < MAX_ENTRIES || value > entries[MAX_ENTRIES - 1].score;
   }
 
-  static add(name, score, wave = 0) {
+  static add(name, score, wave = 0, { endless = false, timeMs = 0 } = {}) {
     const value = Math.floor(Number(score) || 0);
-    const entries = Leaderboard.load();
+    const entries = Leaderboard.load(endless);
     if (value <= 0) return { entries, index: -1 };
 
-    const entry = normalizeEntry({ name, score: value, wave });
+    const entry = normalizeEntry({ name, score: value, wave, timeMs });
     entries.push(entry);
     entries.sort((a, b) => b.score - a.score);
     const trimmed = entries.slice(0, MAX_ENTRIES);
-    Leaderboard.save(trimmed);
+    Leaderboard.save(trimmed, endless);
     return { entries: trimmed, index: trimmed.indexOf(entry) };
   }
 
@@ -110,22 +116,26 @@ export class Leaderboard {
     this.clearView();
     this.mode = 'entry';
     const cx = CONFIG.width / 2;
-    this.addTitle(cx, 122, t('leaderboardEnterName'));
+    this.addTitle(cx, 114, t('leaderboardEnterName'));
 
-    const summary = `${t('score')}: ${this.score}   ·   ${t('wave')}: ${formatWave(this.wave)}`;
-    const info = this.addView(this.scene.add.text(cx, 170, summary, {
-      ...BASE_STYLE, fontSize: 21, color: '#fff1d1',
+    const parts = [
+      `${t('score')}: ${this.score}`,
+      `${t('wave')}: ${formatWave(this.wave, this.endless)}`,
+    ];
+    if (this.endless) parts.push(`${t('statTime')}: ${formatTime(this.timeMs)}`);
+    const info = this.addView(this.scene.add.text(cx, 162, parts.join('   ·   '), {
+      ...BASE_STYLE, fontSize: 20, color: '#fff1d1',
     }).setOrigin(0.5));
     fitWidth(info, PANEL.innerWidth);
 
     for (let i = 0; i < 3; i++) this.createSlot(i, cx + (i - 1) * SLOT.spacing);
     this.refreshSlots();
 
-    this.addView(this.scene.add.text(cx, 404, t('leaderboardHint'), {
+    this.addView(this.scene.add.text(cx, 408, t('leaderboardHint'), {
       ...BASE_STYLE, fontSize: 16, color: '#b7c4d8', align: 'center', wordWrap: { width: PANEL.innerWidth },
     }).setOrigin(0.5));
 
-    this.addView(makeButton(this.scene, cx, 488, t('leaderboardSave'), () => this.submitName()));
+    this.addView(makeButton(this.scene, cx, 498, t('leaderboardSave'), () => this.submitName()));
   }
 
   createSlot(index, x) {
@@ -178,50 +188,86 @@ export class Leaderboard {
     if (this.mode !== 'entry') return;
     const name = this.letters.join('');
     saveInitials(name);
-    const { entries, index } = Leaderboard.add(name, this.score, this.wave);
+    const { entries, index } = Leaderboard.add(name, this.score, this.wave, {
+      endless: this.endless,
+      timeMs: this.timeMs,
+    });
     this.highlightIndex = index;
+    this.activeTab = this.endless ? 'endless' : 'story';
     new Sound(this.scene).play('build', 0.18);
     this.showTable(entries);
   }
 
-  showTable(entries) {
+  showTable(preloaded = null) {
     this.clearView();
     this.mode = 'table';
+    const isEndless = this.activeTab === 'endless';
+    const entries = preloaded || Leaderboard.load(isEndless);
     const cx = CONFIG.width / 2;
-    const left = cx - PANEL.width / 2 + 34;
-    const right = cx + PANEL.width / 2 - 34;
+    const left = cx - PANEL.width / 2 + 32;
+    const right = cx + PANEL.width / 2 - 32;
 
-    this.addTitle(cx, 112, t('leaderboardTitle'));
-    this.addTableHeader(left, right);
+    this.addTitle(cx, 94, t('leaderboardTitle'));
+    this.addTabs(cx);
+    this.addTableHeader(left, right, isEndless);
 
     for (let i = 0; i < MAX_ENTRIES; i++) {
-      this.addTableRow(i, entries[i] || null, left, right);
+      this.addTableRow(i, entries[i] || null, left, right, isEndless);
     }
-    this.addView(makeButton(this.scene, cx, 514, t('leaderboardClose'), () => this.close(), { compact: true }));
+    this.addView(makeButton(this.scene, cx, 524, t('leaderboardClose'), () => this.close(), { compact: true }));
+  }
+
+  addTabs(cx) {
+    this.createTab(cx - 94, 'story', t('leaderboardStory'));
+    this.createTab(cx + 94, 'endless', t('leaderboardEndless'));
+  }
+
+  createTab(x, tab, label) {
+    const active = this.activeTab === tab;
+    const box = this.addView(this.scene.add.rectangle(x, TABLE.tabY, 174, 28, active ? 0x7c1626 : 0x14192e, 0.95)
+      .setStrokeStyle(active ? 2 : 1.5, active ? 0xf4c95d : 0x5c5472)
+      .setInteractive({ useHandCursor: true }));
+    const text = this.addView(this.scene.add.text(x, TABLE.tabY, label, {
+      ...BASE_STYLE, fontSize: 15, color: active ? '#fff6d6' : '#a9b6ca',
+    }).setOrigin(0.5));
+    fitWidth(text, 158);
+    box.on('pointerdown', () => this.switchTab(tab));
+  }
+
+  switchTab(tab) {
+    if (this.activeTab === tab || this.mode !== 'table') return;
+    this.activeTab = tab;
+    new Sound(this.scene).play('build', 0.12);
+    this.showTable();
   }
 
   addTitle(cx, y, text) {
     const title = this.addView(this.scene.add.text(cx, y, text, {
-      ...BASE_STYLE, fontFamily: TITLE_FONT, fontSize: 30, color: '#ffe29a',
+      ...BASE_STYLE, fontFamily: TITLE_FONT, fontSize: 28, color: '#ffe29a',
       stroke: '#241522', strokeThickness: 4,
     }).setOrigin(0.5));
     fitWidth(title, PANEL.innerWidth);
   }
 
-  addTableHeader(left, right) {
-    const style = { ...BASE_STYLE, fontSize: 16, color: '#f4c95d' };
-    this.addView(this.scene.add.text(left + 10, TABLE.headerY, '#', style).setOrigin(0, 0.5));
-    this.addView(this.scene.add.text(left + 56, TABLE.headerY, t('leaderboardName'), style).setOrigin(0, 0.5));
-    this.addView(this.scene.add.text(right - 135, TABLE.headerY, t('leaderboardScore'), style).setOrigin(1, 0.5));
-    this.addView(this.scene.add.text(right - 10, TABLE.headerY, t('leaderboardWave'), style).setOrigin(1, 0.5));
+  addTableHeader(left, right, isEndless) {
+    const style = { ...BASE_STYLE, fontSize: 15, color: '#f4c95d' };
+    const cols = tableColumns(left, right, isEndless);
+    this.addView(this.scene.add.text(cols.rank, TABLE.headerY, '#', style).setOrigin(0, 0.5));
+    this.addView(this.scene.add.text(cols.name, TABLE.headerY, t('leaderboardName'), style).setOrigin(0, 0.5));
+    this.addView(this.scene.add.text(cols.score, TABLE.headerY, t('leaderboardScore'), style).setOrigin(1, 0.5));
+    this.addView(this.scene.add.text(cols.wave, TABLE.headerY, t('leaderboardWave'), style).setOrigin(1, 0.5));
+    if (isEndless) {
+      this.addView(this.scene.add.text(cols.time, TABLE.headerY, t('statTime'), style).setOrigin(1, 0.5));
+    }
 
     const rule = this.addView(this.scene.add.graphics());
     rule.lineStyle(1, 0xcaa85f, 0.45).lineBetween(left, TABLE.ruleY, right, TABLE.ruleY);
   }
 
-  addTableRow(index, entry, left, right) {
+  addTableRow(index, entry, left, right, isEndless) {
     const y = TABLE.startY + index * TABLE.rowHeight;
-    const isNew = index === this.highlightIndex;
+    const isOwnTab = (this.endless ? 'endless' : 'story') === this.activeTab;
+    const isNew = isOwnTab && index === this.highlightIndex;
     if (isNew || index % 2 === 0) {
       this.addView(this.scene.add.rectangle(
         (left + right) / 2, y, right - left, TABLE.rowHeight - 2,
@@ -229,26 +275,24 @@ export class Leaderboard {
       ));
     }
 
+    const cols = tableColumns(left, right, isEndless);
     const rankColor = isNew ? '#ffe29a' : (entry ? (RANK_COLORS[index] || '#dce6f3') : '#596278');
     const textColor = isNew ? '#fff6d6' : (entry ? '#edf2fb' : '#596278');
-    const rowStyle = { ...BASE_STYLE, fontSize: 18, color: textColor };
-    const nameText = entry ? entry.name : '---';
-    const scoreText = entry ? String(entry.score) : '---';
-    const waveText = entry ? formatWave(entry.wave) : '-';
+    const rowStyle = { ...BASE_STYLE, fontSize: 17, color: textColor };
 
-    this.addView(this.scene.add.text(left + 10, y, `${index + 1}.`, { ...rowStyle, color: rankColor }).setOrigin(0, 0.5));
-    this.addView(this.scene.add.text(left + 56, y, nameText, { ...rowStyle, fontFamily: BUTTON_FONT }).setOrigin(0, 0.5));
-    this.addView(this.scene.add.text(right - 135, y, scoreText, rowStyle).setOrigin(1, 0.5));
-    this.addView(this.scene.add.text(right - 10, y, waveText, { ...rowStyle, color: rankColor }).setOrigin(1, 0.5));
+    this.addView(this.scene.add.text(cols.rank, y, `${index + 1}.`, { ...rowStyle, color: rankColor }).setOrigin(0, 0.5));
+    this.addView(this.scene.add.text(cols.name, y, entry ? entry.name : '---', { ...rowStyle, fontFamily: BUTTON_FONT }).setOrigin(0, 0.5));
+    this.addView(this.scene.add.text(cols.score, y, entry ? String(entry.score) : '---', rowStyle).setOrigin(1, 0.5));
+    this.addView(this.scene.add.text(cols.wave, y, entry ? formatWave(entry.wave, isEndless) : '-', { ...rowStyle, color: rankColor }).setOrigin(1, 0.5));
+    if (isEndless) {
+      this.addView(this.scene.add.text(cols.time, y, entry ? formatTime(entry.timeMs) : '--:--', rowStyle).setOrigin(1, 0.5));
+    }
   }
 
   handleKey(event) {
     if (this.closed) return;
     if (this.mode === 'table') {
-      if (event.code === 'Escape' || event.code === 'Enter' || event.code === 'Space') {
-        event.preventDefault();
-        this.close();
-      }
+      if (handleTableKey(this, event)) event.preventDefault();
       return;
     }
 
@@ -271,6 +315,23 @@ export class Leaderboard {
     if (this.shade?.active) this.shade.destroy();
     if (this.panel?.active) this.panel.destroy();
   }
+}
+
+function handleTableKey(board, event) {
+  const { code } = event;
+  if (code === 'ArrowLeft' || code === 'KeyA') {
+    board.switchTab('story');
+    return true;
+  }
+  if (code === 'ArrowRight' || code === 'KeyD') {
+    board.switchTab('endless');
+    return true;
+  }
+  if (code === 'Escape' || code === 'Enter' || code === 'Space') {
+    board.close();
+    return true;
+  }
+  return false;
 }
 
 function handleNavKey(board, event) {
@@ -311,6 +372,17 @@ function handleNavKey(board, event) {
   return false;
 }
 
+function tableColumns(left, right, isEndless) {
+  if (!isEndless) {
+    return { rank: left + 10, name: left + 56, score: right - 130, wave: right - 10 };
+  }
+  return { rank: left + 10, name: left + 52, score: right - 205, wave: right - 105, time: right - 10 };
+}
+
+function storageKey(endless) {
+  return endless ? STORAGE_KEYS.endless : STORAGE_KEYS.story;
+}
+
 function fitWidth(text, maxWidth) {
   if (text.width > maxWidth) text.setScale(maxWidth / text.width);
 }
@@ -330,12 +402,19 @@ function normalizeEntry(raw) {
     name: normalizeName(raw?.name),
     score: Math.max(0, Math.floor(Number(raw?.score) || 0)),
     wave: normalizeWave(raw?.wave),
+    timeMs: Math.max(0, Math.floor(Number(raw?.timeMs) || 0)),
   };
 }
 
-function formatWave(wave) {
-  if (wave === 'boss' || wave > CONFIG.waves.length) return t('leaderboardBoss');
+function formatWave(wave, endless = false) {
+  if (wave === 'boss') return t('leaderboardBoss');
+  if (!endless && wave > CONFIG.waves.length) return t('leaderboardBoss');
   return wave > 0 ? String(wave) : '-';
+}
+
+function formatTime(timeMs) {
+  const seconds = Math.max(0, Math.round(timeMs / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 function loadInitials() {
