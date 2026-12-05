@@ -33,7 +33,7 @@ export class MouseKing extends Mouse {
   }
 
   get moveSpeed() {
-    return this.angry ? this.stats.angrySpeed : this.stats.speed;
+    return (this.angry ? this.stats.angrySpeed : this.stats.speed) * this.speedMult;
   }
 
   get summonIntervalMs() {
