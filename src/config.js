@@ -63,11 +63,20 @@ export const CONFIG = {
   trail: { everyMs: 40, lifeMs: 400, scale: 0.25, alpha: 0.8 },
   particles: { dustMaxAlive: 256, trailMaxAlive: 128 },
 
-  build: { wallMinSize: 1, snowmanMinSize: 2.2, wallHpPerSize: 3 },
+  build: { wallMinSize: 1, snowmanMinSize: 2.2, leopardMinSize: 3.2, wallHpPerSize: 3 },
   snowman: {
     range: 220, cooldownMs: 1200, shotPower: 1,
     rangePerSize: 48, // пиксели дальности за единицу размера сверх порога постройки
     cooldownPerSize: 0.34, // прибавка к частоте бросков за ту же единицу размера
+  },
+  snowLeopard: {
+    range: 180,       // радиус поиска от места постройки, в пикселях
+    cooldownMs: 2000, // отдых после возвращения
+    snowPerJump: 1,   // столько прочности тратит прыжок (прочность = размер кома × wallHpPerSize ≈ 10)
+    power: 1.8,       // хватает на толстую мышь, но не на короля
+    jumpMs: 260,      // время прыжка до мыши
+    returnMs: 380,    // время прыжка обратно
+    jumpHeight: 26,   // высота дуги прыжка в пикселях
   },
 
   tree: { x: 480, y: 320, hp: 10 },

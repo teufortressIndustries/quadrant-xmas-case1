@@ -11,6 +11,7 @@ import { Player } from '../objects/Player.js';
 import { SnowBall } from '../objects/SnowBall.js';
 import { SnowWall } from '../objects/SnowWall.js';
 import { Snowman } from '../objects/Snowman.js';
+import { SnowLeopard } from '../objects/SnowLeopard.js';
 import { CandleMouse } from '../objects/CandleMouse.js';
 import { MouseKing } from '../objects/MouseKing.js';
 import { Hud } from '../ui/Hud.js';
@@ -111,7 +112,7 @@ export class GameScene extends Phaser.Scene {
     this.balls = [];         // комы, которые катятся сами после удара
     this.respawning = false;
     this.mice = this.physics.add.group();
-    this.structures = this.physics.add.staticGroup(); // стены и снеговики
+    this.structures = this.physics.add.staticGroup(); // стены, снеговики и барсы
   }
 
   setupCollisions() {
@@ -393,23 +394,31 @@ export class GameScene extends Phaser.Scene {
     this.kickBall(target.x, target.y);
   }
 
-  // Ком становится стеной, а большой ком — снеговиком, который сам кидает снежки.
+  // Ком становится постройкой: чем больше ком, тем сильнее — стена, снеговик или снежный барс.
   buildFromBall() {
     if (this.paused || this.frozenMs > 0) return;
     const ball = this.carried;
     if (!ball?.active || ball.size < CONFIG.build.wallMinSize) return;
 
-    // Стена встаёт поперёк пути мышей к ёлке: сбоку от ёлки — вертикально, сверху/снизу — горизонтально.
-    const sideways = Math.abs(ball.x - CONFIG.tree.x) > Math.abs(ball.y - CONFIG.tree.y);
-    const building = ball.size >= CONFIG.build.snowmanMinSize
-      ? new Snowman(this, ball.x, ball.y, ball.size)
-      : new SnowWall(this, ball.x, ball.y, ball.size, 'wall', sideways);
+    const building = this.makeBuilding(ball);
     this.structures.add(building);
+    if (building instanceof SnowLeopard) this.effects.floatText(ball.x, ball.y, t('leopardBuilt'));
     this.effects.puff(ball.x, ball.y, 16);
     ball.destroy();
     this.carried = null;
     this.sounds.play('build');
     this.events.emit('built');
+  }
+
+  // Самый большой ком — барс, большой — снеговик, остальные — стена.
+  makeBuilding(ball) {
+    const { x, y, size } = ball;
+    if (size >= CONFIG.build.leopardMinSize) return new SnowLeopard(this, x, y, size);
+    if (size >= CONFIG.build.snowmanMinSize) return new Snowman(this, x, y, size);
+
+    // Стена встаёт поперёк пути мышей к ёлке: сбоку от ёлки — вертикально, сверху/снизу — горизонтально.
+    const sideways = Math.abs(x - CONFIG.tree.x) > Math.abs(y - CONFIG.tree.y);
+    return new SnowWall(this, x, y, size, 'wall', sideways);
   }
 
   checkBallHits() {
@@ -525,6 +534,8 @@ export class GameScene extends Phaser.Scene {
       this.tweens.pauseAll();
       this.sound.pauseAll();
     } else {
+      // Пропускаем время паузы, иначе твин может перескочить сразу к приземлению.
+      this.tweens.getDelta(true);
       this.tweens.resumeAll();
       this.sound.resumeAll();
       if (this.frozenMs <= 0) this.physics.resume();
