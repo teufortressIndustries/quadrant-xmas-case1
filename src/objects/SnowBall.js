@@ -204,10 +204,8 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.velocity.scale(Math.exp(-friction * dt));
     this.gather(dt, snowField);
 
-    const outside = !Phaser.Geom.Rectangle.Contains(this.scene.cameras.main.worldView, this.x, this.y);
-    if (outside) {
-      this.destroy();
-    } else if (this.velocity.length() < CONFIG.kick.stopSpeed) {
+    // За экран ком не улетает: края комнаты ловит GameScene.hitRoomEdges.
+    if (this.velocity.length() < CONFIG.kick.stopSpeed) {
       this.rolling = false;
       this.stopped = true;
       this.velocity.set(0, 0);
@@ -224,9 +222,22 @@ export class SnowBall extends Phaser.GameObjects.Image {
     return Phaser.Math.Distance.BetweenPoints(this, point) < this.radius ? point : null;
   }
 
-  // Медленный ком отскакивает: скорость отражается от стороны постройки и немного гасится.
-  bounceOff(point) {
-    const normal = new Phaser.Math.Vector2(this.x - point.x, this.y - point.y);
+  // Край комнаты, которого ком касается изнутри: точка на краю и направление обратно в комнату. Иначе null.
+  edgeTouch(bounds) {
+    const r = this.radius;
+    if (this.x - r < bounds.left) return { point: { x: bounds.left, y: this.y }, normal: { x: 1, y: 0 } };
+    if (this.x + r > bounds.right) return { point: { x: bounds.right, y: this.y }, normal: { x: -1, y: 0 } };
+    if (this.y - r < bounds.top) return { point: { x: this.x, y: bounds.top }, normal: { x: 0, y: 1 } };
+    if (this.y + r > bounds.bottom) return { point: { x: this.x, y: bounds.bottom }, normal: { x: 0, y: -1 } };
+    return null;
+  }
+
+  // Медленный ком отскакивает: скорость отражается от стороны постройки или края комнаты и немного гасится.
+  // У края комнаты сторона известна заранее (inward), у постройки — считаем от точки касания к центру кома.
+  bounceOff(point, inward) {
+    const normal = inward
+      ? new Phaser.Math.Vector2(inward.x, inward.y)
+      : new Phaser.Math.Vector2(this.x - point.x, this.y - point.y);
     // Центр кома уже внутри постройки — отталкиваем назад, откуда он прилетел.
     if (normal.lengthSq() === 0) normal.set(-this.velocity.x, -this.velocity.y);
     normal.normalize();

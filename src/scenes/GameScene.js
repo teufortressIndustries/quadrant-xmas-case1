@@ -29,6 +29,8 @@ const COMBAT_SOUNDS = ['kick', 'build', 'hit', 'treeHit'];
 const DEPTH_BASE = 2; // слой спрайтов между тенями и снежной пылью (6)
 const DEPTH_SCALE = CONFIG.height;
 const TREE_TRUNK_INSET = 6 / 128; // основание ствола чуть выше края спрайта
+// Мыши грызут ёлку снизу — у горшка и нижних лап, а не за звезду. Размеры в пикселях картинки ёлки.
+const TREE_BASE = { width: 60, height: 40, bottomInset: 6 };
 const TREE_REFLECTION_ALPHA = 0.48;
 const TREE_REFLECTION_PULSE = 0.32;
 const PAUSE_MENU_GAP = 44; // кнопка «В меню» под надписью паузы
@@ -103,6 +105,7 @@ export class GameScene extends Phaser.Scene {
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
     this.tree.setScale(CONFIG.room.treeScale);
     this.tree.refreshBody();
+    this.setTreeBase();
     this.fireplace = this.add.image(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace');
     this.treeHp = CONFIG.tree.hp;
     this.player = new Player(this, CONFIG.tree.x, CONFIG.tree.y + 110);
@@ -117,6 +120,19 @@ export class GameScene extends Phaser.Scene {
     this.respawning = false;
     this.mice = this.physics.add.group();
     this.structures = this.physics.add.staticGroup(); // стены и снеговики
+  }
+
+  // Тело ёлки — только основание, и мыши бегут к его середине, иначе сверху они не дотянутся до тела.
+  setTreeBase() {
+    const scale = CONFIG.room.treeScale;
+    const { width, height } = this.tree.frame;
+    const body = this.tree.body;
+    body.setSize(TREE_BASE.width * scale, TREE_BASE.height * scale, false);
+    body.setOffset(
+      (width - TREE_BASE.width) * scale / 2,
+      (height - TREE_BASE.height - TREE_BASE.bottomInset) * scale,
+    );
+    this.treeBase = { x: body.center.x, y: body.center.y };
   }
 
   setupCollisions() {
@@ -196,7 +212,7 @@ export class GameScene extends Phaser.Scene {
     this.updatePlayerShadow();
     this.updateBalls();
     this.mice.getChildren().slice().forEach((mouse) => {
-      mouse.update(this.tree, this.snow, this.dt);
+      mouse.update(this.treeBase, this.snow, this.dt);
       if (!mouse.active) return; // мышь могла исчезнуть прямо в update
       if (!mouse.shadow && !mouse.spawning) this.addMouseShadow(mouse); // тень — когда мышь уже на полу
       this.updateMouseShadow(mouse);
@@ -316,6 +332,7 @@ export class GameScene extends Phaser.Scene {
     this.balls = this.balls.filter((ball) => ball.active);
     this.balls.forEach((ball) => ball.roll(this.dt, this.snow));
     this.hitStructures();
+    this.hitRoomEdges();
     this.mergeBalls();
     this.trimStoppedBalls();
     this.collectStoppedBalls();
@@ -329,11 +346,25 @@ export class GameScene extends Phaser.Scene {
       for (const building of buildings) {
         const point = building.active && ball.touchPoint(building.body);
         if (!point) continue;
-        if (ball.velocity.length() >= CONFIG.kick.shatterSpeed) this.shatterBall(ball);
-        else ball.bounceOff(point);
+        this.ballHitsWall(ball, point);
         return;
       }
     });
+  }
+
+  // Края экрана и низ верхней стены — тоже стены: ком не улетает за экран.
+  hitRoomEdges() {
+    const bounds = this.physics.world.bounds;
+    this.balls.forEach((ball) => {
+      if (!ball.active || !ball.rolling) return;
+      const touch = ball.edgeTouch(bounds);
+      if (touch) this.ballHitsWall(ball, touch.point, touch.normal);
+    });
+  }
+
+  ballHitsWall(ball, point, inward) {
+    if (ball.velocity.length() >= CONFIG.kick.shatterSpeed) this.shatterBall(ball);
+    else ball.bounceOff(point, inward);
   }
 
   // Ком разлетается о стену: облако снега, короткий стоп-кадр и тряска — чтобы удар чувствовался.
