@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { SnowWall } from './SnowWall.js';
 
 const SHOT_DEPTH = 5; // снежок летит над спрайтами, под снежной пылью и темнотой
+const HIT_EFFECT = { intervalMs: 220, shakeMs: 120, particles: 4, stageParticles: 8 };
 
 export class Snowman extends SnowWall {
   constructor(scene, x, y, size) {
@@ -23,22 +24,41 @@ export class Snowman extends SnowWall {
   }
 
   damage(amount) {
-    super.damage(amount);
-    if (!this.active) return;
+    if (amount <= 0 || !this.active) return;
+    this.hp -= amount;
+    if (this.hp <= 0) {
+      this.scene.effects?.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.stageParticles);
+      this.destroy();
+      return;
+    }
 
+    this.setAlpha(1);
+    const now = this.scene.time.now;
+    if (now >= this.nextHitEffectAt) {
+      this.nextHitEffectAt = now + HIT_EFFECT.intervalMs;
+      this.shakeMs = HIT_EFFECT.shakeMs;
+      this.scene.effects?.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.particles);
+    }
+    this.updateHpStage();
+  }
+
+  updateHpStage() {
     const ratio = this.hp / this.maxHp;
     const stage = ratio < 0.25 ? 'broken' : ratio <= 0.5 ? 'half' : 'full';
     if (stage === this.hpStage) return;
 
     this.hpStage = stage;
     this.anims.stop();
+    this.anims.nextAnim = null;
     this.setTexture(stage === 'broken' ? 'snowman-broken' : 'snowman-half');
     this.setOrigin(0.5, 0.9).setAlpha(1);
+    this.body.updateFromGameObject();
     this.squash();
-    this.scene.effects?.puff(this.x, this.y, 4);
+    this.scene.effects?.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.stageParticles);
   }
 
   update(dt, mice) {
+    super.update(dt);
     this.cooldownMs -= dt * 1000;
     if (this.cooldownMs > 0) return;
 
