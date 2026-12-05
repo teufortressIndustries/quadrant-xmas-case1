@@ -19,7 +19,7 @@ const WALL_DAMAGE = {
 };
 
 export class SnowWall extends Phaser.Physics.Arcade.Image {
-  // sideways — герой смотрел вбок: стена встаёт вертикально, поперёк его пути.
+  // sideways — ком сбоку от ёлки: стена встаёт вертикально, поперёк пути мышей.
   constructor(scene, x, y, size, texture = 'wall', sideways = false) {
     super(scene, x, y, texture);
     scene.add.existing(this);

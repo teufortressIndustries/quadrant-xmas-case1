@@ -466,10 +466,17 @@ export class GameScene extends Phaser.Scene {
   meltAround(x, y, radius, dt) {
     this.snow.melt(x, y, radius);
     this.structures.getChildren().slice().forEach((s) => {
-      if (Phaser.Math.Distance.Between(x, y, s.x, s.y) < radius + s.displayWidth / 2) {
+      if (this.distanceToBody(x, y, s.body) < radius) {
         s.damage(CONFIG.candleMouse.meltPerSecond * dt);
       }
     });
+  }
+
+  // Расстояние до ближайшей точки тела: длинная стена тает с того края, к которому подошла свечка.
+  distanceToBody(x, y, body) {
+    const nearX = Phaser.Math.Clamp(x, body.left, body.right);
+    const nearY = Phaser.Math.Clamp(y, body.top, body.bottom);
+    return Phaser.Math.Distance.Between(x, y, nearX, nearY);
   }
 
   onMouseReachTree(mouse) {
