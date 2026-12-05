@@ -30,8 +30,6 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
   // Настраивает ориентацию спрайта и покадровую походку, если для этого вида загружен лист бега.
   initWalkAnim(scene, texture, stats) {
-    // Обычная и новая толстая мышь нарисованы ушками вверх — зеркалим их по X вместо поворота.
-    this.isUpright = texture === 'mouse' || texture === 'fatMouse';
     const walkKey = `${texture}Walk`;
     const isFallbackMouse = texture === 'mouse' && stats !== CONFIG.mouse;
     this.walkAnimKey = !isFallbackMouse && scene.textures.exists(walkKey) ? walkKey : null;
@@ -78,11 +76,8 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
   playSpawnAnim() {
     this.spawning = true;
     this.lastPos.set(this.x, this.y);
-    if (this.isUpright) {
-      this.setFlipX(CONFIG.tree.x < this.x);
-    } else {
-      this.angle = Phaser.Math.RadToDeg(Math.atan2(CONFIG.tree.y - this.y, CONFIG.tree.x - this.x)) - 90;
-    }
+    // Все мыши нарисованы сбоку и смотрят вправо — к ёлке разворачиваем зеркалом, а не поворотом.
+    this.setFlipX(CONFIG.tree.x < this.x);
     this.setScale(0);
     this.scene.tweens.add({
       targets: this,
@@ -146,15 +141,9 @@ export class Mouse extends Phaser.Physics.Arcade.Sprite {
 
     const v = this.body.velocity;
     const vx = v.lengthSq() > 4 ? v.x : dir.x;
-    const vy = v.lengthSq() > 4 ? v.y : dir.y;
     if (this.walkAnimKey) this.play(this.walkAnimKey, true);
-    if (this.isUpright) {
-      if (Math.abs(vx) > 0.05) this.setFlipX(vx < 0);
-      this.angle = wave * stepTilt;
-    } else {
-      const facing = Phaser.Math.RadToDeg(Math.atan2(vy, vx)) - 90;
-      this.angle = facing + wave * stepTilt;
-    }
+    if (Math.abs(vx) > 0.05) this.setFlipX(vx < 0);
+    this.angle = wave * stepTilt;
   }
 
   // Направляет к ёлке: заранее обходит стены по одной стороне; если прохода нет — идёт напролом.

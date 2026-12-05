@@ -56,7 +56,7 @@ export class MouseKing extends Mouse {
     this.setVelocity(0, 0);
     if (this.body) this.body.enable = false; // во время падения с высоты хитбокс отключён
     this.y = targetY - kingDropHeight;
-    this.angle = Phaser.Math.RadToDeg(Math.atan2(CONFIG.tree.y - targetY, CONFIG.tree.x - this.x)) - 90;
+    this.setFlipX(CONFIG.tree.x < this.x); // король нарисован сбоку и смотрит вправо — к ёлке поворачиваем зеркалом
     this.updateCrownsPosition();
 
     this.scene.tweens.add({
