@@ -25,6 +25,8 @@ export class SnowLeopard extends SnowWall {
     let range = CONFIG.snowLeopard.range;
     for (const mouse of mice) {
       if (!mouse.active || mouse.dying || mouse.spawning) continue;
+      // Толстяков и короля барс не пробивает — их сбивает только игрок.
+      if (mouse.stats.toughness > CONFIG.snowLeopard.power) continue;
       const distance = Phaser.Math.Distance.BetweenPoints(this, mouse);
       if (distance > range) continue;
       nearest = mouse;
@@ -76,7 +78,7 @@ export class SnowLeopard extends SnowWall {
     });
   }
 
-  // Каждый прыжок стоит снега: барс сильный, но не вечный — после ~10 прыжков рассыпается.
+  // Каждый прыжок стоит снега: барс сильный, но не вечный — после ~6 прыжков рассыпается.
   finishJump() {
     this.body.enable = true;
     this.body.updateFromGameObject();

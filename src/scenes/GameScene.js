@@ -410,15 +410,19 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('built');
   }
 
-  // Самый большой ком — барс, большой — снеговик, остальные — стена.
+  // Самый большой ком — барс (только один на поле, иначе мыши не доходят), большой — снеговик, остальные — стена.
   makeBuilding(ball) {
     const { x, y, size } = ball;
-    if (size >= CONFIG.build.leopardMinSize) return new SnowLeopard(this, x, y, size);
+    if (size >= CONFIG.build.leopardMinSize && !this.hasLeopard()) return new SnowLeopard(this, x, y, size);
     if (size >= CONFIG.build.snowmanMinSize) return new Snowman(this, x, y, size);
 
     // Стена встаёт поперёк пути мышей к ёлке: сбоку от ёлки — вертикально, сверху/снизу — горизонтально.
     const sideways = Math.abs(x - CONFIG.tree.x) > Math.abs(y - CONFIG.tree.y);
     return new SnowWall(this, x, y, size, 'wall', sideways);
+  }
+
+  hasLeopard() {
+    return this.structures.getChildren().some((building) => building instanceof SnowLeopard && building.active);
   }
 
   checkBallHits() {
