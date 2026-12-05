@@ -28,6 +28,15 @@ export const CONFIG = {
     gatherSize: 32,      // ком берёт снег с квадрата 32×32 — так рост кома не зависит от cellSize
   },
 
+  // Следы на снегу. step — через сколько пикселей новый след, spread — насколько ноги в стороны,
+  // feetY — где ноги относительно центра спрайта (в долях высоты). На льду и голом полу следов нет.
+  footprints: {
+    color: 0x6c7f9e, alpha: 0.6, lifeSeconds: 2.5, minSnow: 0.4, maxPrints: 400,
+    player: { step: 10, spread: 3, feetY: 0.42, w: 3, h: 4 },
+    leopard: { step: 10, spread: 4, feetY: 0.36, w: 4, h: 3, pair: true },
+    mouse: { spread: 2, feetY: 0.36, pawRatio: 1 / 18, stepRatio: 0.25, pair: true }, // мышь ставит лапки парой
+  },
+
   ball: {
     minSize: 0.6,
     maxSize: 4,

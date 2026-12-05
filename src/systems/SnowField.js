@@ -81,6 +81,13 @@ export class SnowField {
     return cells;
   }
 
+  // Сколько снега в точке; на льду и за краем поля — 0. По этому решаем, остаётся ли след.
+  snowAt(x, y) {
+    const i = this.indexAt(x, y);
+    if (i === -1 || this.ice[i] > 0) return 0;
+    return this.snow[i];
+  }
+
   isIce(x, y) {
     const i = this.indexAt(x, y);
     return i !== -1 && this.ice[i] > 0;

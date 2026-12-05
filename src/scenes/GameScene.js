@@ -7,6 +7,7 @@ import { Effects } from '../systems/Effects.js';
 import { Lighting, LIGHT_SOURCES } from '../systems/Lighting.js';
 import { Room, FLOOR_TOP } from '../systems/Room.js';
 import { Ambience } from '../systems/Ambience.js';
+import { Footprints } from '../systems/Footprints.js';
 import { Player } from '../objects/Player.js';
 import { SnowBall } from '../objects/SnowBall.js';
 import { SnowWall } from '../objects/SnowWall.js';
@@ -109,6 +110,7 @@ export class GameScene extends Phaser.Scene {
     this.room = new Room(this);
     this.physics.world.setBounds(0, FLOOR_TOP, CONFIG.width, CONFIG.height - FLOOR_TOP); // по стене и камину не ходят
     this.snow = new SnowField(this);
+    this.footprints = new Footprints(this);
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
     this.tree.setScale(CONFIG.room.treeScale);
     this.tree.refreshBody();
@@ -226,6 +228,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
     if (this.hasLeopard()) this.leopard.update(this.dt, this.mice);
+    this.footprints.update(this.dt, [this.player, this.leopard, ...this.mice.getChildren()]);
     this.checkBallHits();
 
     if (this.frozenMs <= 0) {
