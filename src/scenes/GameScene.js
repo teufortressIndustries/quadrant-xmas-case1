@@ -30,6 +30,7 @@ const TREE_TRUNK_INSET = 6 / 128; // основание ствола чуть в
 const TREE_REFLECTION_ALPHA = 0.48;
 const TREE_REFLECTION_PULSE = 0.32;
 const PAUSE_MENU_GAP = 44; // кнопка «В меню» под надписью паузы
+const PAUSE_LIFT = 40; // пауза выше центра — не закрывает подсказку обучения внизу
 // Цикл мерцания свечи длится около 565 мс. Точное значение сохраняет прежний ритм.
 const CANDLE_FLICKER = { amount: 0.1, periodMs: 565.4866776461628 };
 const SCENE_DECOR = {
@@ -129,7 +130,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.pauseLabel = this.add
-      .text(CONFIG.width / 2, CONFIG.height / 2, t('paused'), {
+      .text(CONFIG.width / 2, CONFIG.height / 2 - PAUSE_LIFT, t('paused'), {
         fontFamily: TEXT_FONT, fontSize: '28px', color: '#fff2d5', backgroundColor: '#090d1ee0', padding: { x: 28, y: 18 },
         align: 'center', lineSpacing: 4,
         resolution: TEXT_RES,
@@ -137,7 +138,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(20)
       .setVisible(false);
-    const menuY = CONFIG.height / 2 + this.pauseLabel.height / 2 + PAUSE_MENU_GAP;
+    const menuY = this.pauseLabel.y + this.pauseLabel.height / 2 + PAUSE_MENU_GAP;
     this.menuButton = makeButton(this, CONFIG.width / 2, menuY, t('menu'), () => this.leaveToMenu(), { compact: true })
       .setDepth(20)
       .setVisible(false);
