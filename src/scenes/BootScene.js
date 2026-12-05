@@ -1,7 +1,6 @@
 // Владелец: Участник 4. Загружает спрайты, шрифты и звуки.
-// Если изображения нет, SpriteArt создаёт простую заглушку.
+// Все картинки — готовые PNG из assets/sprites, в игре они 1 к 1, без растягивания.
 
-import { drawSprites } from '../art/SpriteArt.js';
 import { loadFonts } from '../ui/Fonts.js';
 import { setCrisp } from '../ui/Decor.js';
 import { CONFIG } from '../config.js';
@@ -46,10 +45,17 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
-    drawSprites(this);
-    setCrisp(this, 'room');
+    this.makeSpritesCrisp();
     this.createAllyAnimations();
     this.scene.start('Menu');
+  }
+
+  // Пиксель-арт: при увеличении экрана берём ближайший пиксель, а не размываем соседние.
+  // Мягкое пятно света (light) рисуется с размытием — так свет выглядит плавным.
+  makeSpritesCrisp() {
+    for (const key of this.textures.getTextureKeys()) {
+      if (key !== 'light') setCrisp(this, key);
+    }
   }
 
   loadAllies() {
@@ -85,18 +91,12 @@ export class BootScene extends Phaser.Scene {
         key: art + '-throw', frames: this.anims.generateFrameNumbers(art, { frames: [2] }),
         frameRate: throwFps,
       });
-      setCrisp(this, art);
-    }
-    for (const { art } of CONFIG.structures.wall) {
-      setCrisp(this, art);
-      setCrisp(this, art + '-vertical');
     }
     this.anims.create({
       key: 'snowLeopardRun',
       frames: this.anims.generateFrameNumbers('snowLeopardWalk', { start: 0, end: 3 }),
       frameRate: CONFIG.snowLeopard.runFps, repeat: -1,
     });
-    ['snowLeopard', 'snowLeopardWalk', 'marie', 'marieThrow'].forEach((key) => setCrisp(this, key));
   }
 }
 
