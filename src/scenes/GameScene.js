@@ -353,17 +353,16 @@ export class GameScene extends Phaser.Scene {
     this.collectStoppedBalls();
   }
 
-  // Катящийся ком налетел на стену или снеговика: о стену быстрый разбивается, от снеговика всегда отскакивает,
-  // чтобы случайный пинок не разбивал ком о своего же защитника.
+  // Катящийся ком налетел на стену: быстрый разбивается, медленный отскакивает.
+  // Сквозь снеговика ком проходит: снеговик стреляет поверх кома и не должен мешать пинать в мышей.
   hitStructures() {
-    const buildings = this.structures.getChildren();
+    const walls = this.structures.getChildren().filter((building) => !(building instanceof Snowman));
     this.balls.forEach((ball) => {
       if (!ball.active || !ball.rolling) return;
-      for (const building of buildings) {
-        const point = building.active && ball.touchPoint(building.body);
+      for (const wall of walls) {
+        const point = wall.active && ball.touchPoint(wall.body);
         if (!point) continue;
-        if (building instanceof Snowman) ball.bounceOff(point);
-        else this.ballHitsWall(ball, point);
+        this.ballHitsWall(ball, point);
         return;
       }
     });
