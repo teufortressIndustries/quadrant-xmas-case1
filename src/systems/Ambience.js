@@ -9,11 +9,11 @@ const LIGHTS = {
   alphaMin: 0.25, alphaMax: 0.95,
   blinkMs: 650, blinkStepMs: 170, delayStepMs: 110, // разный темп, чтобы не мигали в такт
   topY: -0.32, bottomY: 0.22, // границы кроны в долях высоты и ширины ёлки
-  topHalfW: 0.06, bottomHalfW: 0.36, sag: 0.03,
+  topHalfW: 0.05, bottomHalfW: 0.27, sag: 0.03, // ёлка узкая, шире 0.27 огни висят в воздухе
 };
 
 const STAR = {
-  yRatio: 0.48, // макушка ёлки (вверх от центра)
+  yRatio: 0.445, // центр звезды на макушке (вверх от центра ёлки)
   glowColor: 0xffd95c, coreColor: 0xfff3a8,
   glowRatio: 0.3, coreRatio: 0.12, // жёлтый ореол и яркий центр
   scaleMin: 0.9, scaleMax: 1.1, pulseMs: 1500, // спокойное «дыхание» звезды
