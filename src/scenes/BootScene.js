@@ -13,12 +13,14 @@ export class BootScene extends Phaser.Scene {
   preload() {
     loadFonts(this); // шрифты меню — один раз на всю игру
     this.load.image('player', 'assets/sprites/nutcracker.png');
-    this.load.spritesheet('playerWalk', 'assets/sprites/nutcracker-walk.png', { frameWidth: 40, frameHeight: 52 });
+    this.load.spritesheet('player8dir', 'assets/sprites/nutcracker-8dir.png', { frameWidth: 40, frameHeight: 52 });
     this.load.image('mouse', 'assets/sprites/mouse.png');
     this.load.spritesheet('mouseWalk', 'assets/sprites/mouse-walk.png', { frameWidth: 24, frameHeight: 24 });
     this.load.image('candleMouse', 'assets/sprites/candle-mouse.png');
     this.load.image('fastMouse', 'assets/sprites/fast-mouse.png');
     this.load.spritesheet('fastMouseWalk', 'assets/sprites/fast-mouse-walk.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.image('fatMouse', 'assets/sprites/fat-mouse.png');
+    this.load.spritesheet('fatMouseWalk', 'assets/sprites/fat-mouse-walk.png', { frameWidth: 36, frameHeight: 32 });
     this.load.image('king', 'assets/sprites/mouse-king.png');
     this.load.image('snowball', 'assets/sprites/snowball.png');
     this.load.image('flake', 'assets/sprites/flake.png');
@@ -28,6 +30,9 @@ export class BootScene extends Phaser.Scene {
     this.load.image('gifts', 'assets/sprites/gifts.png');
     this.load.image('mouseHole', 'assets/sprites/mouse-hole.png');
     this.load.image('room', 'assets/sprites/room.png');
+    this.load.image('rug', 'assets/sprites/rug.png');
+    this.load.image('window', 'assets/sprites/window.png');
+    this.load.image('clock', 'assets/sprites/clock.png');
     this.load.image('fireplace', 'assets/sprites/fireplace.png');
     this.load.image('light', 'assets/sprites/light.png');
     this.load.image('prince', 'assets/sprites/prince.png');
@@ -46,8 +51,21 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     this.makeSpritesCrisp();
+    this.createPlayerAnimations();
     this.createAllyAnimations();
     this.scene.start('Menu');
+  }
+
+  createPlayerAnimations() {
+    // Первый кадр каждой строки — стойка, за ним четыре кадра шага.
+    for (let row = 0; row < 5; row++) {
+      const first = row * 5 + 1;
+      this.anims.create({
+        key: 'nutcracker-walk-' + row,
+        frames: this.anims.generateFrameNumbers('player8dir', { start: first, end: first + 3 }),
+        frameRate: CONFIG.player.walkFps, repeat: -1,
+      });
+    }
   }
 
   // Пиксель-арт: при увеличении экрана берём ближайший пиксель, а не размываем соседние.

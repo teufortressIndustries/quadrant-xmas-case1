@@ -1,9 +1,11 @@
 // Владелец: Участник 1. Щелкунчик: ходит и скользит по льду. Ком катится перед ним.
 import { CONFIG } from '../config.js';
 
+const FRAMES_PER_DIRECTION = 5;
+
 export class Player extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y) {
-    super(scene, x, y, 'player');
+    super(scene, x, y, 'player8dir', 4 * FRAMES_PER_DIRECTION);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setScale(CONFIG.room.playerScale);
@@ -12,15 +14,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.facing = new Phaser.Math.Vector2(0, -1); // куда смотрит — туда катится ком
     this.keys = scene.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
-    this.hasWalkAnim = scene.textures.exists('playerWalk');
-    if (this.hasWalkAnim && !scene.anims.exists('playerWalk')) {
-      scene.anims.create({
-        key: 'playerWalk',
-        frames: scene.anims.generateFrameNumbers('playerWalk'),
-        frameRate: CONFIG.player.walkFps,
-        repeat: -1,
-      });
-    }
+    this.walkRow = 4;
   }
 
   // stick — направление экранного джойстика (на телефоне); клавиатура важнее.
@@ -45,20 +39,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.updateWalkAnim(hasInput);
   }
 
-  // Зеркалит спрайт влево и включает кадры шага только при нажатии (на льду герой скользит стоя).
+  // Поворачивает героя в одну из 8 сторон по скорости. Шагает только при нажатии — на льду скользит стоя.
   updateWalkAnim(hasInput) {
-    if (Math.abs(this.facing.x) > 0.05) this.setFlipX(this.facing.x < 0);
-    if (!this.hasWalkAnim) return;
+    const { x, y } = this.body.velocity;
+    if (x * x + y * y > CONFIG.player.moveThreshold ** 2) {
+      // Считаем сектора от направления вниз, чтобы номер совпал со строкой листа.
+      const sector = Math.round(Math.atan2(x, y) / (Math.PI / 4));
+      this.walkRow = Math.abs(sector);
+      this.setFlipX(sector < 0 && this.walkRow < 4);
+    }
     if (hasInput) {
-      this.play('playerWalk', true);
-    } else if (this.anims.isPlaying) {
-      this.stop();
-      this.setTexture('player');
+      this.play('nutcracker-walk-' + this.walkRow, true);
+    } else {
+      if (this.anims.isPlaying) this.stop();
+      this.setFrame(this.walkRow * FRAMES_PER_DIRECTION);
     }
   }
 
   isMoving() {
-    return this.body.speed > 20;
+    return this.body.speed > CONFIG.player.moveThreshold;
   }
 
   // Точка перед героем на расстоянии `distance` — там катится ком.

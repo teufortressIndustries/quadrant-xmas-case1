@@ -162,7 +162,7 @@ export const CONFIG = {
     kingLandPuff: 30,
   },
   fastMouse: { speed: 95, grip: 7, iceGrip: 0.75, toughness: 0.6, damage: 1, gnawPerSecond: 0.8, score: 15, wobble: 0.3 },
-  fatMouse: { speed: 35, grip: 6, iceGrip: 0.8, toughness: 1.8, damage: 2, gnawPerSecond: 3, score: 40, wobble: 0.1 },
+  fatMouse: { speed: 35, grip: 6, iceGrip: 0.8, toughness: 1.8, damage: 2, gnawPerSecond: 3, score: 40, wobble: 0.1, walkFps: 6 }, // толстяк переставляет лапы медленнее
   // Король раз в summonIntervalMs зовёт summonCount помощников по бокам от себя.
   king: {
     speed: 28, grip: 4, iceGrip: 0.6, toughness: 2.2, crowns: 7, damage: 2, gnawPerSecond: 3, score: 300, wobble: 0.2,

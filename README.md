@@ -86,8 +86,8 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Phaser 3.90 | Движок | phaser.io | MIT |
 | Шрифт PT Serif (`assets/fonts/PTSerif-*.ttf`) | Шрифт | ParaType, [Google Fonts](https://fonts.google.com/specimen/PT+Serif) | [SIL OFL 1.1](./assets/fonts/OFL-PTSerif.txt) |
 | Шрифт Yeseva One (`assets/fonts/YesevaOne-Regular.ttf`) | Шрифт | Jovanny Lemonad, [Google Fonts](https://fonts.google.com/specimen/Yeseva+One) | [SIL OFL 1.1](./assets/fonts/OFL-YesevaOne.txt) |
-| Щелкунчик (`assets/sprites/nutcracker.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
-| Кадры бега Щелкунчика (`assets/sprites/nutcracker-walk.png`) | Спрайт-лист | Создано командой Quadrant для проекта | Собственная графика |
+| Щелкунчик (`assets/sprites/nutcracker.png`) | Спрайт | Создано командой Quadrant по эскизу участника | Собственная графика |
+| Ходьба Щелкунчика (`assets/sprites/nutcracker-8dir.png`) | Спрайт-лист | Создано командой Quadrant для проекта | Собственная графика |
 | Мышь (`assets/sprites/mouse.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Кадры бега мыши (`assets/sprites/mouse-walk.png`) | Спрайт-лист | Создано командой Quadrant для проекта | Собственная графика |
 | Мышь со свечой (`assets/sprites/candle-mouse.png`) | Спрайт | Reemax и AntumDeluge, [Rodents (Rat Rework)](https://opengameart.org/content/rodents-rat-rework), кадр изменён, свеча добавлена командой | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
@@ -95,7 +95,8 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Ёлка (`assets/sprites/christmas-tree.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Подарки (`assets/sprites/gifts.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Норка мышей (`assets/sprites/mouse-hole.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
-| Комната гостиной с окном и терриконами (`assets/sprites/room.png`) | Фон уровня | Создано командой Quadrant для проекта | Собственная графика |
+| Комната гостиной (ssets/sprites/room.png) и её предметы: окно с терриконами, часы, ковёр (window.png, clock.png, ug.png) | Фон уровня | Создано командой Quadrant для проекта | Собственная графика |
+| Толстая мышь и её шаг (ssets/sprites/fat-mouse.png, at-mouse-walk.png) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Снеговик (`assets/sprites/snowman.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), размер подогнан | CC0 1.0 |
 | Снежные стены, игровые снеговики, кадры барса и Мари (`assets/sprites/`) | Спрайты и спрайт-листы | Нарисовано командой | Собственная графика |
 | Фон гостиной (`assets/sprites/living-room.png`) | Фон | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack) (паркет, ковёр, диван); террикон и композиция созданы командой | CC0 1.0 |
