@@ -8,15 +8,15 @@ import { CONFIG } from '../config.js';
 
 const SNOW_STYLE = {
   alphaMax: CONFIG.room.snowAlphaMax,
-  shadeMin: -5,
-  shadeMax: 6,
-  shadeStride: 17,
-  colors: [0xf5fbff, 0xeaf6ff, 0xffffff],
+  shadeMin: -2, // лёгкая неровность, чтобы снег не был пластиковым, но и не рябил клетками
+  shadeMax: 2,
+  shadeStride: 7,
+  colors: [0xf3f9ff, 0xf7fbff],
   iceAlpha: CONFIG.room.iceAlpha,
   iceColor: 0xaed6f1,
-  glintEvery: 11,
+  glintEvery: 29, // клетки мелкие, поэтому блик реже и фиксированного размера в пикселях
   glintColor: 0xffffff,
-  glintOffset: 0.18,
+  glintOffset: 5,
   glintAlpha: 0.8,
 };
 const SNOW_DEPTH = -1;
@@ -40,7 +40,7 @@ export class SnowField {
       );
     });
     // Клетки рисуем «кистью» graphics в готовую картинку picture и только время от времени:
-    // перерисовка 600 клеток на каждом кадре заметно нагружает видеокарту.
+    // перерисовка 2400 клеток на каждом кадре заметно нагружает видеокарту.
     this.graphics = scene.make.graphics({ add: false });
     this.picture = scene.add.renderTexture(0, 0, CONFIG.width, CONFIG.height).setOrigin(0).setDepth(SNOW_DEPTH);
     this.redrawIn = 0;
@@ -53,14 +53,32 @@ export class SnowField {
     return row * this.cols + col;
   }
 
-  // Забирает до `amount` снега из клетки в точке (x, y). Возвращает, сколько удалось взять.
+  // Забирает до `amount` снега из квадрата gatherSize под комом, поровну из каждой клетки.
+  // Полный квадрат — одна единица снега (раньше так было с одной клеткой 32×32).
   take(x, y, amount) {
-    const i = this.indexAt(x, y);
-    if (i === -1) return 0;
-
-    const taken = Math.min(this.snow[i], amount);
-    this.snow[i] -= taken;
+    const cells = this.cellsUnder(x, y, CONFIG.snow.gatherSize);
+    const unitsPerCell = (this.size / CONFIG.snow.gatherSize) ** 2;
+    let taken = 0;
+    for (const i of cells) {
+      const part = Math.min(this.snow[i] * unitsPerCell, amount / cells.length);
+      this.snow[i] -= part / unitsPerCell;
+      taken += part;
+    }
     return taken;
+  }
+
+  // Индексы клеток квадрата side×side с центром в (x, y); клетки за краем поля пропускаются.
+  cellsUnder(x, y, side) {
+    const count = Math.max(1, Math.round(side / this.size));
+    const left = Math.round((x - side / 2) / this.size);
+    const top = Math.round((y - side / 2) / this.size);
+    const cells = [];
+    for (let row = top; row < top + count; row++) {
+      for (let col = left; col < left + count; col++) {
+        if (col >= 0 && row >= 0 && col < this.cols && row < this.rows) cells.push(row * this.cols + col);
+      }
+    }
+    return cells;
   }
 
   isIce(x, y) {
@@ -143,6 +161,7 @@ export class SnowField {
         if (i % SNOW_STYLE.glintEvery === 0) this.drawIceGlint(g, x, y);
         return;
       }
+      if (this.snow[i] <= 0) return; // голый пол — рисовать нечего
       const alpha = Phaser.Math.Linear(0, SNOW_STYLE.alphaMax, this.snow[i]);
       g.fillStyle(this.snowColor(i), alpha).fillRect(x - half, y - half, this.size, this.size);
     });
@@ -181,7 +200,7 @@ export class SnowField {
   }
 
   drawIceGlint(g, x, y) {
-    const offset = this.size * SNOW_STYLE.glintOffset;
+    const offset = SNOW_STYLE.glintOffset;
     g.fillStyle(SNOW_STYLE.glintColor, SNOW_STYLE.glintAlpha);
     g.fillRect(x - offset, y, offset * 2, 2);
     g.fillRect(x - 1, y - offset, 2, offset * 2);
