@@ -1,15 +1,20 @@
-// Владелец: Участник 3. Здоровье ёлки, счёт, волна и размер снежного кома.
+// Владелец: Участник 3. Здоровье ёлки (над самой ёлкой), счёт и волна (внизу), размер снежного кома.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { addPanel } from './Decor.js';
 import { TEXT_FONT, TEXT_RES } from './Fonts.js';
 
 const DEPTH = 10;
-const PANEL = { x: 10, y: 8, width: 400, height: 68, inset: 14, topRow: 29, bottomRow: 56 };
+// Панель со счётом и волной — внизу слева, чтобы не закрывать стены бального зала.
+const PANEL = { x: 10, width: 250, height: 32, inset: 12, bottom: 8 };
+PANEL.y = CONFIG.height - PANEL.height - PANEL.bottom;
+PANEL.row = PANEL.y + PANEL.height / 2;
+const MUTE = { right: 14, y: PANEL.row }; // подсказка про звук — внизу справа
 const STYLE = { fontFamily: TEXT_FONT, fontSize: 20, color: '#fff2d5', resolution: TEXT_RES };
 const SMALL_STYLE = { ...STYLE, fontSize: 16, color: '#efd18d' };
+// Полоска здоровья висит над самой ёлкой.
 const HP = {
-  width: 124, height: 16, gap: 10, inset: 2, duration: 280, size: 13, borderWidth: 1, textStroke: 2,
+  width: 96, height: 14, aboveTree: 12, inset: 2, duration: 280, size: 12, borderWidth: 1, textStroke: 2,
   track: 0x19182a, border: 0xccad68, healthy: 0x419576, warning: 0xc59738, low: 0xc5484e,
   warningRatio: 0.5, lowRatio: 0.25, hitText: '#ff9292', lowPulseAlpha: 0.45, lowPulseMs: 450,
 };
@@ -26,11 +31,10 @@ export class Hud {
     const left = PANEL.x + PANEL.inset;
     const right = PANEL.x + PANEL.width - PANEL.inset;
     addPanel(scene, PANEL.x, PANEL.y, PANEL.width, PANEL.height).setDepth(DEPTH);
-    this.treeLabel = scene.add.text(left, PANEL.topRow, t('tree'), STYLE).setOrigin(0, 0.5).setDepth(DEPTH);
-    this.createHpBar(left + this.treeLabel.width + HP.gap);
-    this.scoreText = scene.add.text(right, PANEL.topRow, '', STYLE).setOrigin(1, 0.5).setDepth(DEPTH);
-    this.waveText = scene.add.text(right, PANEL.bottomRow, '', SMALL_STYLE).setOrigin(1, 0.5).setDepth(DEPTH);
-    this.setupMute(scene, left);
+    this.createHpBar();
+    this.scoreText = scene.add.text(left, PANEL.row, '', STYLE).setOrigin(0, 0.5).setDepth(DEPTH);
+    this.waveText = scene.add.text(right, PANEL.row, '', SMALL_STYLE).setOrigin(1, 0.5).setDepth(DEPTH);
+    this.setupMute(scene);
 
     this.banner = scene.add.text(CONFIG.width / 2, BANNER.y, '', {
       ...STYLE, fontSize: BANNER.size, stroke: BANNER.stroke, strokeThickness: BANNER.thickness,
@@ -46,9 +50,12 @@ export class Hud {
     scene.events.on('crownLost', (x, y) => scene.effects?.floatText(x, y - 30, t('crownLost')));
   }
 
-  createHpBar(x) {
+  // Ёлка стоит на месте, поэтому полоску ставим один раз — по центру над её верхушкой.
+  createHpBar() {
     const scene = this.scene;
-    const y = PANEL.topRow;
+    const treeHeight = scene.textures.getFrame('tree').height * CONFIG.room.treeScale;
+    const x = CONFIG.tree.x - HP.width / 2;
+    const y = CONFIG.tree.y - treeHeight / 2 - HP.aboveTree;
     this.hpTrack = scene.add.rectangle(x, y, HP.width, HP.height, HP.track)
       .setOrigin(0, 0.5).setStrokeStyle(HP.borderWidth, HP.border).setDepth(DEPTH);
     this.lowPulse = false;
@@ -60,9 +67,9 @@ export class Hud {
     }).setOrigin(0.5).setDepth(DEPTH);
   }
 
-  setupMute(scene, x) {
+  setupMute(scene) {
     let muted = localStorage.getItem('muted') === '1';
-    const label = scene.add.text(x, PANEL.bottomRow, '', SMALL_STYLE).setOrigin(0, 0.5).setDepth(DEPTH);
+    const label = scene.add.text(CONFIG.width - MUTE.right, MUTE.y, '', SMALL_STYLE).setOrigin(1, 0.5).setDepth(DEPTH);
     const refresh = () => {
       scene.sound.mute = muted;
       label.setText(t(muted ? 'soundOff' : 'soundOn'));
@@ -98,14 +105,14 @@ export class Hud {
     const color = ratio <= HP.lowRatio ? HP.low : ratio <= HP.warningRatio ? HP.warning : HP.healthy;
     this.hpFill.setFillStyle(color);
     this.hpText.setText(`${hp}/${CONFIG.tree.hp}`);
-    if (hp < this.lastTreeHp) this.treeLabel.setColor(HP.hitText);
+    if (hp < this.lastTreeHp) this.hpText.setColor(HP.hitText);
     this.lastTreeHp = hp;
 
     // При следующем ударе продолжаем с той ширины, которую сейчас видит игрок.
     this.scene.tweens.killTweensOf(this.hpFill);
     this.scene.tweens.add({
       targets: this.hpFill, scaleX: ratio, duration: HP.duration, ease: 'Sine.easeOut',
-      onComplete: () => this.treeLabel.setColor(STYLE.color),
+      onComplete: () => this.hpText.setColor(STYLE.color),
     });
     if (ratio <= HP.lowRatio && !this.lowPulse) {
       this.lowPulse = true;
