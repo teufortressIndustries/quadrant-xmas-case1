@@ -28,6 +28,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('tree', 'assets/sprites/christmas-tree.png');
     this.load.image('gifts', 'assets/sprites/gifts.png');
     this.load.image('mouseHole', 'assets/sprites/mouse-hole.png');
+    this.load.image('window', 'assets/sprites/window.png');
     this.load.image('fireplace', 'assets/sprites/fireplace.png');
     this.load.image('light', 'assets/sprites/light.png');
     this.load.image('prince', 'assets/sprites/prince.png');
@@ -46,6 +47,7 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     drawSprites(this);
+    setCrisp(this, 'window');
     this.createAllyAnimations();
     this.scene.start('Menu');
   }

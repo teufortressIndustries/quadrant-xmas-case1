@@ -33,6 +33,7 @@ export const LIGHT_SOURCES = {
   },
   candleColor: 0xffa040,
   kingColor: 0xff3b3b,
+  windowSquashY: 0.48,
 };
 
 export class Lighting {

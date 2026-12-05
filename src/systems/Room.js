@@ -36,13 +36,7 @@ const TOP_HOLE_Y = WALL.height - 8;
 const SIDE_HOLE_INSET = 16;
 const SIDE_HOLE_Y = 365;
 
-const WINDOW = {
-  x: 480, y: 43, width: 190, height: 58, sky: 0x111d42,
-  moon: 0xe8e4bb, moonOffsetX: 34, moonOffsetY: 19, moonRadius: 10,
-  moonCutX: 29, moonCutY: 15, moonCutRadius: 9,
-  trim: 0xd8d4c4, framePad: 7, frameInnerPad: 5,
-  frameWidth: 3, crossbarWidth: 4,
-};
+const WINDOW = { x: 480, y: 43, height: 58 };
 
 const GARLAND = {
   start: 245, end: 710, bulbs: 12, colors: [0xff5b55, 0xffd45e, 0x65e59a, 0x70baff],
@@ -55,6 +49,7 @@ export const FLOOR_TOP = WALL.height; // где кончается стена и
 export class Room {
   constructor(scene) {
     this.scene = scene;
+    this.windowCenter = { x: WINDOW.x, y: WINDOW.y };
     this.moonbeamOrigin = { x: WINDOW.x, y: WINDOW.y + WINDOW.height / 2 };
     this.drawFloor();
     this.drawWall();
@@ -135,7 +130,7 @@ export class Room {
     const g = this.scene.add.graphics().setDepth(WALL.depth);
     g.fillStyle(WALL.wallpaper, 1).fillRect(0, 0, CONFIG.width, WALL.height);
     this.drawWallpaperPattern(g);
-    this.drawWindow(g);
+    this.drawWindow();
     this.drawBaseboard(g);
     this.drawGarland();
   }
@@ -151,24 +146,9 @@ export class Room {
     }
   }
 
-  drawWindow(g) {
-    const x = WINDOW.x - WINDOW.width / 2;
-    const y = WINDOW.y - WINDOW.height / 2;
-    g.fillStyle(WALL.baseboardShade, 1).fillRect(
-      x - WINDOW.framePad, y - WINDOW.framePad,
-      WINDOW.width + WINDOW.framePad * 2, WINDOW.height + WINDOW.framePad * 2,
-    );
-    g.fillStyle(WINDOW.sky, 1).fillRect(x, y, WINDOW.width, WINDOW.height);
-    g.fillStyle(WINDOW.moon, 1).fillCircle(x + WINDOW.width - WINDOW.moonOffsetX, y + WINDOW.moonOffsetY, WINDOW.moonRadius);
-    g.fillStyle(WINDOW.sky, 1).fillCircle(x + WINDOW.width - WINDOW.moonCutX, y + WINDOW.moonCutY, WINDOW.moonCutRadius);
-    g.fillStyle(WINDOW.trim, 1);
-    g.fillRect(WINDOW.x - WINDOW.crossbarWidth / 2, y, WINDOW.crossbarWidth, WINDOW.height);
-    g.fillRect(x, WINDOW.y - WINDOW.crossbarWidth / 2, WINDOW.width, WINDOW.crossbarWidth);
-    g.lineStyle(WINDOW.frameWidth, WALL.baseboard, 1).strokeRect(
-      x - WINDOW.frameInnerPad, y - WINDOW.frameInnerPad,
-      WINDOW.width + WINDOW.frameInnerPad * 2,
-      WINDOW.height + WINDOW.frameInnerPad * 2,
-    );
+  drawWindow() {
+    if (!this.scene.textures.exists('window')) return;
+    this.scene.add.image(WINDOW.x, WINDOW.y, 'window').setDepth(WALL.depth);
   }
 
   drawBaseboard(g) {

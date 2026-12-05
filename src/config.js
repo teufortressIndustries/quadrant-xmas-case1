@@ -187,6 +187,7 @@ export const CONFIG = {
     glowAlpha: 0.35,      // яркость цветных отблесков огня
     treeRadius: 260,
     fireplaceRadius: 210,
+    windowRadius: 195,
     playerRadius: 150,
     candleRadius: 95,
     kingRadius: 120,

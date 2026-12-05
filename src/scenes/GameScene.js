@@ -267,9 +267,15 @@ export class GameScene extends Phaser.Scene {
   // Источники света этого кадра. У огня два ритма, чтобы мерцание не было равномерным.
   collectLights(time) {
     const light = CONFIG.light;
-    const { treeColor, treePulse, treeReflections, fireplaceGlow: fire, candleColor, kingColor } = LIGHT_SOURCES;
+    const {
+      treeColor, treePulse, treeReflections, fireplaceGlow: fire, candleColor, kingColor, windowSquashY,
+    } = LIGHT_SOURCES;
     const fireScale = 1 + pulse(time, fire.flicker) + pulse(time, fire.flutter);
     const lights = [
+      {
+        x: this.room.windowCenter.x, y: this.room.windowCenter.y,
+        radius: light.windowRadius, squashY: windowSquashY,
+      },
       {
         x: this.tree.x, y: this.tree.y,
         radius: light.treeRadius * (1 + pulse(time, treePulse)), color: treeColor,
