@@ -95,7 +95,7 @@ src/ui/                Hud (надписи), Tutorial (обучение)
 | Ёлка (`assets/sprites/christmas-tree.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Подарки (`assets/sprites/gifts.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
 | Норка мышей (`assets/sprites/mouse-hole.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
-| Окно с терриконами (`assets/sprites/window.png`) | Спрайт | Создано командой Quadrant для проекта | Собственная графика |
+| Комната гостиной с окном и терриконами (`assets/sprites/room.png`) | Фон уровня | Создано командой Quadrant для проекта | Собственная графика |
 | Снеговик (`assets/sprites/snowman.png`) | Спрайт | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack), размер подогнан | CC0 1.0 |
 | Снежные стены, игровые снеговики, кадры барса и Мари (`assets/sprites/`) | Спрайты и спрайт-листы | Нарисовано командой | Собственная графика |
 | Фон гостиной (`assets/sprites/living-room.png`) | Фон | MurphysDad, [Christmas Village Asset Pack](https://murphysdad.itch.io/christmas-village-asset-pack) (паркет, ковёр, диван); террикон и композиция созданы командой | CC0 1.0 |

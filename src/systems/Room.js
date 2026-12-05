@@ -1,42 +1,18 @@
-// Владелец: Участник 1. Рисует деревянный пол, ковёр и верхнюю стену комнаты.
+// Владелец: Участник 1. Фон комнаты из одной картинки, декор пола и гирлянда.
 import { CONFIG } from '../config.js';
 
-const FLOOR = {
-  depth: -3,
-  colors: [0x513323, 0x68442d, 0x795137],
-  seam: 0x39251e,
-  seamAlpha: 0.8,
-  boardWidth: 160,
-  boardHeight: 48,
-  colorOffset: 3,
-};
+export const FLOOR_TOP = 90; // где кончается верхняя стена и начинается пол
 
-const CARPET = {
-  x: 480, y: 430, width: 330, height: 155,
-  red: 0x8f2030, gold: 0xd6a64a, border: 0x4b1927,
-  corner: 18, innerPad: 12, secondPad: 20,
-  redCornerInset: 4, innerWidth: 4, secondWidth: 2,
-  innerAlpha: 1, secondAlpha: 0.8, innerCorner: 10, secondCorner: 8,
-  ornaments: 7, ornamentStart: 38, ornamentStep: 42, ornamentInset: 8, ornamentSize: 5,
-  ornamentAlpha: 0.75,
-};
-
-const WALL = {
-  height: 90, depth: -0.5, wallpaper: 0x342b4b, pattern: 0x514064,
-  patternAlpha: 0.55, patternStartX: 20, patternStartY: 14,
-  patternStepX: 42, patternStepY: 28, patternDot: 3,
-  baseboard: 0x9e704c, baseboardShade: 0x563c32,
-  baseboardHeight: 10, baseboardFaceHeight: 5,
-};
-
-const FLOOR_DECOR_DEPTH = -0.5;
+const FLOOR_DEPTH = -3;
+const WALL_DEPTH = -0.5;
 const GIFT_TREE_OFFSET = 10;
 const TOP_HOLE_X = [120, 480, 840];
-const TOP_HOLE_Y = WALL.height - 8;
+const TOP_HOLE_Y = FLOOR_TOP - 8;
 const SIDE_HOLE_INSET = 16;
 const SIDE_HOLE_Y = 365;
 
-const WINDOW = { x: 480, y: 43, height: 58 };
+// Координаты окна в assets/sprites/room.png — для лунного луча и его подсветки.
+const WINDOW = { x: 520, y: 43, height: 58 };
 
 const GARLAND = {
   start: 245, end: 710, bulbs: 12, colors: [0xff5b55, 0xffd45e, 0x65e59a, 0x70baff],
@@ -44,16 +20,24 @@ const GARLAND = {
   bulbRadius: 4, alphaMin: 0.3, blinkMs: 500, blinkStepMs: 170, delayStepMs: 90,
 };
 
-export const FLOOR_TOP = WALL.height; // где кончается стена и начинается пол
-
 export class Room {
   constructor(scene) {
     this.scene = scene;
     this.windowCenter = { x: WINDOW.x, y: WINDOW.y };
     this.moonbeamOrigin = { x: WINDOW.x, y: WINDOW.y + WINDOW.height / 2 };
-    this.drawFloor();
-    this.drawWall();
+    this.drawRoom();
     this.drawFloorDecor();
+    this.drawGarland();
+  }
+
+  // Пол лежит под снегом (-3), а верхняя стена — поверх снега (-0.5),
+  // чтобы снег не засыпал обои, плинтус и окно.
+  drawRoom() {
+    if (!this.scene.textures.exists('room')) return;
+    this.scene.add.image(0, 0, 'room').setOrigin(0).setDepth(FLOOR_DEPTH);
+    this.scene.add.image(0, 0, 'room').setOrigin(0)
+      .setCrop(0, 0, CONFIG.width, FLOOR_TOP)
+      .setDepth(WALL_DEPTH);
   }
 
   // Подарки под ёлкой и мышиные норки — откуда, по сказке, выбегают мыши.
@@ -62,98 +46,16 @@ export class Room {
     if (textures.exists('gifts')) {
       const treeHalfHeight = textures.getFrame('tree').height * CONFIG.room.treeScale / 2;
       const y = CONFIG.tree.y + treeHalfHeight + GIFT_TREE_OFFSET;
-      add.image(CONFIG.tree.x, y, 'gifts').setDepth(FLOOR_DECOR_DEPTH);
+      add.image(CONFIG.tree.x, y, 'gifts').setDepth(WALL_DEPTH);
     }
 
     if (textures.exists('mouseHole')) {
       for (const x of TOP_HOLE_X) {
-        add.image(x, TOP_HOLE_Y, 'mouseHole').setDepth(FLOOR_DECOR_DEPTH);
+        add.image(x, TOP_HOLE_Y, 'mouseHole').setDepth(WALL_DEPTH);
       }
-      add.image(SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(FLOOR_DECOR_DEPTH);
-      add.image(CONFIG.width - SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(FLOOR_DECOR_DEPTH);
+      add.image(SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(WALL_DEPTH);
+      add.image(CONFIG.width - SIDE_HOLE_INSET, SIDE_HOLE_Y, 'mouseHole').setDepth(WALL_DEPTH);
     }
-  }
-
-  drawFloor() {
-    const key = 'roomFloor';
-    if (!this.scene.textures.exists(key)) {
-      const g = this.scene.make.graphics({ add: false });
-      this.drawBoards(g);
-      this.drawCarpet(g);
-      g.generateTexture(key, CONFIG.width, CONFIG.height);
-      g.destroy();
-    }
-    this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.scene.add.image(0, 0, key).setOrigin(0).setDepth(FLOOR.depth);
-  }
-
-  drawBoards(g) {
-    g.fillStyle(FLOOR.colors[0], 1).fillRect(0, 0, CONFIG.width, CONFIG.height);
-    for (let row = 0; row < Math.ceil(CONFIG.height / FLOOR.boardHeight); row++) {
-      const y = row * FLOOR.boardHeight;
-      const offset = row % 2 ? FLOOR.boardWidth / 2 : 0;
-      for (let x = -FLOOR.boardWidth; x < CONFIG.width; x += FLOOR.boardWidth) {
-        const index = (row + Math.floor(x / FLOOR.boardWidth) + FLOOR.colorOffset) % FLOOR.colors.length;
-        g.fillStyle(FLOOR.colors[index], 1).fillRect(x + offset, y, FLOOR.boardWidth, FLOOR.boardHeight);
-        g.fillStyle(FLOOR.seam, FLOOR.seamAlpha);
-        g.fillRect(x + offset, y, 2, FLOOR.boardHeight);
-        g.fillRect(x + offset, y, FLOOR.boardWidth, 2);
-      }
-    }
-  }
-
-  drawCarpet(g) {
-    const x = CARPET.x - CARPET.width / 2;
-    const y = CARPET.y - CARPET.height / 2;
-    g.fillStyle(CARPET.border, 1).fillRoundedRect(x - 5, y - 5, CARPET.width + 10, CARPET.height + 10, CARPET.corner);
-    g.fillStyle(CARPET.red, 1).fillRoundedRect(
-      x, y, CARPET.width, CARPET.height, CARPET.corner - CARPET.redCornerInset,
-    );
-    g.lineStyle(CARPET.innerWidth, CARPET.gold, CARPET.innerAlpha).strokeRoundedRect(
-      x + CARPET.innerPad, y + CARPET.innerPad,
-      CARPET.width - CARPET.innerPad * 2,
-      CARPET.height - CARPET.innerPad * 2, CARPET.innerCorner,
-    );
-    g.lineStyle(CARPET.secondWidth, CARPET.gold, CARPET.secondAlpha).strokeRoundedRect(
-      x + CARPET.secondPad, y + CARPET.secondPad,
-      CARPET.width - CARPET.secondPad * 2,
-      CARPET.height - CARPET.secondPad * 2, CARPET.secondCorner,
-    );
-    for (let i = 0; i < CARPET.ornaments; i++) {
-      const ornamentX = x + CARPET.ornamentStart + i * CARPET.ornamentStep;
-      g.fillStyle(CARPET.gold, CARPET.ornamentAlpha).fillRect(ornamentX, y + CARPET.ornamentInset, CARPET.ornamentSize, CARPET.ornamentSize);
-      g.fillRect(ornamentX, y + CARPET.height - CARPET.ornamentInset - CARPET.ornamentSize, CARPET.ornamentSize, CARPET.ornamentSize);
-    }
-  }
-
-  drawWall() {
-    const g = this.scene.add.graphics().setDepth(WALL.depth);
-    g.fillStyle(WALL.wallpaper, 1).fillRect(0, 0, CONFIG.width, WALL.height);
-    this.drawWallpaperPattern(g);
-    this.drawWindow();
-    this.drawBaseboard(g);
-    this.drawGarland();
-  }
-
-  drawWallpaperPattern(g) {
-    for (let x = WALL.patternStartX; x < CONFIG.width; x += WALL.patternStepX) {
-      for (let y = WALL.patternStartY; y < WALL.height - WALL.patternStartY; y += WALL.patternStepY) {
-        g.fillStyle(WALL.pattern, WALL.patternAlpha);
-        g.fillRect(x, y, WALL.patternDot, WALL.patternDot);
-        g.fillRect(x - 3, y + 4, WALL.patternDot, WALL.patternDot);
-        g.fillRect(x + 3, y + 4, WALL.patternDot, WALL.patternDot);
-      }
-    }
-  }
-
-  drawWindow() {
-    if (!this.scene.textures.exists('window')) return;
-    this.scene.add.image(WINDOW.x, WINDOW.y, 'window').setDepth(WALL.depth);
-  }
-
-  drawBaseboard(g) {
-    g.fillStyle(WALL.baseboardShade, 1).fillRect(0, WALL.height - WALL.baseboardHeight, CONFIG.width, WALL.baseboardHeight);
-    g.fillStyle(WALL.baseboard, 1).fillRect(0, WALL.height - WALL.baseboardHeight, CONFIG.width, WALL.baseboardFaceHeight);
   }
 
   drawGarland() {
