@@ -1,47 +1,44 @@
-// Владелец: Участник 1. Снежный ком — главный предмет игры.
-// Пока Щелкунчик катит ком по снегу, ком собирает снег и растёт.
-// После удара ком катится сам: по снегу быстро тормозит, по льду летит далеко.
 import { CONFIG } from '../config.js';
 import { SnowBallSurface } from './SnowBallSurface.js';
 
-const PIXELS_PER_SIZE = 10; // радиус кома в пикселях при размере 1
-const TEXTURE_RADIUS = 16;  // радиус картинки кома (SnowBallSurface рисует её 32×32)
+const PIXELS_PER_SIZE = 10;
+const TEXTURE_RADIUS = 16;
 
-const GROW_PULSE_STEP = 0.25; // каждые +0.25 размера ком делает короткую «пружинку»
-const PULSE_SCALE = 1.12;     // во сколько раз ком раздувается на пике «пружинки»
-const PULSE_HALF_MS = 60;     // половина «пружинки» (туда + обратно = 120 мс)
+const GROW_PULSE_STEP = 0.25;
+const PULSE_SCALE = 1.12;
+const PULSE_HALF_MS = 60;
 
-const WALL_RING_COLOR = 0x5dade2;    // голубое кольцо — можно строить стену
+const WALL_RING_COLOR = 0x5dade2;
 const WALL_TEXT_COLOR = '#85c1e9';
 const WALL_ICON = '🧱';
-const SNOWMAN_RING_COLOR = 0xf7dc6f; // золотое кольцо — можно строить снеговика
+const SNOWMAN_RING_COLOR = 0xf7dc6f;
 const SNOWMAN_TEXT_COLOR = '#f7dc6f';
-const SNOWMAN_ICON = '⛄\uFE0F';     // \uFE0F — цветной эмодзи вместо мелкого монохромного глифа
+const SNOWMAN_ICON = '⛄\uFE0F'; // variation selector для цветного эмодзи
 
-const SPRAY_MIN_SPEED = 200; // ниже этой скорости ком не поднимает боковые брызги
-const SPRAY_EVERY_MS = 90;   // пауза между брызгами (не чаще раза в 80 мс)
+const SPRAY_MIN_SPEED = 200;
+const SPRAY_EVERY_MS = 90;
 
 export class SnowBall extends Phaser.GameObjects.Image {
   constructor(scene, x, y) {
-    super(scene, x, y, 'snowball');
+    const surface = new SnowBallSurface(scene);
+    super(scene, x, y, surface.key);
     scene.add.existing(this);
-    this.surface = new SnowBallSurface(scene);
-    this.setTexture(this.surface.key);
+    this.surface = surface;
 
     this.size = CONFIG.ball.minSize;
     this.velocity = new Phaser.Math.Vector2(0, 0);
-    this.rolling = false; // false — ком у Щелкунчика, true — катится сам после удара
-    this.stopped = false; // true — остановился на полу, тает и ждёт, пока его подберут
-    this.kills = 0;       // сколько мышей сбил одним ударом (для «Страйка»)
-    this.strikeAwarded = false; // «Страйк» за этот бросок уже засчитан
-    this.trailElapsedMs = 0; // сколько прошло с последней точки следа
-    this.sprayElapsedMs = 0; // сколько прошло с последних боковых брызг
-    this.pulseScale = 1;     // временный множитель размера для «пружинки»
+    this.rolling = false;
+    this.stopped = false;
+    this.kills = 0;
+    this.strikeAwarded = false;
+    this.trailElapsedMs = 0;
+    this.sprayElapsedMs = 0;
+    this.pulseScale = 1;
     this.pulseTween = null;
     this.lastPulseSize = this.size;
     this.wallReached = this.size >= CONFIG.build.wallMinSize;
     this.snowmanReached = this.size >= CONFIG.build.snowmanMinSize;
-    this.orbitAngle = null; // текущий угол кома вокруг героя — сглаживаем при поворотах
+    this.orbitAngle = null;
     this.applySize();
   }
 
@@ -49,19 +46,16 @@ export class SnowBall extends Phaser.GameObjects.Image {
     return this.size * PIXELS_PER_SIZE;
   }
 
-  // Брошенный ком бьёт сильнее за счёт разгона — средний ком с броска пробивает толстяка и короля.
   get hitPower() {
     return this.rolling ? this.size * CONFIG.kick.powerMult : this.size;
   }
 
-  // Ком в руках немного осыпается при давке мыши, а брошенный летит навылет.
   shrink(amount) {
     this.size = Math.max(CONFIG.ball.minSize, this.size - amount);
     this.applySize();
     this.checkBuildThresholds();
   }
 
-  // Присоединяет снег от подобранного на полу кома.
   absorb(amount) {
     this.size = Phaser.Math.Clamp(this.size + amount, CONFIG.ball.minSize, CONFIG.ball.maxSize);
     this.applySize();
@@ -69,7 +63,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.checkBuildThresholds();
   }
 
-  // Рассыпает снег из кома обратно на пол, чтобы бросок не сжигал снег впустую.
   scatterSnow() {
     this.scene.snow.deposit(this.x, this.y, this.radius * CONFIG.kick.scatterRadiusMult);
     this.scene.effects.puff(this.x, this.y, 12);
@@ -79,7 +72,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.setScale((this.radius / TEXTURE_RADIUS) * this.pulseScale);
   }
 
-  // Ком у Щелкунчика: плавно огибает героя по дуге при поворотах и растёт, пока герой идёт.
   followPlayer(player, dt, snowField) {
     const targetAngle = Math.atan2(player.facing.y, player.facing.x);
     if (this.orbitAngle === null) {
@@ -97,18 +89,16 @@ export class SnowBall extends Phaser.GameObjects.Image {
     if (player.isMoving()) this.gather(dt, snowField);
   }
 
-  // Двигает ком и прокатывает его поверхность в ту же сторону: за оборот — длина окружности.
   moveTo(x, y) {
     this.surface.roll(x - this.x, y - this.y, this.radius);
-    this.lastStep = { x: x - this.x, y: y - this.y }; // по нему ком сгребает снег в стороны
+    this.lastStep = { x: x - this.x, y: y - this.y };
     this.setPosition(x, y);
   }
 
-  // Собирает снег под собой. На голом полу подтаивает, на льду не меняется.
   gather(dt, snowField) {
     if (snowField.isIce(this.x, this.y)) return;
 
-    const boost = this.scene.quick ? CONFIG.quick.growFaster : 1; // в быстром раунде ком набирается быстрее
+    const boost = this.scene.quick ? CONFIG.quick.growFaster : 1;
     const taken = snowField.take(this.x, this.y, CONFIG.ball.growPerSecond * boost * dt);
     if (this.lastStep) snowField.plough(this.x, this.y, this.lastStep.x, this.lastStep.y, this.radius);
     if (taken > 0) {
@@ -122,7 +112,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.checkBuildThresholds();
   }
 
-  // Каждые +0.25 роста даём короткую «пружинку», чтобы набор снега чувствовался.
   checkGrowPulse() {
     if (this.size < this.lastPulseSize) {
       this.lastPulseSize = this.size;
@@ -133,7 +122,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.playPulse();
   }
 
-  // Останавливаем прошлый твин, чтобы «пружинки» не накапливались друг поверх друга.
   playPulse() {
     if (!this.active || !this.scene) return;
     if (this.pulseTween) this.pulseTween.stop();
@@ -155,8 +143,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     });
   }
 
-  // Подсказываем игроку, когда ком дорос до стены или снеговика (снова — если ком уменьшился и подрос).
-  // Показываем только у кома в руках: из уже толкнутого кома построить нельзя.
   checkBuildThresholds() {
     if (this.size < CONFIG.build.wallMinSize) this.wallReached = false;
     if (this.size < CONFIG.build.snowmanMinSize) this.snowmanReached = false;
@@ -183,7 +169,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.velocity.set(targetX - this.x, targetY - this.y).normalize().scale(CONFIG.kick.speed);
   }
 
-  // Ком после удара катится сам и постепенно тормозит; остановившись — лежит и тает, пока его не подберут.
   roll(dt, snowField) {
     if (this.stopped) {
       this.size -= CONFIG.kick.stoppedMeltPerSecond * dt;
@@ -209,7 +194,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.velocity.scale(Math.exp(-friction * dt));
     this.gather(dt, snowField);
 
-    // За экран ком не улетает: края комнаты ловит GameScene.hitRoomEdges.
     if (this.velocity.length() < CONFIG.kick.stopSpeed) {
       this.rolling = false;
       this.stopped = true;
@@ -218,7 +202,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     }
   }
 
-  // Ближайшая к центру кома точка постройки — если ком её касается, иначе null.
   touchPoint(body) {
     const point = new Phaser.Math.Vector2(
       Phaser.Math.Clamp(this.x, body.left, body.right),
@@ -227,7 +210,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     return Phaser.Math.Distance.BetweenPoints(this, point) < this.radius ? point : null;
   }
 
-  // Край комнаты, которого ком касается изнутри: точка на краю и направление обратно в комнату. Иначе null.
   edgeTouch(bounds) {
     const r = this.radius;
     if (this.x - r < bounds.left) return { point: { x: bounds.left, y: this.y }, normal: { x: 1, y: 0 } };
@@ -237,13 +219,11 @@ export class SnowBall extends Phaser.GameObjects.Image {
     return null;
   }
 
-  // Медленный ком отскакивает: скорость отражается от стороны постройки или края комнаты и немного гасится.
-  // У края комнаты сторона известна заранее (inward), у постройки — считаем от точки касания к центру кома.
   bounceOff(point, inward) {
     const normal = inward
       ? new Phaser.Math.Vector2(inward.x, inward.y)
       : new Phaser.Math.Vector2(this.x - point.x, this.y - point.y);
-    // Центр кома уже внутри постройки — отталкиваем назад, откуда он прилетел.
+    // Если центр кома уже внутри постройки, толкаем обратно по направлению прилёта.
     if (normal.lengthSq() === 0) normal.set(-this.velocity.x, -this.velocity.y);
     normal.normalize();
     const along = this.velocity.dot(normal);
@@ -252,7 +232,6 @@ export class SnowBall extends Phaser.GameObjects.Image {
     this.moveTo(point.x + normal.x * (this.radius + 1), point.y + normal.y * (this.radius + 1));
   }
 
-  // Пока ком летит быстро, по бокам от него изредка разлетаются снежные брызги.
   emitSpray(dt) {
     const speed = this.velocity.length();
     if (speed < SPRAY_MIN_SPEED) return;
@@ -261,20 +240,18 @@ export class SnowBall extends Phaser.GameObjects.Image {
     if (this.sprayElapsedMs < SPRAY_EVERY_MS) return;
     this.sprayElapsedMs = 0;
 
-    // Перпендикуляр к направлению движения — точки слева и справа от края кома.
     const sideX = (-this.velocity.y / speed) * this.radius;
     const sideY = (this.velocity.x / speed) * this.radius;
     this.scene.effects.spray(this.x + sideX, this.y + sideY);
     this.scene.effects.spray(this.x - sideX, this.y - sideY);
   }
 
-  // При уничтожении (постройка, удар о мышь, остановка) гасим твин «пружинки», чтобы он не трогал мёртвый ком.
   destroy(fromScene) {
     if (this.pulseTween) {
       this.pulseTween.stop();
       this.pulseTween = null;
     }
     super.destroy(fromScene);
-    this.surface.destroy(); // картинка кома своя у каждого — убираем её после самого кома
+    this.surface.destroy();
   }
 }

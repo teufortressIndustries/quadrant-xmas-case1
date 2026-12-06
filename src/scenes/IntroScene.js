@@ -1,7 +1,6 @@
-// Владелец: Участник 3. Комикс перед игрой: 3 кадра в золотой рамке, клик листает, кнопка «Пропустить» ведёт в бой.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
-import { addNightBackdrop, setCrisp } from '../ui/Decor.js';
+import { addNightBackdrop } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
 import { TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 
@@ -9,7 +8,6 @@ const ZOOM = { scale: 1.05, duration: 6000 };
 const FADE_MS = 350;
 const TYPE_DELAY_MS = 25;
 
-// Если Участник 4 ещё не нарисовал кадр — показываем заглушку из готовых спрайтов.
 const FRAMES = [
   { image: 'comic1', placeholder: 'tree', text: 'comic1' },
   { image: 'comic2', placeholder: 'king', text: 'comic2' },
@@ -21,7 +19,6 @@ export class IntroScene extends Phaser.Scene {
     super('Intro');
   }
 
-  // Режим из меню (например, быстрый раунд) передаём после комикса в игру.
   init(data) {
     this.mode = data;
   }
@@ -80,7 +77,6 @@ export class IntroScene extends Phaser.Scene {
   showFrame() {
     const frame = FRAMES[this.index];
     const key = this.textures.exists(frame.image) ? frame.image : frame.placeholder;
-    setCrisp(this, key);
     this.picture.setTexture(key);
 
     const baseScale = Math.min(664 / this.picture.width, 366 / this.picture.height);

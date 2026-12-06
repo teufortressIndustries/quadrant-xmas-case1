@@ -1,5 +1,3 @@
-// Владелец: Участник 2. Босс — семиглавый Мышиный король, как в сказке Гофмана.
-// У него 7 корон. Каждый удар большим комом сбивает одну корону.
 import { CONFIG } from '../config.js';
 import { Mouse } from './Mouse.js';
 
@@ -11,7 +9,7 @@ export class MouseKing extends Mouse {
     this.slamming = false;
     this.summonCooldownMs = this.stats.summonIntervalMs;
     this.slamCooldownMs = this.stats.slamIntervalMs;
-    this.crownsGraphics = scene.add.graphics().setDepth(8); // над ночной темнотой (глубина 7)
+    this.crownsGraphics = scene.add.graphics().setDepth(8); // над слоем ночной темноты (глубина 7)
     this.on('destroy', () => {
       if (this.crownsGraphics?.active) this.crownsGraphics.destroy();
     });
@@ -20,7 +18,7 @@ export class MouseKing extends Mouse {
   }
 
   get playfieldMinY() {
-    // Оставляем запас сверху под короны и высокий спрайт босса, чтобы он не наползал на стену.
+    // Запас сверху под короны и высокий спрайт босса.
     return CONFIG.mouseMoves.spawnTopY + 24;
   }
 
@@ -28,16 +26,8 @@ export class MouseKing extends Mouse {
     return Math.min(this.radius, 36);
   }
 
-  get isAngry() {
-    return this.crowns <= this.stats.angryCrowns;
-  }
-
   get moveSpeed() {
     return (this.angry ? this.stats.angrySpeed : this.stats.speed) * this.speedMult;
-  }
-
-  get summonIntervalMs() {
-    return this.angry ? this.stats.angrySummonIntervalMs : this.stats.summonIntervalMs;
   }
 
   get stepSpeed() {
@@ -48,15 +38,14 @@ export class MouseKing extends Mouse {
     return false;
   }
 
-  // Король эффектно падает сверху с отскоком, тряской камеры и облаком снега.
   playSpawnAnim() {
     const { kingDropHeight, kingDropMs, kingLandShakeMs, kingLandShakeIntensity, kingLandPuff } = CONFIG.mouseAnim;
     const targetY = this.y;
     this.spawning = true;
     this.setVelocity(0, 0);
-    if (this.body) this.body.enable = false; // во время падения с высоты хитбокс отключён
+    if (this.body) this.body.enable = false; // во время падения хитбокс отключён
     this.y = targetY - kingDropHeight;
-    this.setFlipX(CONFIG.tree.x < this.x); // король нарисован сбоку и смотрит вправо — к ёлке поворачиваем зеркалом
+    this.setFlipX(CONFIG.tree.x < this.x);
     this.updateCrownsPosition();
 
     this.scene.tweens.add({
@@ -96,7 +85,6 @@ export class MouseKing extends Mouse {
     this.updateSlam(dt);
   }
 
-  // Прыжковая атака по площади: подпрыгивает, зависает на миг и с грохотом падает, вызывая волну.
   updateSlam(dt) {
     this.slamCooldownMs -= dt * 1000;
     if (this.slamCooldownMs > 0) return;
@@ -110,7 +98,7 @@ export class MouseKing extends Mouse {
     const groundY = this.y;
     this.slamming = true;
     this.setVelocity(0, 0);
-    if (this.body) this.body.enable = false; // в прыжке король не должен задевать ёлку телом
+    if (this.body) this.body.enable = false; // в прыжке король не задевает ёлку телом
 
     this.scene.tweens.add({
       targets: this,
@@ -149,7 +137,6 @@ export class MouseKing extends Mouse {
     });
   }
 
-  // Ударная волна при приземлении: тряска, кольцо волны, лёд вместо снега и урон постройкам.
   slamImpact() {
     const { slamRadius, slamDamage } = this.stats;
     this.scene.cameras.main.shake(260, 0.014);
@@ -184,7 +171,6 @@ export class MouseKing extends Mouse {
     });
   }
 
-  // Если стенок слишком много и обойти нельзя — король таранит и ломает преграды перед собой.
   smashBlockingWalls(dt) {
     if (this.breakThroughTimer <= 0) return;
     const reachPad = CONFIG.mouseMoves.kingSmashReach;
@@ -202,16 +188,15 @@ export class MouseKing extends Mouse {
     }
   }
 
-  // Таймер по dt вместо addEvent, чтобы при гибели короля не оставалось лишних событий.
+  // Таймер по dt вместо addEvent, чтобы после гибели не оставалось лишних вызовов.
   updateSummon(dt) {
     this.summonCooldownMs -= dt * 1000;
     if (this.summonCooldownMs > 0) return;
 
-    this.summonCooldownMs = this.summonIntervalMs;
+    this.summonCooldownMs = this.angry ? this.stats.angrySummonIntervalMs : this.stats.summonIntervalMs;
     this.scene.events.emit('kingSummons', this.x, this.y);
   }
 
-  // При остатке ≤ angryCrowns корон король краснеет, ускоряется и чаще зовёт помощников.
   becomeAngry() {
     this.angry = true;
     this.baseTint = 0xff6666;
@@ -231,7 +216,7 @@ export class MouseKing extends Mouse {
 
     this.crowns--;
     this.renderCrowns();
-    if (!this.angry && this.isAngry) this.becomeAngry();
+    if (!this.angry && this.crowns <= this.stats.angryCrowns) this.becomeAngry();
     this.flash();
     this.scene.cameras.main.shake(200, 0.015);
     this.scene.events.emit('crownLost', this.x, this.y);
@@ -243,7 +228,7 @@ export class MouseKing extends Mouse {
     return true;
   }
 
-  // После гибели короля оставшиеся мыши разбегаются, чтобы не кусали ёлку после победы.
+  // После гибели короля оставшиеся мыши разбегаются, чтобы не кусали ёлку.
   routMinions() {
     for (const mouse of this.scene.mice?.getChildren().slice() ?? []) {
       if (mouse && mouse !== this && mouse.active && !mouse.dying) {
@@ -252,7 +237,6 @@ export class MouseKing extends Mouse {
     }
   }
 
-  // Король ударил ёлку и отскочил назад — его можно победить только комом.
   onReachTree(tree) {
     if (this.dying || !this.body) return;
     const aim = this.targetPoint(tree);
@@ -261,7 +245,7 @@ export class MouseKing extends Mouse {
     else away.normalize();
 
     const { bounceDistance, bounceSpeed } = this.stats;
-    // Учитываем реальный размер хитбокса ёлки и короля, чтобы после отскока они не пересекались.
+    // Учитываем размеры хитбоксов ёлки и короля, чтобы после отскока они не пересекались.
     const hw = tree.body ? tree.body.halfWidth : tree.displayWidth / 2;
     const hh = tree.body ? tree.body.halfHeight : tree.displayHeight / 2;
     const minSafe = Math.hypot(hw, hh) + this.radius + 30;
@@ -273,7 +257,7 @@ export class MouseKing extends Mouse {
     this.setVelocity(away.x * bounceSpeed, away.y * bounceSpeed);
   }
 
-  // Перерисовываем полоску и короны только при старте и потере короны, а не каждый кадр.
+  // Перерисовываем полоску и короны только при старте и потере короны.
   renderCrowns() {
     const g = this.crownsGraphics;
     const total = CONFIG.king.crowns;
@@ -294,7 +278,7 @@ export class MouseKing extends Mouse {
     }
   }
 
-  // Прячем полоску, пока король падает сверху, чтобы она не зависала поверх HUD.
+  // Прячем полоску, пока король падает сверху, чтобы не перекрывать HUD.
   updateCrownsPosition() {
     const centerX = Phaser.Math.Clamp(this.x, 54, CONFIG.width - 54);
     const baseY = Math.max(32, this.y - 42);

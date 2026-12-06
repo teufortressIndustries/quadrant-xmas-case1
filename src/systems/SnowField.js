@@ -1,9 +1,3 @@
-// Владелец: Участник 1. Снежное поле — основа всех механик снега.
-// Пол гостиной разбит на клетки. В каждой клетке:
-//   snow — сколько лежит снега (от 0 до 1), его собирает катящийся ком;
-//   ice  — сколько секунд ещё держится лёд (0 — льда нет).
-// Свечки мышей топят снег, и на его месте сразу схватывается лёд.
-// Лёд со временем исчезает, после этого на пол снова нападывает снег.
 import { CONFIG } from '../config.js';
 import { getSnowQuality } from './SnowQuality.js';
 
@@ -12,25 +6,24 @@ const ICE_COLOR = [174, 214, 241];
 const TEXTURE_KEY = 'snow-field';
 const SNOW_DEPTH = -1;
 const REDRAW_SECONDS = 0.05;
-const GLINT_GRID = 16; // блики привязаны к полу и сохраняют размер при смене качества
+const GLINT_GRID = 16; // фиксированная сетка бликов, не зависит от качества снега
 const GLINT_EVERY = 29;
 const WHITE = [255, 255, 255];
-const SHADOW_COLOR = [150, 172, 208]; // в тени снег голубовато-серый, как вечером
-const LIGHT_STRENGTH = 0.9; // насколько заметны свет и тень на склонах валиков и стенках следа
-const LIGHT_MIX = 0.6;      // сколько света или тени подмешивать к цвету снега
-const GRAIN = 0.6;          // рыхлость: насколько неровно редеет снег у края следа
-const PILE_ALPHA = 0.95;    // валик плотнее ровного снега
-const PILE_WHITEN = 0.5;    // и белее: свежий рыхлый снег
+const SHADOW_COLOR = [150, 172, 208];
+const LIGHT_STRENGTH = 0.9;
+const LIGHT_MIX = 0.6;
+const GRAIN = 0.6;
+const PILE_ALPHA = 0.95;
+const PILE_WHITEN = 0.5;
 
 export class SnowField {
   constructor(scene) {
-    // Для механики всегда берём самую мелкую клетку: один маршрут даёт одинаковый ком и следы.
+    // Механика всегда работает по мелкой сетке, чтобы на всех настройках качества ком рос одинаково.
     this.size = CONFIG.snowQuality.levels.high;
     this.cols = Math.ceil(CONFIG.width / this.size);
     this.rows = Math.ceil(CONFIG.height / this.size);
     this.snow = new Float64Array(this.cols * this.rows).fill(1);
     this.ice = new Float64Array(this.snow.length);
-    // Постоянная неровность клеток: край следа и валики выходят комковатыми, а не по линейке.
     this.lumps = new Float32Array(this.snow.length).map((_, i) => noise(i % this.cols, Math.floor(i / this.cols)));
     this.pixelSize = CONFIG.snowQuality.levels[getSnowQuality()];
     this.createPicture(scene);
@@ -59,7 +52,7 @@ export class SnowField {
     return row * this.cols + col;
   }
 
-  // Полный квадрат под комом даёт единицу снега. На границе учитываем только накрытую площадь.
+  // Полный квадрат даёт единицу снега; у границ поля берётся только накрытая площадь.
   take(x, y, amount) {
     const side = CONFIG.snow.gatherSize;
     const left = Math.max(0, x - side / 2);
@@ -85,26 +78,22 @@ export class SnowField {
     return taken;
   }
 
-  // Катящийся ком расчищает полосу под собой и сгребает снег в стороны: по краям следа встают рыхлые валики.
-  // (stepX, stepY) — куда ком сдвинулся за кадр, halfWidth — половина ширины следа.
   plough(x, y, stepX, stepY, halfWidth) {
     const step = Math.hypot(stepX, stepY);
-    if (step < 0.01 || step > halfWidth) return; // стоит на месте или перескочил (подобрали заново)
+    if (step < 0.01 || step > halfWidth) return; // отсекаем стояние на месте и телепорт при подборе
     const along = { x: stepX / step, y: stepY / step };
-    const patch = halfWidth / 2; // пятно, которым ком давит на снег, по ходу движения
+    const patch = halfWidth / 2;
     const share = Math.min(1, CONFIG.snow.plough * step / (patch * 2));
     const ridge = [];
     let pushed = 0;
     this.forEachInCircle(x, y, halfWidth + CONFIG.snow.ridgeWidth, (i, dx, dy) => {
       if (Math.abs(dx * along.x + dy * along.y) > patch || this.ice[i] > 0) return;
-      const across = Math.abs(dx * along.y - dy * along.x) / halfWidth; // 0 — середина следа, 1 — его край
+      const across = Math.abs(dx * along.y - dy * along.x) / halfWidth;
       if (across > 1) {
-        // Валик выше у самого следа и комковатый: у каждой клетки своя доля.
         const fade = 1 - (across - 1) * halfWidth / CONFIG.snow.ridgeWidth;
         ridge.push({ i, weight: Math.max(0, fade) * (0.4 + this.lumps[i]) });
         return;
       }
-      // У края следа ком снимает снег не дочиста и неровно — остаются рыхлые клочки.
       const edge = across > 0.7 ? this.lumps[i] : 1;
       const removed = this.snow[i] * share * edge;
       this.snow[i] -= removed;
@@ -113,7 +102,6 @@ export class SnowField {
     this.pileUp(ridge, pushed);
   }
 
-  // Раскладывает сгребённый снег по клеткам валика по их весу, но не выше CONFIG.snow.pileMax.
   pileUp(cells, amount) {
     const total = cells.reduce((sum, cell) => sum + cell.weight, 0);
     if (total <= 0 || amount <= 0) return;
@@ -123,7 +111,6 @@ export class SnowField {
     this.dirty = true;
   }
 
-  // Сколько снега в точке; на льду и за краем поля — 0. По этому решаем, остаётся ли след.
   snowAt(x, y) {
     const i = this.indexAt(x, y);
     if (i === -1 || this.ice[i] > 0) return 0;
@@ -135,8 +122,7 @@ export class SnowField {
     return i !== -1 && this.ice[i] > 0;
   }
 
-  // Растапливает снег в круге и превращает эти клетки в лёд.
-  // keepIce — для камина: он греет постоянно, снег под ним не успевает нападать, но лёд должен держаться.
+  // keepIce нужен для камина: он греет постоянно и должен удерживать лёд, даже когда снега уже нет.
   melt(x, y, radius, keepIce = false) {
     this.forEachInCircle(x, y, radius, (i) => {
       if (keepIce || this.snow[i] > CONFIG.snow.meltThreshold) {
@@ -148,7 +134,6 @@ export class SnowField {
     });
   }
 
-  // Рассыпает снег в круге (когда брошенный ком останавливается или разбивается).
   deposit(x, y, radius) {
     this.forEachInCircle(x, y, radius, (i) => {
       if (this.ice[i] > 0 || this.snow[i] < 1) this.dirty = true;
@@ -183,7 +168,7 @@ export class SnowField {
         this.dirty = true;
       }
       if (this.snow[i] > 1) {
-        this.snow[i] = Math.max(1, this.snow[i] - CONFIG.snow.settlePerSecond * snowSeconds); // валик оседает
+        this.snow[i] = Math.max(1, this.snow[i] - CONFIG.snow.settlePerSecond * snowSeconds);
         this.dirty = true;
       } else if (this.snow[i] < 1) {
         this.snow[i] = Math.min(1, this.snow[i] + CONFIG.snow.regenPerSecond * snowSeconds);
@@ -197,7 +182,6 @@ export class SnowField {
     this.dirty = false;
   }
 
-  // Один пиксель маски хранит цвет и прозрачность. При растяжении фильтр смягчает края.
   draw() {
     const { width, height, data } = this.pixels;
     const pixel = [0, 0, 0, 0];
@@ -216,14 +200,15 @@ export class SnowField {
     this.drawGlints();
   }
 
-  // Цвет пикселя: лёд ровный; снег светлеет на склонах к свету (сверху слева) и синеет в тени,
-  // а там, где его мало (край следа), редеет неровно, как рыхлый.
   paintPixel(col, row, out) {
     const x = (col + 0.5) * this.pixelSize;
     const y = (row + 0.5) * this.pixelSize;
     const i = this.indexAt(x, y);
     if (this.ice[i] > 0) {
-      setPixel(out, ICE_COLOR, CONFIG.room.iceAlpha);
+      out[0] = ICE_COLOR[0];
+      out[1] = ICE_COLOR[1];
+      out[2] = ICE_COLOR[2];
+      out[3] = 255 * CONFIG.room.iceAlpha;
       return;
     }
     const d = Math.max(this.pixelSize, this.size);
@@ -231,7 +216,7 @@ export class SnowField {
     const light = Phaser.Math.Clamp(slope * LIGHT_STRENGTH, -1, 1);
     const base = SNOW_COLORS[(col + row * 2) % SNOW_COLORS.length];
     const snow = this.snow[i];
-    const pile = Math.max(0, snow - 1) / (CONFIG.snow.pileMax - 1); // валик белее ровного снега
+    const pile = Math.max(0, snow - 1) / (CONFIG.snow.pileMax - 1);
     const tint = light > 0 ? WHITE : SHADOW_COLOR;
     const mix = Math.abs(light) * LIGHT_MIX;
     for (let c = 0; c < 3; c++) {
@@ -241,15 +226,13 @@ export class SnowField {
     out[3] = 255 * this.snowAlpha(snow, this.grain[row * this.pixels.width + col]);
   }
 
-  // Прозрачность снега: ровный снег — snowAlphaMax, валик плотнее, тонкий слой — с рыхлыми дырочками.
   snowAlpha(snow, grain) {
     const { snowAlphaMax } = CONFIG.room;
     if (snow > 1) return Phaser.Math.Linear(snowAlphaMax, PILE_ALPHA, (snow - 1) / (CONFIG.snow.pileMax - 1));
-    const loose = 4 * snow * (1 - snow); // рыхлость сильнее всего там, где снега половина
+    const loose = 4 * snow * (1 - snow);
     return Phaser.Math.Clamp(snow + (grain - 0.5) * GRAIN * loose, 0, 1) * snowAlphaMax;
   }
 
-  // Высота снега для света и тени: лёд — пол, за краем поля — ровный снег.
   heightAt(x, y) {
     const i = this.indexAt(x, y);
     if (i === -1) return 1;
@@ -270,14 +253,7 @@ export class SnowField {
   }
 }
 
-function setPixel(out, color, alpha) {
-  out[0] = color[0];
-  out[1] = color[1];
-  out[2] = color[2];
-  out[3] = 255 * alpha;
-}
-
-// Постоянный «шум» 0..1 для каждого пикселя: рыхлый край не мерцает от кадра к кадру.
+// Детерминированный шум по клеткам, чтобы рыхлый край не мерцал при перерисовке.
 function noise(col, row) {
   const n = Math.sin(col * 12.9898 + row * 78.233) * 43758.5453;
   return n - Math.floor(n);

@@ -1,4 +1,3 @@
-// Владелец: Участник 1. Одноразовая помощь Мари в бою с Мышиным королём.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';

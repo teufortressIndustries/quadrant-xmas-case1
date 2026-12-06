@@ -1,5 +1,3 @@
-// Владелец: Участник 3. Управление для телефона: джойстик слева, кнопки действий и паузы справа.
-// Видно только на сенсорных экранах. Игра читает direction и получает нажатия кнопок через колбэки.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { TEXT_RES } from './Fonts.js';
@@ -7,15 +5,14 @@ import { TEXT_RES } from './Fonts.js';
 const STICK_RADIUS = 70;
 const STICK_X = 120;
 const STICK_Y = CONFIG.height - 120;
-const DEAD_ZONE = 0.2; // лёгкое касание не сдвигает героя
+const DEAD_ZONE = 0.2;
 const DEPTH = 15;
 
 export class TouchControls {
   constructor(scene, { onKick, onBuild, onSlipper, onPause }) {
     this.direction = new Phaser.Math.Vector2(0, 0);
     this.stickPointer = null;
-    this.enabled = scene.sys.game.device.input.touch;
-    if (!this.enabled) return;
+    if (!scene.sys.game.device.input.touch) return;
 
     // Нужно два пальца сразу: один на джойстике, другой на кнопке.
     if (scene.input.manager.pointersTotal < 3) scene.input.addPointer(1);

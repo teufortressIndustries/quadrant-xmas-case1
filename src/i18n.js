@@ -1,11 +1,6 @@
-// Владелец: Участник 3. Тексты игры на трёх языках.
-// TODO(3): попросить носителя проверить казахский перевод.
-
 const TEXTS = {
   ru: {
-    title: 'Щелкунчик: Полночь у ёлки',
     play: 'Играть',
-    language: 'Язык: Русский',
     languageShort: 'РУС',
     snowQuality: 'Снег',
     qualityLow: 'Низкое',
@@ -21,7 +16,6 @@ const TEXTS = {
     wave: 'Волна',
     boss: 'Мышиный король!',
     strike: 'СТРАЙК!',
-    tree: 'Ёлка',
     score: 'Очки',
     win: 'Полночь! Ёлка спасена!',
     lose: 'Мыши добрались до ёлки...',
@@ -35,7 +29,6 @@ const TEXTS = {
     comic2: 'Из-под пола лезет армия Мышиного короля. Мыши идут к ёлке Мари!',
     comic3: 'Волшебство Дроссельмейера засыпало гостиную снегом — и Щелкунчик ожил!',
     newBest: 'Новый рекорд!',
-    princeStory: 'Чары рассеялись: Щелкунчик снова стал прекрасным принцем и пригласил Мари в Кукольное королевство.',
     endingBallStory: 'Полночь пробила, мыши бежали! У нарядной ёлки закружился праздничный бал — Щелкунчик и Мари танцуют среди огней.',
     kick: 'Толкнуть',
     build: 'Построить',
@@ -71,9 +64,7 @@ const TEXTS = {
     quickMode: 'Быстрый раунд',
   },
   kk: {
-    title: 'Щелкунчик: Шырша жанындағы түн',
     play: 'Ойнау',
-    language: 'Тіл: Қазақша',
     languageShort: 'ҚАЗ',
     snowQuality: 'Қар',
     qualityLow: 'Төмен',
@@ -89,7 +80,6 @@ const TEXTS = {
     wave: 'Толқын',
     boss: 'Тышқан патшасы!',
     strike: 'СТРАЙК!',
-    tree: 'Шырша',
     score: 'Ұпай',
     win: 'Түн ортасы! Шырша аман!',
     lose: 'Тышқандар шыршаға жетті...',
@@ -103,7 +93,6 @@ const TEXTS = {
     comic2: 'Еден астынан Тышқан патшасының әскері шығып келеді. Олар Мариның шыршасына беттеді!',
     comic3: 'Дроссельмейердің сиқыры қонақ бөлмені қарға толтырды — Щелкунчик тірілді!',
     newBest: 'Жаңа рекорд!',
-    princeStory: 'Сиқыр сейілді: Щелкунчик қайтадан сұлу ханзадаға айналып, Мариді Қуыршақтар патшалығына шақырды.',
     endingBallStory: 'Түн ортасы соқты, тышқандар қашты! Сәнді шырша жанында мерекелік бал басталып, Щелкунчик пен Мари биге айналды.',
     kick: 'Итеру',
     build: 'Салу',
@@ -139,9 +128,7 @@ const TEXTS = {
     quickMode: 'Жылдам раунд',
   },
   en: {
-    title: 'Nutcracker: Midnight by the Tree',
     play: 'Play',
-    language: 'Language: English',
     languageShort: 'ENG',
     snowQuality: 'Snow',
     qualityLow: 'Low',
@@ -157,7 +144,6 @@ const TEXTS = {
     wave: 'Wave',
     boss: 'The Mouse King!',
     strike: 'STRIKE!',
-    tree: 'Tree',
     score: 'Score',
     win: 'Midnight! The tree is safe!',
     lose: 'The mice reached the tree...',
@@ -171,7 +157,6 @@ const TEXTS = {
     comic2: "The Mouse King's army climbs out from under the floor. They're heading for Marie's tree!",
     comic3: "Drosselmeyer's magic covered the room with snow — and the Nutcracker came to life!",
     newBest: 'New record!',
-    princeStory: 'The spell is broken: the Nutcracker became a handsome prince again and invited Marie to the Kingdom of Dolls.',
     endingBallStory: 'Midnight struck and the mice fled! A festive ball began by the Christmas tree — the Nutcracker and Marie dance among the lights.',
     kick: 'Kick',
     build: 'Build',

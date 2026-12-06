@@ -1,4 +1,3 @@
-// Владелец: Участник 3. Кнопка в стиле 16-bit RPG: бордовая плашка с двойной рамкой, бликом и золотым свечением.
 import { BUTTON_FONT, TEXT_RES } from './Fonts.js';
 import { Sound } from '../systems/Sound.js';
 
@@ -9,7 +8,7 @@ const PRESS_SCALE = 0.97;
 const CLICK_VOLUME = 0.16;
 
 export function makeButton(scene, x, y, label, onClick, { compact = false, minWidth } = {}) {
-  const minW = minWidth ?? (compact ? 150 : 250); // minWidth — чтобы кнопки в ряду были одной ширины
+  const minW = minWidth ?? (compact ? 150 : 250);
   const height = compact ? 42 : 56;
   const fontSize = compact ? '20px' : '27px';
 
@@ -58,7 +57,6 @@ function sweepGlint(scene, glint, width, active) {
   });
 }
 
-// Глубокая тень, внешняя тёмная окантовка, верхний блик и чёткая золотая рамка.
 function drawPlate(g, width, height, fill, glowAlpha) {
   const left = -width / 2;
   const top = -height / 2;

@@ -1,7 +1,6 @@
-// Владелец: Участник 3. Стартовый экран: живая пиксель-арт диорама в гостиной, заголовок, кнопка игры, языки и звук.
 import { CONFIG } from '../config.js';
 import { t, getLanguage, setLanguage } from '../i18n.js';
-import { addLivingRoomBg, addFallingSnow, addMagicSparks, addPanel, setCrisp } from '../ui/Decor.js';
+import { addLivingRoomBg, addFallingSnow, addMagicSparks, addPanel } from '../ui/Decor.js';
 import { makeButton } from '../ui/Button.js';
 import { Leaderboard } from '../ui/Leaderboard.js';
 import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
@@ -11,7 +10,7 @@ import { getSnowQuality, cycleSnowQuality } from '../systems/SnowQuality.js';
 const LANGS = ['ru', 'kk', 'en'];
 const QUALITY_LABELS = { low: 'qualityLow', medium: 'qualityMedium', high: 'qualityHigh' };
 const PANEL = { top: 69, width: 540, height: 468 };
-const MODE_BUTTON_W = 240; // обе кнопки режимов одной ширины, чтобы ряд выглядел ровно
+const MODE_BUTTON_W = 240;
 const ROW_GAP = 14;
 const TITLE = {
   y: 224, size: 72, width: 492, height: 150, stroke: '#2c1012', thickness: 6,
@@ -59,7 +58,6 @@ export class MenuScene extends Phaser.Scene {
     new Sound(this).music('music');
   }
 
-  // Два режима под «Играть»: одинаковой ширины, ровно по центру.
   createModeButtons(cx, y) {
     const offset = (MODE_BUTTON_W + ROW_GAP) / 2;
     const options = { compact: true, minWidth: MODE_BUTTON_W };
@@ -75,10 +73,13 @@ export class MenuScene extends Phaser.Scene {
 
   createDiorama() {
     this.add.circle(168, 425, 115, 0xffd36b, 0.22).setBlendMode(Phaser.BlendModes.ADD);
-    ['tree', 'player', 'snowball', 'snowman', 'candleMouse'].forEach((k) => setCrisp(this, k));
 
     const tree = this.add.image(168, 425, 'tree').setScale(3);
-    this.addTreeStar(tree);
+    const starY = tree.y - tree.displayHeight / 2 + STAR.offsetY;
+    const halo = this.add.circle(tree.x, starY, STAR.haloRadius, STAR.haloColor, STAR.haloAlpha)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: halo, alpha: STAR.haloMinAlpha, duration: STAR.pulseMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
     const hero = this.add.image(256, 488, 'player').setScale(2);
     this.tweens.add({ targets: hero, y: 484, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.add.image(294, 510, 'snowball').setScale(1);
@@ -87,13 +88,6 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: snowman, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1 });
     this.add.image(735, 535, 'candleMouse').setScale(2).setFlipX(true);
     this.add.circle(735, 528, 34, 0xff9933, 0.28).setBlendMode(Phaser.BlendModes.ADD);
-  }
-
-  addTreeStar(tree) {
-    const starY = tree.y - tree.displayHeight / 2 + STAR.offsetY;
-    const halo = this.add.circle(tree.x, starY, STAR.haloRadius, STAR.haloColor, STAR.haloAlpha)
-      .setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: halo, alpha: STAR.haloMinAlpha, duration: STAR.pulseMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   animateRise(target, targetY, delay) {
@@ -172,7 +166,6 @@ export class MenuScene extends Phaser.Scene {
     return group;
   }
 
-  // Свой рекорд и кнопка таблицы рекордов в одном ряду: лучший счёт и где посмотреть все.
   createRecordsRow(cx, y) {
     const button = makeButton(this, cx, y, t('leaderboardBtn'), () => this.openLeaderboard(), { compact: true });
     this.animateRise(button, y, ENTER.langDelay);
@@ -206,7 +199,6 @@ export class MenuScene extends Phaser.Scene {
       if (!this.board) this.startGame();
     });
 
-    // Музыка по лицензии CC BY — автора обязательно указать в игре.
     this.add.text(cx, 624, t('musicCredit'), {
       fontFamily: TEXT_FONT, fontSize: '12px', color: '#8f9bb8', resolution: TEXT_RES,
     }).setOrigin(0.5);
@@ -229,7 +221,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   createMuteButton() {
-    const [x, y] = [CONFIG.width - 42, 38];
+    const x = CONFIG.width - 42;
+    const y = 38;
     const bg = this.add.circle(x, y, 22, 0x090d1e, 0.72).setStrokeStyle(1.5, 0xf4c95d, 0.55).setInteractive({ useHandCursor: true });
     const icon = this.add.text(x, y, '♪', { fontFamily: TEXT_FONT, fontSize: '22px', color: '#f4c95d', resolution: TEXT_RES }).setOrigin(0.5);
     const slash = this.add.graphics().lineStyle(2.5, 0xe74c3c, 1).lineBetween(x - 10, y + 10, x + 10, y - 10);
@@ -249,16 +242,14 @@ export class MenuScene extends Phaser.Scene {
     refresh();
     bg.on('pointerdown', toggle);
     this.input.keyboard.on('keydown-M', (event) => {
-      if (!event.repeat) toggle(); // зажатая M не щёлкает звук много раз
+      if (!event.repeat) toggle();
     });
   }
 
-  // Плавное затемнение перед сменой сцены; флаг защищает от двойного нажатия.
   startGame(mode = {}) {
     if (this.leaving) return;
     this.leaving = true;
-    // Бесконечный режим сразу запускает уровень; обычный и быстрый — сначала комикс, если он есть.
-    const next = !mode.endless && this.scene.get('Intro') ? 'Intro' : 'Game';
+    const next = mode.endless ? 'Game' : 'Intro';
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.start(next, mode);

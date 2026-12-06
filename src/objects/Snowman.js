@@ -1,9 +1,7 @@
-// Владелец: Участник 1. Снеговик — постройка из большого кома.
-// Как стена, но ещё сам кидает снежки в ближайшую мышь.
 import { CONFIG } from '../config.js';
 import { SnowWall } from './SnowWall.js';
 
-const SHOT_DEPTH = 5; // снежок летит над спрайтами, под снежной пылью и темнотой
+const SHOT_DEPTH = 5; // над спрайтами, но под снежной пылью и темнотой
 const HIT_EFFECT = { intervalMs: 220, shakeMs: 120, particles: 4, stageParticles: 8 };
 
 export class Snowman extends SnowWall {
@@ -16,7 +14,7 @@ export class Snowman extends SnowWall {
     this.shotIntervalMs = cooldownMs / (1 + extraSize * cooldownPerSize);
     this.baseArt = this.texture.key;
     this.hpStage = 'full';
-    // Снеговик пружинит от основания, а центр тела остаётся на месте кома.
+    // Смещаем точку опоры к основанию для пружинки, оставляя тело в точке постройки.
     this.setOrigin(0.5, 0.9);
     this.y += this.height * 0.4;
     this.body.updateFromGameObject();
@@ -27,17 +25,16 @@ export class Snowman extends SnowWall {
     if (amount <= 0 || !this.active) return;
     this.hp -= amount;
     if (this.hp <= 0) {
-      this.scene.effects?.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.stageParticles);
+      this.scene.effects.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.stageParticles);
       this.destroy();
       return;
     }
 
-    this.setAlpha(1);
     const now = this.scene.time.now;
     if (now >= this.nextHitEffectAt) {
       this.nextHitEffectAt = now + HIT_EFFECT.intervalMs;
       this.shakeMs = HIT_EFFECT.shakeMs;
-      this.scene.effects?.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.particles);
+      this.scene.effects.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.particles);
     }
     this.updateHpStage();
   }
@@ -51,10 +48,10 @@ export class Snowman extends SnowWall {
     this.anims.stop();
     this.anims.nextAnim = null;
     this.setTexture(stage === 'broken' ? 'snowman-broken' : 'snowman-half');
-    this.setOrigin(0.5, 0.9).setAlpha(1);
+    this.setOrigin(0.5, 0.9);
     this.body.updateFromGameObject();
     this.squash();
-    this.scene.effects?.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.stageParticles);
+    this.scene.effects.puff(this.x, this.y - this.height * 0.3, HIT_EFFECT.stageParticles);
   }
 
   update(dt, mice) {
@@ -69,7 +66,6 @@ export class Snowman extends SnowWall {
     this.throwAt(target);
   }
 
-  // Снежок летит к мыши короткой анимацией, попадание засчитывается в конце полёта.
   throwAt(target) {
     this.setFlipX(target.x < this.x);
     if (this.hpStage === 'full') {
@@ -77,7 +73,7 @@ export class Snowman extends SnowWall {
       this.anims.chain(`${this.baseArt}-idle`);
     }
     this.squash();
-    const scene = this.scene; // снеговик могут растопить, пока снежок в полёте
+    const scene = this.scene; // снеговика могут уничтожить, пока снежок ещё в полёте
     const handX = this.x + this.width * (this.flipX ? -0.41 : 0.41);
     const shot = scene.add.image(handX, this.y - this.height * 0.45, 'snowball')
       .setScale(0.35).setDepth(SHOT_DEPTH);

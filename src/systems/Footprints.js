@@ -1,4 +1,3 @@
-// Владелец: Участник 1. Следы на снегу: герой, мыши и барс продавливают ямки, а через пару секунд их заметает.
 import { CONFIG } from '../config.js';
 
 const PRINT_DEPTH = -0.9; // над снегом, но под стеной и тенями
@@ -7,7 +6,7 @@ export class Footprints {
   constructor(scene) {
     this.scene = scene;
     this.prints = [];
-    this.lastStep = new WeakMap(); // кто где наступил в прошлый раз и какой ногой
+    this.lastStep = new WeakMap();
     this.graphics = scene.add.graphics().setDepth(PRINT_DEPTH);
   }
 
@@ -17,7 +16,6 @@ export class Footprints {
     this.draw();
   }
 
-  // Новый след — когда отошёл на шаг. Ноги ставим по очереди слева и справа от линии движения.
   track(walker) {
     if (!walker?.active || walker.dying || walker.spawning || walker.dashing) return;
     const last = this.lastStep.get(walker);
@@ -40,7 +38,6 @@ export class Footprints {
     this.lastStep.set(walker, { x: walker.x, y: walker.y, foot: -last.foot });
   }
 
-  // У героя и барса след свой, у мышей — по размеру мыши (у короля лапа больше).
   shapeOf(walker) {
     const { player, leopard, mouse } = CONFIG.footprints;
     if (walker === this.scene.player) return player;
@@ -70,7 +67,7 @@ export class Footprints {
   }
 }
 
-// Ямка в снегу: верхний край темнее (тень от стенки ямки), дно светлее.
+// Верхняя полоска темнее, чтобы ямка читалась как углубление в снегу.
 function drawDent(g, x, y, w, h, color, alpha) {
   const left = Math.round(x - w / 2);
   const top = Math.round(y - h / 2);

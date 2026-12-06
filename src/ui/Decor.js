@@ -1,4 +1,3 @@
-// Владелец: Участник 3. Оформление экранов меню, комикса и результата: ночная гостиная, звёзды, огоньки и снег.
 import { CONFIG } from '../config.js';
 
 const PAGE_BG = 0x090b16;
@@ -13,7 +12,6 @@ export function addPanel(scene, x, y, width, height) {
   return panel;
 }
 
-// Выключает сглаживание, чтобы пиксель-арт при увеличении оставался чётким.
 export function setCrisp(scene, key) {
   if (scene.textures.exists(key)) {
     scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -23,7 +21,6 @@ export function setCrisp(scene, key) {
 export function addLivingRoomBg(scene, { darkness = 0.62, lights = true, shade = 0x090d22 } = {}) {
   setPageBackground();
   if (scene.textures.exists('room')) {
-    setCrisp(scene, 'room');
     const bg = scene.add.image(CONFIG.width / 2, CONFIG.height / 2, 'room');
     bg.setScale(Math.max(CONFIG.width / bg.width, CONFIG.height / bg.height));
     drawBallroomProps(scene);
@@ -38,21 +35,17 @@ export function addLivingRoomBg(scene, { darkness = 0.62, lights = true, shade =
 
 function drawBallroomProps(scene) {
   if (scene.textures.exists('rug')) {
-    setCrisp(scene, 'rug');
     scene.add.image(263, 238, 'rug').setOrigin(0);
   }
   if (scene.textures.exists('clock')) {
-    setCrisp(scene, 'clock');
     scene.add.sprite(666, 12, 'clock').setOrigin(0).play('clock-swing');
   }
   if (scene.textures.exists('fireplace')) {
-    setCrisp(scene, 'fireplace');
     scene.add.sprite(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace').play('fireplace-burn');
   }
 }
 
 function addRoomLights(scene) {
-  // Тёплый мерцающий свет камина (справа у стены) и лунный свет из арочных окон.
   const fx = CONFIG.fireplace.x;
   const fy = CONFIG.fireplace.y;
   const outer = scene.add.circle(fx, fy + 16, 145, 0xff7a22, 0.22).setBlendMode(Phaser.BlendModes.ADD);
@@ -106,15 +99,14 @@ function setPageBackground() {
 
 function drawEdgeFade(scene) {
   const g = scene.add.graphics();
-  const [w, h] = [CONFIG.width, CONFIG.height];
-  // Левый и правый края плавно уходят в цвет фона страницы — на 16:9 нет резкой рамки.
+  const { width: w, height: h } = CONFIG;
+  // Плавно уводим края в цвет фона страницы, чтобы на 16:9 не было резкой рамки.
   g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 1, 0, 1, 0).fillRect(0, 0, 96, h);
   g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 0, 1, 0, 1).fillRect(w - 96, 0, 96, h);
   g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 0.75, 0.75, 0, 0).fillRect(0, 0, w, 40);
   g.fillGradientStyle(PAGE_BG, PAGE_BG, PAGE_BG, PAGE_BG, 0, 0, 0.85, 0.85).fillRect(0, h - 48, w, 48);
 }
 
-// Два слоя дают глубину: мелкий снег далеко, крупный — перед зрителем.
 export function addFallingSnow(scene) {
   scene.add.particles(0, -10, 'flake', {
     x: { min: 0, max: CONFIG.width },
@@ -138,7 +130,6 @@ export function addFallingSnow(scene) {
   }).setDepth(20);
 }
 
-// Мягкие золотые искорки вокруг ёлки для сказочной атмосферы.
 export function addMagicSparks(scene, xMin = 80, xMax = 300) {
   scene.add.particles(0, 0, 'flake', {
     x: { min: xMin, max: xMax },

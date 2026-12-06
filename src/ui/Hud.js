@@ -1,18 +1,15 @@
-// Владелец: Участник 3. Здоровье ёлки (над самой ёлкой), счёт и волна (внизу), размер снежного кома.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { addPanel } from './Decor.js';
 import { TEXT_FONT, TEXT_RES } from './Fonts.js';
 
 const DEPTH = 10;
-// Панель со счётом и волной — внизу слева, чтобы не закрывать стены бального зала.
 const PANEL = { x: 10, width: 250, height: 32, inset: 12, bottom: 8 };
 PANEL.y = CONFIG.height - PANEL.height - PANEL.bottom;
 PANEL.row = PANEL.y + PANEL.height / 2;
-const MUTE = { right: 14, y: PANEL.row }; // подсказка про звук — внизу справа
+const MUTE = { right: 14, y: PANEL.row };
 const STYLE = { fontFamily: TEXT_FONT, fontSize: 20, color: '#fff2d5', resolution: TEXT_RES };
 const SMALL_STYLE = { ...STYLE, fontSize: 16, color: '#efd18d' };
-// Полоска здоровья висит над самой ёлкой.
 const HP = {
   width: 96, height: 14, aboveTree: 12, inset: 2, duration: 280, size: 12, borderWidth: 1, textStroke: 2,
   track: 0x19182a, border: 0xccad68, healthy: 0x419576, warning: 0xc59738, low: 0xc5484e,
@@ -50,7 +47,6 @@ export class Hud {
     scene.events.on('crownLost', (x, y) => scene.effects?.floatText(x, y - 30, t('crownLost')));
   }
 
-  // Ёлка стоит на месте, поэтому полоску ставим один раз — по центру над её верхушкой.
   createHpBar() {
     const scene = this.scene;
     const treeHeight = scene.textures.getFrame('tree').height * CONFIG.room.treeScale;

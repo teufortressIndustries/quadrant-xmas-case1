@@ -1,6 +1,3 @@
-// Владелец: Участник 3. Звуки и музыка (включая бой часов clockBell).
-// Если файл ещё не загружен в BootScene, вызов просто молчит.
-
 export class Sound {
   constructor(scene) {
     this.scene = scene;
@@ -12,7 +9,6 @@ export class Sound {
     }
   }
 
-  // Фоновая музыка играет по кругу и не перезапускается при смене сцены.
   music(key) {
     if (!this.scene.cache.audio.exists(key)) return;
     if (this.scene.sound.get(key)?.isPlaying) return;

@@ -1,5 +1,3 @@
-// Владелец: Участник 3. Обучение внутри игры: подсказка за подсказкой,
-// следующая появляется, только когда игрок выполнил текущую. Мыши приходят после обучения.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { TEXT_FONT, TEXT_RES } from './Fonts.js';
@@ -75,7 +73,6 @@ export class Tutorial {
     this.animateStep(bounds.y - 14);
 
     if (!isFinal) return;
-    // Обучение пройдено — последняя подсказка про лёд, затем начинается бой.
     this.scene.time.delayedCall(ANIM.hideDelay, () => {
       this.label.setVisible(false);
       this.counter.setVisible(false);

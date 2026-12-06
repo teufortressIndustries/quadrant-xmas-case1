@@ -1,4 +1,3 @@
-// Владелец: Участник 1. Снежный барс — союзник из самого большого кома.
 import { CONFIG } from '../config.js';
 
 const REST_TOLERANCE = 4;

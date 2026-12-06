@@ -1,6 +1,3 @@
-// Владелец: Участник 4. Загружает спрайты, шрифты и звуки.
-// Все картинки — готовые PNG из assets/sprites, в игре они 1 к 1, без растягивания.
-
 import { loadFonts } from '../ui/Fonts.js';
 import { setCrisp } from '../ui/Decor.js';
 import { CONFIG } from '../config.js';
@@ -11,7 +8,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    loadFonts(this); // шрифты меню — один раз на всю игру
+    loadFonts(this);
     this.load.image('player', 'assets/sprites/nutcracker.png');
     this.load.spritesheet('player8dir', 'assets/sprites/nutcracker-8dir.png', { frameWidth: 48, frameHeight: 60 });
     this.load.image('mouse', 'assets/sprites/mouse.png');
@@ -35,7 +32,6 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('clock', 'assets/sprites/clock-sheet.png', { frameWidth: 36, frameHeight: 78 });
     this.load.spritesheet('fireplace', 'assets/sprites/fireplace-sheet.png', { frameWidth: 96, frameHeight: 72 });
     this.load.image('light', 'assets/sprites/light.png');
-    this.load.image('prince', 'assets/sprites/prince.png');
     this.load.image('comic1', 'assets/sprites/comic-midnight.png');
     this.load.image('comic2', 'assets/sprites/comic-mice-approach.png');
     this.load.image('comic3', 'assets/sprites/comic-nutcracker-awakes.png');
@@ -58,7 +54,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   createPlayerAnimations() {
-    // Первый кадр каждой строки — стойка, за ним четыре кадра шага.
+    // В каждой строке 1-й кадр стойка, следующие 4 - шаги.
     for (let row = 0; row < 5; row++) {
       const first = row * 5 + 1;
       this.anims.create({
@@ -69,9 +65,8 @@ export class BootScene extends Phaser.Scene {
     }
   }
 
-  // Пиксель-арт: при увеличении экрана берём ближайший пиксель, а не размываем соседние.
-  // Мягкое пятно света (light) рисуется с размытием — так свет выглядит плавным.
   makeSpritesCrisp() {
+    // Текстура light должна оставаться сглаженной для мягкого свечения.
     for (const key of this.textures.getTextureKeys()) {
       if (key !== 'light') setCrisp(this, key);
     }
@@ -120,7 +115,6 @@ export class BootScene extends Phaser.Scene {
     });
   }
 
-  // Огонь в камине и маятник часов — крутятся всю игру.
   createRoomAnimations() {
     this.anims.create({
       key: 'fireplace-burn', frames: this.anims.generateFrameNumbers('fireplace'),

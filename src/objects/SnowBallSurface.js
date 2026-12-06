@@ -1,22 +1,20 @@
-// Владелец: Участник 1. Как выглядит снежный ком: шар с комками снега, который поворачивается туда, куда катится.
-// Свет сверху-слева при этом остаётся на месте, как у настоящего шара, — крутятся только комки на поверхности.
-const SIZE = 32;          // картинка 32×32, как прежняя snowball.png (SnowBall считает масштаб от радиуса 16)
-const LUMPS = 46;         // сколько комков снега на шаре
-const LUMP_ANGLE = 0.2;   // радиус комка — угол на шаре в радианах
-const LIGHT = normalize([-0.45, -0.6, 0.66]); // откуда свет: сверху-слева и немного спереди
-const AMBIENT = 0.3;      // сколько света в тени, чтобы низ кома не был чёрным
-const HIGHLIGHT = 0.985;  // насколько точно точка должна смотреть на свет, чтобы стать бликом
-const RIM = 0.88;         // дальше этого от центра (в долях радиуса в квадрате) — тёмный контур
+const SIZE = 32;
+const LUMPS = 46;
+const LUMP_ANGLE = 0.2;
+const LIGHT = normalize([-0.45, -0.6, 0.66]);
+const AMBIENT = 0.3;
+const HIGHLIGHT = 0.985;
+const RIM = 0.88;
 const COLORS = {
   snow: [240, 247, 255],
-  packed: [214, 228, 246], // плотный снег — комки чуть голубее
-  fresh: [255, 255, 255],  // свежий пушистый снег — комки белее
+  packed: [214, 228, 246],
+  fresh: [255, 255, 255],
   shadow: [112, 142, 192],
   rim: [84, 112, 160],
   highlight: [255, 255, 255],
 };
 
-let nextId = 0; // у каждого кома своя картинка, ей нужен свой ключ
+let nextId = 0;
 
 export class SnowBallSurface {
   constructor(scene) {
@@ -27,8 +25,7 @@ export class SnowBallSurface {
     this.draw();
   }
 
-  // Ком прокатился на (dx, dy): шар поворачивается вокруг оси, лежащей на полу поперёк движения,
-  // на угол «пройденный путь / радиус» — так ком не скользит, а именно катится.
+  // Поворачиваем комки вокруг поперечной оси на угол distance / radius, чтобы шар именно катился.
   roll(dx, dy, radius) {
     const distance = Math.hypot(dx, dy);
     if (distance === 0) return;
@@ -38,7 +35,6 @@ export class SnowBallSurface {
     this.draw();
   }
 
-  // Рисуем видимую половину шара: для каждой точки — есть ли там комок, и сколько на неё падает света.
   draw() {
     const ctx = this.texture.getContext();
     const image = ctx.createImageData(SIZE, SIZE);
@@ -76,7 +72,7 @@ function pixelColor(point, distanceSquared, lump) {
   return base.map((channel, k) => Math.round(COLORS.shadow[k] + (channel - COLORS.shadow[k]) * light));
 }
 
-// Точки, равномерно разбросанные по шару (спираль «золотого угла»).
+// Равномерное распределение точек по сфере (спираль Фибоначчи).
 function spherePoint(index, count) {
   const y = 1 - (2 * (index + 0.5)) / count;
   const ring = Math.sqrt(1 - y * y);
@@ -84,7 +80,7 @@ function spherePoint(index, count) {
   return [Math.cos(angle) * ring, y, Math.sin(angle) * ring];
 }
 
-// Поворот точки на шаре вокруг оси axis на угол angle (формула Родрига).
+// Формула Родрига: поворот вектора вокруг оси на угол.
 function rotate(v, axis, angle) {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);

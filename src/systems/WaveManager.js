@@ -1,4 +1,3 @@
-// Владелец: Участник 2. Волны мышей, затем босс.
 import { CONFIG } from '../config.js';
 import { Mouse } from '../objects/Mouse.js';
 import { FastMouse } from '../objects/FastMouse.js';
@@ -11,31 +10,27 @@ const HOLE_SPAWN_CHANCE = 0.5;
 const BOSS_SPAWN_PAD = 44;
 const BOSS_TOP_OFFSET = 30;
 
-// В быстром раунде волна та же, только мыши выходят чаще (скорость всей игры задаёт GameScene).
-function speedUpWave(wave) {
-  return { ...wave, intervalMs: Math.round(wave.intervalMs / CONFIG.quick.spawnFaster) };
-}
-
 export class WaveManager {
-  constructor(scene, mice, { endless = Boolean(scene.endless || CONFIG.endless?.enabled) } = {}) {
+  constructor(scene, mice) {
     this.scene = scene;
     this.mice = mice;
-    this.endless = endless;
-    this.waveNumber = 0;     // 0 — ещё не начали
-    this.spawning = false;   // идёт ли сейчас выпуск мышей
-    this.waiting = false;    // пауза между волнами
+    this.endless = Boolean(scene.endless || CONFIG.endless.enabled);
+    this.waveNumber = 0;
+    this.spawning = false;
+    this.waiting = false;
     this.bossSpawned = false;
     this.king = null;
     this.remainingToSpawn = 0;
     this.requiredTypes = [];
     this.waveSpeedMult = 1;
-    // В быстром раунде волны ускорены и пауза короче — чтобы на показе успеть обе концовки.
-    this.waves = scene.quick ? CONFIG.waves.map(speedUpWave) : CONFIG.waves;
+    this.waves = scene.quick
+      ? CONFIG.waves.map((wave) => ({ ...wave, intervalMs: Math.round(wave.intervalMs / CONFIG.quick.spawnFaster) }))
+      : CONFIG.waves;
     this.pauseMs = scene.quick ? CONFIG.quick.pauseBetweenWavesMs : CONFIG.pauseBetweenWavesMs;
 
     this.onKingSummons = (x, y) => this.spawnSummons(x, y);
     scene.events.on('kingSummons', this.onKingSummons);
-    // Снимаем подписку сами, чтобы при рестарте король не звал лишних мышей.
+    // Снимаем подписку при выходе, чтобы после рестарта король не звал лишних мышей.
     scene.events.once('shutdown', () => scene.events.off('kingSummons', this.onKingSummons));
   }
 
@@ -100,7 +95,6 @@ export class WaveManager {
     });
   }
 
-  // Волна закончилась, когда все мыши выпущены и побеждены — тогда пауза и следующая.
   update() {
     const bossBusy = this.endless ? this.king?.active : this.bossSpawned;
     const waveCleared = this.waveNumber > 0 && !this.spawning && !this.waiting && !bossBusy
@@ -112,11 +106,7 @@ export class WaveManager {
     }
   }
 
-  spawnTopY() {
-    return CONFIG.mouseMoves.spawnTopY;
-  }
-
-  // Гарантирует хотя бы по одной мыши каждого вида из волны, сохраняя общие шансы.
+  // Гарантирует хотя бы по одной мыши каждого вида из волны.
   createMouse(wave) {
     let type;
     if (this.requiredTypes.length > 0 && this.remainingToSpawn <= this.requiredTypes.length) {
@@ -151,15 +141,14 @@ export class WaveManager {
     this.bossSpawned = true;
     this.scene.events.emit('bossStarted');
     this.king = new MouseKing(this.scene, 0, 0);
-    // В быстром раунде король идёт с обычной скоростью: снимаем с него ускорение всей игры.
+    // В быстром раунде снимаем с короля ускорение сцены, чтобы он двигался в обычном темпе.
     this.king.speedMult = this.scene.quick ? 1 / CONFIG.quick.gameSpeed : this.waveSpeedMult;
     this.spawn(this.king);
   }
 
-  // Выпускает мышей из норок на стенах/полу или с краёв игровой зоны; босс появляется с отступом.
   spawn(mouse) {
     const { width, height } = CONFIG;
-    const topY = this.spawnTopY();
+    const topY = CONFIG.mouseMoves.spawnTopY;
 
     if (mouse instanceof MouseKing) {
       const pad = BOSS_SPAWN_PAD;
@@ -172,8 +161,7 @@ export class WaveManager {
     }
 
     if (Math.random() < HOLE_SPAWN_CHANCE) {
-      const hole = this.pickHolePosition(topY);
-      this.spawnAt(mouse, hole.x, hole.y);
+      this.spawnAt(mouse, Phaser.Utils.Array.GetRandom(TOP_HOLE_X), topY);
       return;
     }
 
@@ -181,11 +169,6 @@ export class WaveManager {
     const x = side === 0 ? 0 : side === 1 ? width : Phaser.Math.Between(0, width);
     const y = side === 2 ? topY : side === 3 ? height : Phaser.Math.Between(topY, height);
     this.spawnAt(mouse, x, y);
-  }
-
-  // Мышь выходит из одной из трёх норок в плинтусе верхней стены.
-  pickHolePosition(topY) {
-    return { x: Phaser.Utils.Array.GetRandom(TOP_HOLE_X), y: topY };
   }
 
   spawnAt(mouse, x, y) {
@@ -197,7 +180,7 @@ export class WaveManager {
     mouse.playSpawnAnim();
   }
 
-  // Помощники появляются по бокам от короля, чтобы не застревать сразу на его пути к ёлке.
+  // Помощники появляются по бокам от короля, чтобы не мешать ему идти к ёлке.
   spawnSummons(x, y) {
     const maxActive = CONFIG.king.maxActiveMice;
     const count = Math.min(CONFIG.king.summonCount, Math.max(0, maxActive - this.mice.countActive()));
@@ -209,7 +192,7 @@ export class WaveManager {
     const treeY = body ? (body.top + body.bottom) / 2 : CONFIG.tree.y;
     const toTree = Math.atan2(treeY - y, treeX - x);
     const pad = 16;
-    const minY = this.spawnTopY();
+    const minY = CONFIG.mouseMoves.spawnTopY;
 
     for (let i = 0; i < count; i++) {
       const side = i % 2 === 0 ? 1 : -1;

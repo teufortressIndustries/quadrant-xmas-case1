@@ -1,4 +1,3 @@
-// Владелец: Участник 1. Сохраняет выбор качества снега между играми.
 import { CONFIG } from '../config.js';
 
 const levels = Object.keys(CONFIG.snowQuality.levels);

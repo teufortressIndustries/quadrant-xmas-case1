@@ -1,4 +1,3 @@
-// Владелец: Участник 2. Аркадная таблица рекордов (топ-10 по режимам, ввод 3 букв, localStorage).
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { addPanel } from './Decor.js';
@@ -208,18 +207,14 @@ export class Leaderboard {
     const right = cx + PANEL.width / 2 - 32;
 
     this.addTitle(cx, 94, t('leaderboardTitle'));
-    this.addTabs(cx);
+    this.createTab(cx - 94, 'story', t('leaderboardStory'));
+    this.createTab(cx + 94, 'endless', t('leaderboardEndless'));
     this.addTableHeader(left, right, isEndless);
 
     for (let i = 0; i < MAX_ENTRIES; i++) {
       this.addTableRow(i, entries[i] || null, left, right, isEndless);
     }
     this.addView(makeButton(this.scene, cx, 524, t('leaderboardClose'), () => this.close(), { compact: true }));
-  }
-
-  addTabs(cx) {
-    this.createTab(cx - 94, 'story', t('leaderboardStory'));
-    this.createTab(cx + 94, 'endless', t('leaderboardEndless'));
   }
 
   createTab(x, tab, label) {

@@ -1,4 +1,3 @@
-// Владелец: Участник 3. Экран результата: победа/поражение, очки, таблица рекордов, финал с балом, перезапуск.
 import { CONFIG } from '../config.js';
 import { t } from '../i18n.js';
 import { makeButton } from '../ui/Button.js';
@@ -77,9 +76,7 @@ export class ResultScene extends Phaser.Scene {
     addPanel(this, cx - CARD.width / 2, CARD.top, CARD.width, CARD.height);
     this.showHeading(cx, best, this.score > oldBest);
     if (this.win) this.showVictoryBall(cx);
-    else {
-      this.add.image(cx, PORTRAIT.y, 'tree').setTint(TREE_TINT).setScale(1);
-    }
+    else this.add.image(cx, PORTRAIT.y, 'tree').setTint(TREE_TINT);
     this.showStats(cx);
     makeButton(this, cx, ACTIONS.retryY, t('again'), () => this.scene.start('Game', { endless: this.endless, quick: this.quick }));
     this.createBottomButtons(cx);
@@ -172,7 +169,7 @@ export class ResultScene extends Phaser.Scene {
 
   showStats(cx) {
     const seconds = Math.round(this.timeMs / 1000);
-    const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; // 245 с → 4:05
+    const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     const rows = [
       ['statTime', time], ['statKills', this.kills],
       ['statStrikes', this.strikes], ['statBestCombo', this.bestCombo],

@@ -1,4 +1,3 @@
-// Владелец: Участник 1. Сцена уровня: собирает все части игры вместе.
 import { CONFIG } from '../config.js';
 import { SnowField } from '../systems/SnowField.js';
 import { WaveManager } from '../systems/WaveManager.js';
@@ -27,18 +26,16 @@ const SCENE_EVENTS = [
   'waveStarted', 'bossStarted', 'ballKicked', 'built', 'strike', 'crownLost', 'kingAngry', 'kingSummons',
 ];
 const COMBAT_SOUNDS = ['kick', 'build', 'hit', 'treeHit'];
-const DEPTH_BASE = 2; // слой спрайтов между тенями и снежной пылью (6)
+const DEPTH_BASE = 2; // между тенями и снежной пылью (6)
 const DEPTH_SCALE = CONFIG.height;
-const TREE_TRUNK_INSET = 6 / 128; // основание ствола чуть выше края спрайта
-// Мыши грызут ёлку снизу — у горшка и нижних лап, а не за звезду. Размеры в пикселях картинки ёлки.
+const TREE_TRUNK_INSET = 6 / 128;
 const TREE_BASE = { width: 60, height: 40, bottomInset: 6 };
 const TREE_REFLECTION_ALPHA = 0.48;
 const TREE_REFLECTION_PULSE = 0.32;
-const PAUSE_MENU_GAP = 44; // кнопка «В меню» под надписью паузы
-const PAUSE_LIFT = 40; // пауза выше центра — не закрывает подсказку обучения внизу
-// Цикл мерцания свечи длится около 565 мс. Точное значение сохраняет прежний ритм.
+const PAUSE_MENU_GAP = 44;
+const PAUSE_LIFT = 40; // выше центра, чтобы не перекрывать подсказку обучения
 const CANDLE_FLICKER = { amount: 0.1, periodMs: 565.4866776461628 };
-const CANDLE_FLAME = { x: 9, y: -3 }; // свеча у мыши впереди, свет — от пламени, а не от спины
+const CANDLE_FLAME = { x: 9, y: -3 };
 const SCENE_DECOR = {
   shadowWidth: 34,
   shadowHeight: 12,
@@ -55,23 +52,22 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  // Из меню или с экрана итогов приходит { endless: true } или { quick: true } — WaveManager читает эти поля.
   init(data) {
     this.endless = Boolean(data?.endless);
-    this.quick = Boolean(data?.quick); // быстрый раунд для показа: вся игра идёт быстрее
+    this.quick = Boolean(data?.quick);
   }
 
   create() {
     this.score = 0;
     this.combo = 0;
     this.lastKillAt = -Infinity;
-    this.stats = { kills: 0, strikes: 0, bestCombo: 0 }; // итоги боя для экрана результата
+    this.stats = { kills: 0, strikes: 0, bestCombo: 0 };
     this.playedMs = 0;
     this.finished = false;
     this.paused = false;
-    this.frozenMs = 0; // «стоп-кадр» после сильного удара
+    this.frozenMs = 0;
     this.dt = 0;
-    // Если уровень перезапустили (R) прямо на паузе — снимаем паузу с часов сцены и звука.
+    // При рестарте из паузы сбрасываем паузу часов сцены и звука.
     this.time.paused = false;
     this.sound.resumeAll();
 
@@ -81,7 +77,7 @@ export class GameScene extends Phaser.Scene {
     this.sounds = new Sound(this);
     this.effects = new Effects(this);
     this.lighting = new Lighting(this);
-    this.ambience = new Ambience(this); // огоньки на ёлке, звезда, блёстки
+    this.ambience = new Ambience(this);
     this.addVignette();
     this.hud = new Hud(this);
     this.tutorial = new Tutorial(this, () => this.waves.start());
@@ -90,27 +86,26 @@ export class GameScene extends Phaser.Scene {
     this.setupControls();
     this.setupCollisions();
     this.events.once('bossStarted', () => this.marieHelp.showReady());
-    this.events.on('bossStarted', () => this.room.strikeClock()); // в бесконечном режиме король выходит не раз
+    this.events.on('bossStarted', () => this.room.strikeClock());
     this.events.on('crownLost', (x, y) => {
       this.effects.puff(x, y, 24);
       this.freeze(CONFIG.effects.crownFreezeMs);
     });
     this.sounds.music('music');
 
-    // При рестарте из паузы старые звуки боя не должны возобновиться вместе с музыкой.
+    // Снимаем подписки и старые боевые звуки, чтобы не дублировались после рестарта.
     this.events.once('shutdown', () => {
       SCENE_EVENTS.forEach((name) => this.events.off(name));
       COMBAT_SOUNDS.forEach((key) => this.sound.removeByKey(key));
       this.game.canvas.style.imageRendering = '';
     });
 
-    // Пиксель-арт: когда игра растянута на большой экран, браузер не размывает картинку.
     this.game.canvas.style.imageRendering = 'pixelated';
   }
 
   createPlayfield() {
     this.room = new Room(this);
-    this.physics.world.setBounds(0, FLOOR_TOP, CONFIG.width, CONFIG.height - FLOOR_TOP); // по стене и камину не ходят
+    this.physics.world.setBounds(0, FLOOR_TOP, CONFIG.width, CONFIG.height - FLOOR_TOP);
     this.snow = new SnowField(this);
     this.footprints = new Footprints(this);
     this.tree = this.physics.add.staticImage(CONFIG.tree.x, CONFIG.tree.y, 'tree');
@@ -125,15 +120,15 @@ export class GameScene extends Phaser.Scene {
       SCENE_DECOR.shadowColor, CONFIG.room.shadowAlpha,
     ).setDepth(SCENE_DECOR.shadowDepth);
 
-    this.carried = null;     // ком, который катит Щелкунчик
-    this.balls = [];         // комы, которые катятся сами после удара
+    this.carried = null;
+    this.balls = [];
     this.leopard = null;
     this.respawning = false;
     this.mice = this.physics.add.group();
-    this.structures = this.physics.add.staticGroup(); // стены и снеговики
+    this.structures = this.physics.add.staticGroup();
   }
 
-  // Тело ёлки — только основание, и мыши бегут к его середине, иначе сверху они не дотянутся до тела.
+  // Хитбокс только у основания ёлки, чтобы мыши грызли ствол, а не верхушку.
   setTreeBase() {
     const scale = CONFIG.room.treeScale;
     const { width, height } = this.tree.frame;
@@ -153,7 +148,6 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // Барс перепрыгивает свои стены и снеговиков, поэтому коллайдера со structures нет — только удары по мышам.
   setupLeopardCollisions(leopard) {
     const mice = this.physics.add.overlap(leopard, this.mice, (ally, mouse) => ally.hitMouse(mouse));
     leopard.once('destroy', (ally, fromScene) => {
@@ -165,7 +159,7 @@ export class GameScene extends Phaser.Scene {
 
   setupControls() {
     this.keys = this.input.keyboard.addKeys('E,ESC,P,Q,R,SPACE');
-    // На телефоне касание поля не толкает ком: для этого кнопка «Толкнуть» (иначе толкал бы и джойстик).
+    // На тач-экранах толчок идёт с отдельной кнопки, чтобы не срабатывать от джойстика.
     this.input.on('pointerdown', (pointer) => {
       if (pointer.wasTouch) return;
       if (pointer.leftButtonDown()) this.kickBall(pointer.worldX, pointer.worldY);
@@ -181,7 +175,10 @@ export class GameScene extends Phaser.Scene {
       .setDepth(20)
       .setVisible(false);
     const menuY = this.pauseLabel.y + this.pauseLabel.height / 2 + PAUSE_MENU_GAP;
-    this.menuButton = makeButton(this, CONFIG.width / 2, menuY, t('menu'), () => this.leaveToMenu(), { compact: true })
+    this.menuButton = makeButton(this, CONFIG.width / 2, menuY, t('menu'), () => {
+      this.togglePause();
+      this.scene.start('Menu');
+    }, { compact: true })
       .setDepth(20)
       .setVisible(false);
 
@@ -194,20 +191,20 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (Phaser.Input.Keyboard.JustDown(this.keys.R)) {
-      if (this.paused) this.togglePause(); // звук и время на паузе общие для игры — снять паузу до рестарта
-      this.scene.restart({ endless: this.endless, quick: this.quick }); // иначе R сбросит режим в сюжет
+    const JustDown = Phaser.Input.Keyboard.JustDown;
+    if (JustDown(this.keys.R)) {
+      if (this.paused) this.togglePause();
+      this.scene.restart({ endless: this.endless, quick: this.quick });
       return;
     }
-    const JustDown = Phaser.Input.Keyboard.JustDown;
     const escPressed = JustDown(this.keys.ESC);
     const pPressed = JustDown(this.keys.P);
     if (escPressed || pPressed) this.togglePause();
     const wantsBuild = JustDown(this.keys.E);
-    const wantsKick = JustDown(this.keys.SPACE); // пробел — толкнуть ком туда, куда смотрит герой
+    const wantsKick = JustDown(this.keys.SPACE);
     const wantsSlipper = JustDown(this.keys.Q);
     if (this.paused || this.finished) return;
-    delta *= this.speed; // в быстром раунде игровое время бежит быстрее
+    delta *= this.speed;
     this.playedMs += delta;
 
     if (this.frozenMs > 0) {
@@ -221,12 +218,12 @@ export class GameScene extends Phaser.Scene {
     this.snow.melt(this.fireplace.x, this.fireplace.y, CONFIG.fireplace.meltRadius, true);
     this.snow.update(this.dt);
     this.player.update(this.dt, this.snow, this.touch.direction);
-    this.updatePlayerShadow();
+    this.playerShadow.setPosition(this.player.x, this.player.y + SCENE_DECOR.shadowYOffset);
     this.updateBalls();
     this.mice.getChildren().slice().forEach((mouse) => {
       mouse.update(this.treeBase, this.snow, this.dt);
-      if (!mouse.active) return; // мышь могла исчезнуть прямо в update
-      if (!mouse.shadow && !mouse.spawning) this.addMouseShadow(mouse); // тень — когда мышь уже на полу
+      if (!mouse.active) return;
+      if (!mouse.shadow && !mouse.spawning) this.addMouseShadow(mouse);
       this.updateMouseShadow(mouse);
     });
     this.structures.getChildren().slice().forEach((s) => s.update(this.dt, this.mice));
@@ -249,10 +246,9 @@ export class GameScene extends Phaser.Scene {
     if (this.waves.isFinished()) this.finish(true);
   }
 
-  // Быстрый раунд: всё в бою (герой, ком, мыши, таймеры волн, анимации) идёт в speed раз быстрее.
   setGameSpeed(speed) {
     this.speed = speed;
-    this.physics.world.timeScale = 1 / speed; // у Arcade меньше — значит быстрее
+    this.physics.world.timeScale = 1 / speed; // в Arcade меньше = быстрее
     this.time.timeScale = speed;
     this.tweens.timeScale = speed;
   }
@@ -261,8 +257,7 @@ export class GameScene extends Phaser.Scene {
     const setDepth = (obj) => {
       if (!obj?.active) return;
       const inset = obj === this.tree ? TREE_TRUNK_INSET : 0;
-      const height = obj.baseAngle ? obj.displayWidth : obj.displayHeight; // стена, повёрнутая на 90°
-      const bottomY = obj.y + height * (1 - obj.originY - inset);
+      const bottomY = obj.y + obj.displayHeight * (1 - obj.originY - inset);
       const depth = DEPTH_BASE + bottomY / DEPTH_SCALE;
       if (obj.depth !== depth) obj.setDepth(depth);
     };
@@ -285,13 +280,9 @@ export class GameScene extends Phaser.Scene {
     mouse.once('destroy', () => shadow.destroy());
   }
 
-  updatePlayerShadow() {
-    this.playerShadow.setPosition(this.player.x, this.player.y + SCENE_DECOR.shadowYOffset);
-  }
-
   updateMouseShadow(mouse) {
     if (!mouse.shadow?.active) return;
-    if (mouse.slamming || mouse.spawning) return; // король в прыжке: тень остаётся на полу
+    if (mouse.slamming || mouse.spawning) return; // в прыжке тень остаётся на полу
     mouse.shadow.setPosition(mouse.x, mouse.y + SCENE_DECOR.shadowYOffset);
   }
 
@@ -301,7 +292,6 @@ export class GameScene extends Phaser.Scene {
     postFx.addVignette(SCENE_DECOR.vignetteCenter, SCENE_DECOR.vignetteCenter, SCENE_DECOR.vignetteRadius, SCENE_DECOR.vignetteStrength);
   }
 
-  // Источники света этого кадра. У огня два ритма, чтобы мерцание не было равномерным.
   collectLights(time) {
     const light = CONFIG.light;
     const {
@@ -357,8 +347,7 @@ export class GameScene extends Phaser.Scene {
       this.respawnBall();
     }
 
-    // Сначала убираем комы, разбитые в прошлом кадре (о мышь или о стену), и только потом катим живые.
-    // Наоборот нельзя: у удалённого кома уже нет сцены, и roll() упадёт с ошибкой — игра зависнет.
+    // Чистим уничтоженные комы до roll(), иначе у удалённого спрайта уже нет scene.
     this.balls = this.balls.filter((ball) => ball.active);
     this.balls.forEach((ball) => ball.roll(this.dt, this.snow));
     this.hitStructures();
@@ -368,8 +357,7 @@ export class GameScene extends Phaser.Scene {
     this.collectStoppedBalls();
   }
 
-  // Катящийся ком налетел на стену: быстрый разбивается, медленный отскакивает.
-  // Сквозь снеговика ком проходит: снеговик стреляет поверх кома и не должен мешать пинать в мышей.
+  // Сквозь снеговика ком проходит свободно, сталкивается только со стенами.
   hitStructures() {
     const walls = this.structures.getChildren().filter((building) => !(building instanceof Snowman));
     this.balls.forEach((ball) => {
@@ -383,7 +371,6 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // Края экрана и низ верхней стены — тоже стены: ком не улетает за экран.
   hitRoomEdges() {
     const bounds = this.physics.world.bounds;
     this.balls.forEach((ball) => {
@@ -398,7 +385,6 @@ export class GameScene extends Phaser.Scene {
     else ball.bounceOff(point, inward);
   }
 
-  // Ком разлетается о стену: облако снега, короткий стоп-кадр и тряска — чтобы удар чувствовался.
   shatterBall(ball) {
     const { shatterPuff, shatterFreezeMs, shatterShakeMs, shatterShake } = CONFIG.kick;
     this.effects.puff(ball.x, ball.y, shatterPuff);
@@ -410,7 +396,6 @@ export class GameScene extends Phaser.Scene {
     ball.destroy();
   }
 
-  // Когда катящийся ком налетает на другой (или лежащий) — они слипаются в один больший ком.
   mergeBalls() {
     for (let i = 0; i < this.balls.length; i++) {
       const a = this.balls[i];
@@ -420,7 +405,7 @@ export class GameScene extends Phaser.Scene {
         if (!b.active || (!a.rolling && !b.rolling)) continue;
         if (Phaser.Math.Distance.BetweenPoints(a, b) >= a.radius + b.radius) continue;
 
-        // Если один ком лежал — он принимает удар, увеличивается и срывается с места по инерции летящего.
+        // Лежащий ком остаётся на месте и принимает импульс от налетевшего.
         let winner = a;
         if (!a.stopped && (b.stopped || b.velocity.lengthSq() > a.velocity.lengthSq())) {
           winner = b;
@@ -432,7 +417,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // Ком-победитель забирает снег, попадания и часть скорости другого кома.
   mergeBallPair(winner, other) {
     const momentum = other.velocity.clone();
     if (!winner.stopped) momentum.scale(CONFIG.kick.mergeMomentumShare);
@@ -451,7 +435,6 @@ export class GameScene extends Phaser.Scene {
     this.checkStrike(winner);
   }
 
-  // Если лежащих комов больше лимита — самые старые рассыпаются обратно в снег.
   trimStoppedBalls() {
     const stopped = this.balls.filter((ball) => ball.active && ball.stopped);
     while (stopped.length > CONFIG.kick.maxStopped) {
@@ -461,7 +444,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // Если Щелкунчик набегает на остановившийся ком — подбирает долю его снега обратно.
   collectStoppedBalls() {
     const pickDist = this.player.displayWidth / 2;
     this.balls.slice().forEach((ball) => {
@@ -485,13 +467,12 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // Новый маленький ком появляется перед Щелкунчиком не сразу, а через паузу.
   respawnBall() {
     if (this.respawning) return;
     this.respawning = true;
     this.time.delayedCall(CONFIG.ball.respawnMs, () => {
       this.respawning = false;
-      if (this.carried?.active) return; // герой уже успел подобрать лежащий ком
+      if (this.carried?.active) return; // за время паузы игрок мог подобрать лежащий ком
       this.carried = new SnowBall(this, this.player.x, this.player.y);
     });
   }
@@ -506,13 +487,11 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('ballKicked');
   }
 
-  // Кнопка «Толкнуть» на телефоне: ком летит туда, куда смотрит Щелкунчик.
   kickForward() {
     const target = this.player.frontPoint(200);
     this.kickBall(target.x, target.y);
   }
 
-  // Размер кома определяет, кого или что из него можно слепить.
   buildFromBall() {
     if (this.paused || this.frozenMs > 0) return;
     const ball = this.carried;
@@ -531,7 +510,6 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('built');
   }
 
-  // Из самого большого кома лепим барса, пока на поле нет другого.
   makeBuilding(ball) {
     const { x, y, size } = ball;
     if (size >= CONFIG.build.leopardMinSize && !this.hasLeopard()) {
@@ -541,7 +519,6 @@ export class GameScene extends Phaser.Scene {
     }
     if (size >= CONFIG.build.snowmanMinSize) return new Snowman(this, x, y, size);
 
-    // Стена встаёт поперёк пути мышей к ёлке: сбоку от ёлки — вертикально, сверху/снизу — горизонтально.
     const sideways = Math.abs(x - CONFIG.tree.x) > Math.abs(y - CONFIG.tree.y);
     return new SnowWall(this, x, y, size, 'wall', sideways);
   }
@@ -561,7 +538,6 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // Ком достаточно большой — мышь побеждена, ком катится дальше. Иначе ком разбивается.
   onBallHitsMouse(ball, mouse) {
     const defeated = mouse.hit(ball.hitPower);
     this.sounds.play('hit');
@@ -582,7 +558,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // «Страйк» — одним броском сбито strikeCount мышей; засчитывается один раз за бросок.
   checkStrike(ball) {
     if (!ball.rolling || ball.strikeAwarded || ball.kills < CONFIG.kick.strikeCount) return false;
 
@@ -595,7 +570,6 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  // Комбо: мыши, сбитые одна за другой быстрее windowMs, дают всё больше очков (x2, x3, x4).
   registerKill(points, x, y) {
     const now = this.playedMs;
     this.combo = now - this.lastKillAt <= CONFIG.combo.windowMs ? this.combo + 1 : 1;
@@ -608,7 +582,6 @@ export class GameScene extends Phaser.Scene {
     if (this.combo >= 2) this.effects.floatText(x, y - 22, `x${multiplier}`, '#ff9f43');
   }
 
-  // Свечки превращают снег в лёд, топят постройки и тратят запас барса.
   meltAround(x, y, radius, dt) {
     this.snow.melt(x, y, radius);
     this.structures.getChildren().slice().forEach((s) => {
@@ -621,7 +594,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // Расстояние до ближайшей точки тела: длинная стена тает с того края, к которому подошла свечка.
+  // Расстояние до ближайшей точки прямоугольника тела, а не до центра длинной стены.
   distanceToBody(x, y, body) {
     const nearX = Phaser.Math.Clamp(x, body.left, body.right);
     const nearY = Phaser.Math.Clamp(y, body.top, body.bottom);
@@ -638,35 +611,27 @@ export class GameScene extends Phaser.Scene {
     if (this.treeHp <= 0) this.finish(false);
   }
 
-  // Если передано место (x, y) — над ним всплывёт «+очки».
   addScore(points, x, y) {
     this.score += points;
     if (x !== undefined) this.effects.floatText(x, y, `+${points}`);
   }
 
-  // Короткий стоп-кадр: физика замирает на `ms` миллисекунд — удар ощущается сильнее.
   freeze(ms) {
     this.frozenMs = Math.max(this.frozenMs, ms);
     this.physics.pause();
-  }
-
-  // Выход в меню из паузы: время, звук и физика общие для игры — паузу снимаем перед уходом.
-  leaveToMenu() {
-    this.togglePause();
-    this.scene.start('Menu');
   }
 
   togglePause() {
     this.paused = !this.paused;
     this.pauseLabel.setVisible(this.paused);
     this.menuButton.setVisible(this.paused);
-    this.time.paused = this.paused; // таймеры волн тоже стоят
+    this.time.paused = this.paused;
     if (this.paused) {
       this.physics.pause();
       this.tweens.pauseAll();
       this.sound.pauseAll();
     } else {
-      // Пропускаем время паузы, иначе твин может перескочить сразу к приземлению.
+      // Сбрасываем накопленную за паузу дельту, чтобы твины не перескакивали к финалу.
       this.tweens.getDelta(true);
       this.tweens.resumeAll();
       this.sound.resumeAll();
@@ -684,7 +649,6 @@ export class GameScene extends Phaser.Scene {
   }
 }
 
-// Фаза разводит источники по времени, чтобы они не мерцали в такт.
 function pulse(time, { amount, periodMs, phase = 0 }, offset = 0) {
   return amount * Math.sin(time * Math.PI * 2 / periodMs + phase + offset);
 }
