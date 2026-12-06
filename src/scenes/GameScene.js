@@ -55,9 +55,10 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  // Из меню или с экрана итогов приходит { endless: true } — WaveManager читает this.endless.
+  // Из меню или с экрана итогов приходит { endless: true } или { quick: true } — WaveManager читает эти поля.
   init(data) {
     this.endless = Boolean(data?.endless);
+    this.quick = Boolean(data?.quick); // быстрый раунд для показа: вся игра идёт быстрее
   }
 
   create() {
@@ -75,6 +76,7 @@ export class GameScene extends Phaser.Scene {
     this.sound.resumeAll();
 
     this.createPlayfield();
+    this.setGameSpeed(this.quick ? CONFIG.quick.gameSpeed : 1);
     this.waves = new WaveManager(this, this.mice);
     this.sounds = new Sound(this);
     this.effects = new Effects(this);
@@ -194,7 +196,7 @@ export class GameScene extends Phaser.Scene {
   update(time, delta) {
     if (Phaser.Input.Keyboard.JustDown(this.keys.R)) {
       if (this.paused) this.togglePause(); // звук и время на паузе общие для игры — снять паузу до рестарта
-      this.scene.restart({ endless: this.endless }); // иначе R сбросит бесконечный режим в сюжет
+      this.scene.restart({ endless: this.endless, quick: this.quick }); // иначе R сбросит режим в сюжет
       return;
     }
     const JustDown = Phaser.Input.Keyboard.JustDown;
@@ -205,6 +207,7 @@ export class GameScene extends Phaser.Scene {
     const wantsKick = JustDown(this.keys.SPACE); // пробел — толкнуть ком туда, куда смотрит герой
     const wantsSlipper = JustDown(this.keys.Q);
     if (this.paused || this.finished) return;
+    delta *= this.speed; // в быстром раунде игровое время бежит быстрее
     this.playedMs += delta;
 
     if (this.frozenMs > 0) {
@@ -244,6 +247,14 @@ export class GameScene extends Phaser.Scene {
     this.hud.update(this);
     this.lighting.update(this.collectLights(time));
     if (this.waves.isFinished()) this.finish(true);
+  }
+
+  // Быстрый раунд: всё в бою (герой, ком, мыши, таймеры волн, анимации) идёт в speed раз быстрее.
+  setGameSpeed(speed) {
+    this.speed = speed;
+    this.physics.world.timeScale = 1 / speed; // у Arcade меньше — значит быстрее
+    this.time.timeScale = speed;
+    this.tweens.timeScale = speed;
   }
 
   sortByDepth() {
@@ -668,7 +679,7 @@ export class GameScene extends Phaser.Scene {
     this.finished = true;
     const wave = !this.endless && this.waves.bossSpawned ? 'boss' : this.waves.waveNumber;
     this.scene.start('Result', {
-      win, score: this.score, timeMs: this.playedMs, endless: this.endless, wave, ...this.stats,
+      win, score: this.score, timeMs: this.playedMs, endless: this.endless, quick: this.quick, wave, ...this.stats,
     });
   }
 }

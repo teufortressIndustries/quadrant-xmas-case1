@@ -21,6 +21,11 @@ export class IntroScene extends Phaser.Scene {
     super('Intro');
   }
 
+  // Режим из меню (например, быстрый раунд) передаём после комикса в игру.
+  init(data) {
+    this.mode = data;
+  }
+
   create() {
     const cx = CONFIG.width / 2;
     this.cameras.main.fadeIn(400, 0, 0, 0);
@@ -127,6 +132,6 @@ export class IntroScene extends Phaser.Scene {
   startGame() {
     if (this.starting) return;
     this.starting = true;
-    this.scene.start('Game');
+    this.scene.start('Game', this.mode);
   }
 }

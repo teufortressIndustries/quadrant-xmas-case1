@@ -100,6 +100,7 @@ export class SnowBall extends Phaser.GameObjects.Image {
   // Двигает ком и прокатывает его поверхность в ту же сторону: за оборот — длина окружности.
   moveTo(x, y) {
     this.surface.roll(x - this.x, y - this.y, this.radius);
+    this.lastStep = { x: x - this.x, y: y - this.y }; // по нему ком сгребает снег в стороны
     this.setPosition(x, y);
   }
 
@@ -107,7 +108,9 @@ export class SnowBall extends Phaser.GameObjects.Image {
   gather(dt, snowField) {
     if (snowField.isIce(this.x, this.y)) return;
 
-    const taken = snowField.take(this.x, this.y, CONFIG.ball.growPerSecond * dt);
+    const boost = this.scene.quick ? CONFIG.quick.growFaster : 1; // в быстром раунде ком набирается быстрее
+    const taken = snowField.take(this.x, this.y, CONFIG.ball.growPerSecond * boost * dt);
+    if (this.lastStep) snowField.plough(this.x, this.y, this.lastStep.x, this.lastStep.y, this.radius);
     if (taken > 0) {
       this.size += taken * CONFIG.ball.growthFactor;
     } else {

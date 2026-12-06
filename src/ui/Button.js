@@ -8,8 +8,8 @@ const REST_FILL = 0x7c1626;
 const PRESS_SCALE = 0.97;
 const CLICK_VOLUME = 0.16;
 
-export function makeButton(scene, x, y, label, onClick, { compact = false } = {}) {
-  const minW = compact ? 150 : 250;
+export function makeButton(scene, x, y, label, onClick, { compact = false, minWidth } = {}) {
+  const minW = minWidth ?? (compact ? 150 : 250); // minWidth — чтобы кнопки в ряду были одной ширины
   const height = compact ? 42 : 56;
   const fontSize = compact ? '20px' : '27px';
 

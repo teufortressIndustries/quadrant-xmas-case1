@@ -56,6 +56,7 @@ export class ResultScene extends Phaser.Scene {
     this.score = data.score;
     this.wave = data.wave ?? 0;
     this.endless = Boolean(data.endless);
+    this.quick = Boolean(data.quick);
     this.timeMs = data.timeMs ?? 0;
     this.kills = data.kills ?? 0;
     this.strikes = data.strikes ?? 0;
@@ -80,9 +81,9 @@ export class ResultScene extends Phaser.Scene {
       this.add.image(cx, PORTRAIT.y, 'tree').setTint(TREE_TINT).setScale(1);
     }
     this.showStats(cx);
-    makeButton(this, cx, ACTIONS.retryY, t('again'), () => this.scene.start('Game', { endless: this.endless }));
+    makeButton(this, cx, ACTIONS.retryY, t('again'), () => this.scene.start('Game', { endless: this.endless, quick: this.quick }));
     this.createBottomButtons(cx);
-    if (Leaderboard.qualifies(this.score, this.endless)) {
+    if (!this.quick && Leaderboard.qualifies(this.score, this.endless)) { // быстрый раунд не идёт в рекорды
       this.openLeaderboard(false);
     }
   }

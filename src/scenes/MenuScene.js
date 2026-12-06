@@ -6,9 +6,13 @@ import { makeButton } from '../ui/Button.js';
 import { Leaderboard } from '../ui/Leaderboard.js';
 import { TITLE_FONT, TEXT_FONT, TEXT_RES } from '../ui/Fonts.js';
 import { Sound } from '../systems/Sound.js';
+import { getSnowQuality, cycleSnowQuality } from '../systems/SnowQuality.js';
 
 const LANGS = ['ru', 'kk', 'en'];
+const QUALITY_LABELS = { low: 'qualityLow', medium: 'qualityMedium', high: 'qualityHigh' };
 const PANEL = { top: 69, width: 540, height: 468 };
+const MODE_BUTTON_W = 240; // обе кнопки режимов одной ширины, чтобы ряд выглядел ровно
+const ROW_GAP = 14;
 const TITLE = {
   y: 224, size: 72, width: 492, height: 150, stroke: '#2c1012', thickness: 6,
   highlight: '#fff2bb', gold: '#f4c95d', amber: '#cc8e3a', midpoint: 0.55,
@@ -49,20 +53,19 @@ export class MenuScene extends Phaser.Scene {
     const langGroup = this.createLanguageSwitch(cx, 454);
     this.animateRise(langGroup, 0, ENTER.langDelay);
     this.createBestAndHint(cx);
+    this.createSnowQualityButton();
     this.createMuteButton();
 
     new Sound(this).music('music');
   }
 
+  // Два режима под «Играть»: одинаковой ширины, ровно по центру.
   createModeButtons(cx, y) {
-    const endlessBtn = makeButton(this, cx, y, t('endlessMode'), () => this.startGame(true), { compact: true });
-    const recordsBtn = makeButton(this, cx, y, t('leaderboardBtn'), () => this.openLeaderboard(), { compact: true });
-    const gap = 16;
-    const totalW = endlessBtn.width + gap + recordsBtn.width;
-    endlessBtn.x = cx - totalW / 2 + endlessBtn.width / 2;
-    recordsBtn.x = cx + totalW / 2 - recordsBtn.width / 2;
-    this.animateRise(endlessBtn, y, ENTER.playDelay + 60);
-    this.animateRise(recordsBtn, y, ENTER.playDelay + 60);
+    const offset = (MODE_BUTTON_W + ROW_GAP) / 2;
+    const options = { compact: true, minWidth: MODE_BUTTON_W };
+    const quick = makeButton(this, cx - offset, y, t('quickMode'), () => this.startGame({ quick: true }), options);
+    const endless = makeButton(this, cx + offset, y, t('endlessMode'), () => this.startGame({ endless: true }), options);
+    [quick, endless].forEach((button) => this.animateRise(button, y, ENTER.playDelay + 60));
   }
 
   openLeaderboard() {
@@ -169,17 +172,27 @@ export class MenuScene extends Phaser.Scene {
     return group;
   }
 
-  createBestAndHint(cx) {
+  // Свой рекорд и кнопка таблицы рекордов в одном ряду: лучший счёт и где посмотреть все.
+  createRecordsRow(cx, y) {
+    const button = makeButton(this, cx, y, t('leaderboardBtn'), () => this.openLeaderboard(), { compact: true });
+    this.animateRise(button, y, ENTER.langDelay);
     const best = Number(localStorage.getItem('best') || 0);
-    if (best > 0) {
-      const text = this.add.text(cx, 506, `${t('best')}: ${best}`, {
-        fontFamily: TEXT_FONT, fontSize: '18px', color: '#f4e6c8', resolution: TEXT_RES,
-      }).setOrigin(0.5).setDepth(2);
-      const pw = text.width + 32;
-      const pill = this.add.graphics().setDepth(1);
-      pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(cx - pw / 2, 490, pw, 32, 8);
-      pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(cx - pw / 2, 490, pw, 32, 8);
-    }
+    if (best <= 0) return;
+
+    const text = this.add.text(0, y, `${t('best')}: ${best}`, {
+      fontFamily: TEXT_FONT, fontSize: '18px', color: '#f4e6c8', resolution: TEXT_RES,
+    }).setOrigin(0.5).setDepth(2);
+    const pw = text.width + 32;
+    const left = cx - (pw + ROW_GAP + button.width) / 2;
+    text.setX(left + pw / 2);
+    button.setX(left + pw + ROW_GAP + button.width / 2);
+    const pill = this.add.graphics().setDepth(1);
+    pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(left, y - 16, pw, 32, 8);
+    pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(left, y - 16, pw, 32, 8);
+  }
+
+  createBestAndHint(cx) {
+    this.createRecordsRow(cx, 506);
 
     const hint = this.add.text(cx, 594, t('pressEnter'), {
       fontFamily: TEXT_FONT,
@@ -197,6 +210,22 @@ export class MenuScene extends Phaser.Scene {
     this.add.text(cx, 624, t('musicCredit'), {
       fontFamily: TEXT_FONT, fontSize: '12px', color: '#8f9bb8', resolution: TEXT_RES,
     }).setOrigin(0.5);
+  }
+
+  createSnowQualityButton() {
+    const x = CONFIG.width - 158;
+    const y = 38;
+    const pill = this.add.graphics();
+    pill.fillStyle(0x090d1e, 0.72).fillRoundedRect(x - 80, y - 17, 160, 34, 8);
+    pill.lineStyle(1, 0xf4c95d, 0.4).strokeRoundedRect(x - 80, y - 17, 160, 34, 8);
+    const caption = (level) => `${t('snowQuality')}: ${t(QUALITY_LABELS[level])}`;
+    const label = this.add.text(x, y, caption(getSnowQuality()), {
+      fontFamily: TEXT_FONT, fontSize: '18px', color: '#f4c95d', resolution: TEXT_RES,
+    }).setOrigin(0.5);
+    const button = this.add.zone(x, y, 160, 34).setInteractive({ useHandCursor: true });
+    button.on('pointerover', () => label.setColor('#ffffff'));
+    button.on('pointerout', () => label.setColor('#f4c95d'));
+    button.on('pointerdown', () => label.setText(caption(cycleSnowQuality())));
   }
 
   createMuteButton() {
@@ -225,14 +254,14 @@ export class MenuScene extends Phaser.Scene {
   }
 
   // Плавное затемнение перед сменой сцены; флаг защищает от двойного нажатия.
-  startGame(endless = false) {
+  startGame(mode = {}) {
     if (this.leaving) return;
     this.leaving = true;
-    // Бесконечный режим сразу запускает уровень; обычный — сначала комикс, если он есть.
-    const next = !endless && this.scene.get('Intro') ? 'Intro' : 'Game';
+    // Бесконечный режим сразу запускает уровень; обычный и быстрый — сначала комикс, если он есть.
+    const next = !mode.endless && this.scene.get('Intro') ? 'Intro' : 'Game';
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => {
-      this.scene.start(next, endless ? { endless: true } : undefined);
+      this.scene.start(next, mode);
     });
   }
 }

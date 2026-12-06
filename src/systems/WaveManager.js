@@ -11,6 +11,11 @@ const HOLE_SPAWN_CHANCE = 0.5;
 const BOSS_SPAWN_PAD = 44;
 const BOSS_TOP_OFFSET = 30;
 
+// В быстром раунде волна та же, только мыши выходят чаще (скорость всей игры задаёт GameScene).
+function speedUpWave(wave) {
+  return { ...wave, intervalMs: Math.round(wave.intervalMs / CONFIG.quick.spawnFaster) };
+}
+
 export class WaveManager {
   constructor(scene, mice, { endless = Boolean(scene.endless || CONFIG.endless?.enabled) } = {}) {
     this.scene = scene;
@@ -24,6 +29,9 @@ export class WaveManager {
     this.remainingToSpawn = 0;
     this.requiredTypes = [];
     this.waveSpeedMult = 1;
+    // В быстром раунде волны ускорены и пауза короче — чтобы на показе успеть обе концовки.
+    this.waves = scene.quick ? CONFIG.waves.map(speedUpWave) : CONFIG.waves;
+    this.pauseMs = scene.quick ? CONFIG.quick.pauseBetweenWavesMs : CONFIG.pauseBetweenWavesMs;
 
     this.onKingSummons = (x, y) => this.spawnSummons(x, y);
     scene.events.on('kingSummons', this.onKingSummons);
@@ -36,21 +44,21 @@ export class WaveManager {
   }
 
   isBossWave(number) {
-    const storyCount = CONFIG.waves.length;
+    const storyCount = this.waves.length;
     if (!this.endless) return number > storyCount;
     return number > storyCount && (number - storyCount - 1) % CONFIG.endless.bossEvery === 0;
   }
 
   waveScale(number) {
-    const extra = Math.max(0, number - CONFIG.waves.length);
+    const extra = Math.max(0, number - this.waves.length);
     return (1 + CONFIG.endless.growth) ** extra;
   }
 
   waveConfig(number) {
-    if (number <= CONFIG.waves.length) {
-      return { ...CONFIG.waves[number - 1], speedMult: 1 };
+    if (number <= this.waves.length) {
+      return { ...this.waves[number - 1], speedMult: 1 };
     }
-    const last = CONFIG.waves[CONFIG.waves.length - 1];
+    const last = this.waves[this.waves.length - 1];
     const scale = this.waveScale(number);
     const { minIntervalMs, maxSpeedMult } = CONFIG.endless;
     return {
@@ -100,7 +108,7 @@ export class WaveManager {
 
     if (waveCleared) {
       this.waiting = true;
-      this.scene.time.delayedCall(CONFIG.pauseBetweenWavesMs, () => this.startWave(this.waveNumber + 1));
+      this.scene.time.delayedCall(this.pauseMs, () => this.startWave(this.waveNumber + 1));
     }
   }
 
@@ -143,7 +151,8 @@ export class WaveManager {
     this.bossSpawned = true;
     this.scene.events.emit('bossStarted');
     this.king = new MouseKing(this.scene, 0, 0);
-    this.king.speedMult = this.waveSpeedMult;
+    // В быстром раунде король идёт с обычной скоростью: снимаем с него ускорение всей игры.
+    this.king.speedMult = this.scene.quick ? 1 / CONFIG.quick.gameSpeed : this.waveSpeedMult;
     this.spawn(this.king);
   }
 
