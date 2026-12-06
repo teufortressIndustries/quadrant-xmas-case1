@@ -22,10 +22,11 @@ export function setCrisp(scene, key) {
 
 export function addLivingRoomBg(scene, { darkness = 0.62, lights = true, shade = 0x090d22 } = {}) {
   setPageBackground();
-  if (scene.textures.exists('livingRoomBg')) {
-    setCrisp(scene, 'livingRoomBg');
-    const bg = scene.add.image(CONFIG.width / 2, CONFIG.height / 2, 'livingRoomBg');
+  if (scene.textures.exists('room')) {
+    setCrisp(scene, 'room');
+    const bg = scene.add.image(CONFIG.width / 2, CONFIG.height / 2, 'room');
     bg.setScale(Math.max(CONFIG.width / bg.width, CONFIG.height / bg.height));
+    drawBallroomProps(scene);
   } else {
     scene.add.graphics().fillGradientStyle(PAGE_BG, PAGE_BG, 0x1a2244, 0x1a2244, 1).fillRect(0, 0, CONFIG.width, CONFIG.height);
   }
@@ -35,16 +36,35 @@ export function addLivingRoomBg(scene, { darkness = 0.62, lights = true, shade =
   drawEdgeFade(scene);
 }
 
-function addRoomLights(scene) {
-  // Тёплый мерцающий свет камина (верхний левый угол гостиной) и лунный свет из окна справа.
-  const outer = scene.add.circle(142, 76, 145, 0xff7a22, 0.22).setBlendMode(Phaser.BlendModes.ADD);
-  const inner = scene.add.circle(142, 76, 75, 0xffc44d, 0.26).setBlendMode(Phaser.BlendModes.ADD);
-  scene.tweens.add({ targets: [outer, inner], scale: 1.07, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  scene.add.circle(780, 74, 135, 0x6ca8ff, 0.14).setBlendMode(Phaser.BlendModes.ADD);
+function drawBallroomProps(scene) {
+  if (scene.textures.exists('rug')) {
+    setCrisp(scene, 'rug');
+    scene.add.image(263, 238, 'rug').setOrigin(0);
+  }
+  if (scene.textures.exists('clock')) {
+    setCrisp(scene, 'clock');
+    scene.add.sprite(666, 12, 'clock').setOrigin(0).play('clock-swing');
+  }
+  if (scene.textures.exists('fireplace')) {
+    setCrisp(scene, 'fireplace');
+    scene.add.sprite(CONFIG.fireplace.x, CONFIG.fireplace.y, 'fireplace').play('fireplace-burn');
+  }
+}
 
-  for (let i = 0; i < 9; i++) {
+function addRoomLights(scene) {
+  // Тёплый мерцающий свет камина (справа у стены) и лунный свет из арочных окон.
+  const fx = CONFIG.fireplace.x;
+  const fy = CONFIG.fireplace.y;
+  const outer = scene.add.circle(fx, fy + 16, 145, 0xff7a22, 0.22).setBlendMode(Phaser.BlendModes.ADD);
+  const inner = scene.add.circle(fx, fy + 8, 75, 0xffc44d, 0.26).setBlendMode(Phaser.BlendModes.ADD);
+  scene.tweens.add({ targets: [outer, inner], scale: 1.07, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.add.circle(480, 40, 140, 0x6ca8ff, 0.14).setBlendMode(Phaser.BlendModes.ADD);
+
+  const bulbs = 12;
+  const step = (710 - 245) / (bulbs - 1);
+  for (let i = 0; i < bulbs; i++) {
     const color = GARLAND_COLORS[i % GARLAND_COLORS.length];
-    const bulb = scene.add.circle(270 + i * 45, 158, 12, color, 0.35).setBlendMode(Phaser.BlendModes.ADD);
+    const bulb = scene.add.circle(245 + i * step, 8 + (i % 2) * 5, 8, color, 0.35).setBlendMode(Phaser.BlendModes.ADD);
     scene.tweens.add({
       targets: bulb,
       alpha: 0.08,

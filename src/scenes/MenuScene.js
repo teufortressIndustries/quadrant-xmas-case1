@@ -28,7 +28,6 @@ export class MenuScene extends Phaser.Scene {
   }
 
   preload() {
-    if (!this.textures.exists('livingRoomBg')) this.load.image('livingRoomBg', 'assets/sprites/living-room.png');
     if (!this.cache.audio.exists('clockBell')) this.load.audio('clockBell', 'assets/audio/clockBell.wav');
   }
 
