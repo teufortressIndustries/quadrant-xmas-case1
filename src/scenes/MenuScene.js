@@ -16,9 +16,8 @@ const TITLE = {
 };
 const GLOW = { color: '#ffd36b', scale: 1.04, minAlpha: 0.15, maxAlpha: 0.4 };
 const STAR = {
-  offsetY: 8, inner: 6, outer: 14, color: 0xffe27a,
-  haloRadius: 26, haloColor: 0xffd36b, haloAlpha: 0.35, haloMinAlpha: 0.15,
-  spinMs: 6000, pulseScale: 1.15, pulseMs: 1100,
+  offsetY: 16, haloRadius: 24, haloColor: 0xffd36b,
+  haloAlpha: 0.55, haloMinAlpha: 0.1, pulseMs: 900,
 };
 const ENTER = { rise: 20, duration: 400, playDelay: 250, langDelay: 350 };
 
@@ -91,9 +90,6 @@ export class MenuScene extends Phaser.Scene {
     const starY = tree.y - tree.displayHeight / 2 + STAR.offsetY;
     const halo = this.add.circle(tree.x, starY, STAR.haloRadius, STAR.haloColor, STAR.haloAlpha)
       .setBlendMode(Phaser.BlendModes.ADD);
-    const star = this.add.star(tree.x, starY, 5, STAR.inner, STAR.outer, STAR.color);
-    this.tweens.add({ targets: star, angle: 360, duration: STAR.spinMs, repeat: -1 });
-    this.tweens.add({ targets: star, scale: STAR.pulseScale, duration: STAR.pulseMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: halo, alpha: STAR.haloMinAlpha, duration: STAR.pulseMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
